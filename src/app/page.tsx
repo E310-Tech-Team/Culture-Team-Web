@@ -25,7 +25,7 @@ export default function HomePage() {
         {/* ========================================================================= */}
         {/* HERO SECTION: Concise, High-Impact Introduction                          */}
         {/* ========================================================================= */}
-        <section className="relative min-h-[calc(100vh-5rem)] min-h-[calc(100svh-5rem)] flex flex-col justify-center py-12 sm:py-16 md:py-20 border-b border-slate-200 overflow-hidden bg-[#F8FAFC]">
+        <section className="relative min-h-[calc(100vh-5rem)] min-h-[calc(100svh-5rem)] flex flex-col justify-center py-12 sm:py-16 md:py-20 border-b border-[#1E2D42] overflow-hidden bg-[#091420]">
           {/* Full Screen Cinematic Background Image - African Corporate Professionals */}
           <div className="absolute inset-0 z-0">
             <Image
@@ -34,36 +34,15 @@ export default function HomePage() {
               fill
               priority
               sizes="100vw"
-              className="object-cover object-center"
+              className="object-cover object-center brightness-95"
             />
-            {/* Luminous, High-Contrast Editorial Overlay for Crystal Clear Readability */}
-            <div className="absolute inset-0 bg-white/80 md:bg-white/75 backdrop-blur-[1px]" />
-            <div className="absolute inset-0 bg-gradient-to-b from-white/92 via-white/75 to-white/95" />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.85)_0%,rgba(248,250,252,0.92)_100%)]" />
+            {/* Cinematic Navy Scrim Overlay - Richly reveals the African corporate team while ensuring flawless contrast */}
+            <div className="absolute inset-0 bg-[#091420]/60" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#091420] via-transparent to-[#091420]/75" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#091420]/75 via-transparent to-[#091420]/75" />
           </div>
 
-          {/* Subtle Ambient Glowing Orbs */}
-          <motion.div
-            animate={{
-              scale: [1, 1.2, 1],
-              opacity: [0.06, 0.12, 0.06],
-              x: [-15, 15, -15],
-            }}
-            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute top-10 right-1/4 w-[520px] h-[520px] bg-[#091420] rounded-full blur-[130px] pointer-events-none"
-          />
-          <motion.div
-            animate={{
-              scale: [1, 1.25, 1],
-              opacity: [0.08, 0.18, 0.08],
-              x: [15, -15, 15],
-            }}
-            transition={{ duration: 18, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-            className="absolute bottom-10 left-1/4 w-[480px] h-[480px] bg-[#D2F844] rounded-full blur-[120px] pointer-events-none"
-          />
-
           <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 text-center relative z-10">
-
 
             {/* Headline */}
             <motion.div
@@ -72,29 +51,28 @@ export default function HomePage() {
               transition={{ duration: 0.65, delay: 0.1 }}
               className="flex flex-col items-center justify-center mb-6 text-center"
             >
-              {/* Pic 1: Culture Champion - Bigger and Bolder */}
-              <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-serif font-black text-[#091420] tracking-[-0.03em] leading-tight whitespace-nowrap select-none">
+              {/* Culture Champion - Crisp White with Subtle Shadow on Cinematic Background */}
+              <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-serif font-black text-white tracking-[-0.03em] leading-tight whitespace-nowrap select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)]">
                 Culture Champion
               </h1>
 
-              {/* Pic 2: of the Month - Abstract, Differentiated, Unexpected Culture */}
+              {/* of the Month Lockup */}
               <div className="flex items-center justify-center gap-3 sm:gap-4 mt-3 sm:mt-4">
                 {/* Abstract Graphic Accent Line */}
-                <div className="hidden sm:flex items-center gap-1.5 opacity-30">
-                  <span className="w-1 h-1 rounded-full bg-[#091420]" />
-                  <div className="w-8 md:w-12 h-px bg-gradient-to-r from-[#091420] to-[#D2F844]" />
+                <div className="hidden sm:flex items-center gap-1.5 opacity-40">
+                  <span className="w-1 h-1 rounded-full bg-[#D2F844]" />
+                  <div className="w-8 md:w-12 h-px bg-gradient-to-r from-transparent to-[#D2F844]" />
                 </div>
 
-                {/* The Abstract Capsule Lockup - Compact & Refined */}
+                {/* The Abstract Capsule Lockup */}
                 <motion.div
                   whileHover={{ scale: 1.04, rotate: 0 }}
                   transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                  className="relative inline-flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-1 sm:py-1.5 rounded-full bg-[#091420] text-white border border-[#1E2D42] shadow-[0_8px_20px_rgba(9,20,32,0.14)] -rotate-1 cursor-default backdrop-blur-md"
+                  className="relative inline-flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-1 sm:py-1.5 rounded-full bg-[#091420]/90 text-white border border-[#1E2D42] shadow-[0_8px_25px_rgba(0,0,0,0.5)] -rotate-1 cursor-default backdrop-blur-md"
                 >
-                  {/* Subtle Glowing Radial Aura */}
-                  <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#D2F844]/10 via-transparent to-[#D2F844]/5 pointer-events-none" />
+                  <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#D2F844]/15 via-transparent to-[#D2F844]/10 pointer-events-none" />
 
-                  {/* Rotating Celestial Starburst / Orbital Glyph */}
+                  {/* Rotating Celestial Starburst */}
                   <motion.span
                     animate={{ rotate: 360 }}
                     transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
@@ -104,17 +82,17 @@ export default function HomePage() {
                     ✦
                   </motion.span>
 
-                  {/* "of the" - Ethereal Italic Serif Contrast */}
-                  <span className="font-serif italic text-xs sm:text-sm md:text-base text-slate-200 font-normal tracking-wide">
+                  {/* "of the" */}
+                  <span className="font-serif italic text-xs sm:text-sm md:text-base text-slate-100 font-normal tracking-wide">
                     of the
                   </span>
 
-                  {/* "Month" - Abstract High-Impact Electric Lime Capsule */}
+                  {/* "Month" */}
                   <span className="px-2 sm:px-2.5 py-0.5 rounded bg-[#D2F844] text-[#091420] font-sans font-black text-[10px] sm:text-xs uppercase tracking-[0.2em] shadow-xs">
                     Month
                   </span>
 
-                  {/* Abstract Live Pulse Indicator */}
+                  {/* Live Pulse Indicator */}
                   <span className="relative flex h-1.5 w-1.5 ml-0.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D2F844] opacity-75" />
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#D2F844]" />
@@ -122,9 +100,9 @@ export default function HomePage() {
                 </motion.div>
 
                 {/* Abstract Graphic Accent Line */}
-                <div className="hidden sm:flex items-center gap-1.5 opacity-30">
-                  <div className="w-8 md:w-12 h-px bg-gradient-to-l from-[#091420] to-[#D2F844]" />
-                  <span className="w-1 h-1 rounded-full bg-[#091420]" />
+                <div className="hidden sm:flex items-center gap-1.5 opacity-40">
+                  <div className="w-8 md:w-12 h-px bg-gradient-to-l from-transparent to-[#D2F844]" />
+                  <span className="w-1 h-1 rounded-full bg-[#D2F844]" />
                 </div>
               </div>
             </motion.div>
@@ -134,7 +112,7 @@ export default function HomePage() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.2 }}
-              className="text-base sm:text-xl font-serif text-slate-600 mb-6 flex flex-wrap items-center justify-center"
+              className="text-base sm:text-xl font-serif text-slate-200 mb-6 flex flex-wrap items-center justify-center drop-shadow-sm"
             >
               <span>Spotlighting everyday</span>
               <WordRotator />
@@ -146,7 +124,7 @@ export default function HomePage() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.3 }}
-              className="text-sm sm:text-base text-slate-600 leading-relaxed font-sans max-w-2xl mx-auto mb-10"
+              className="text-sm sm:text-base text-slate-200 leading-relaxed font-sans max-w-2xl mx-auto mb-10 drop-shadow-sm"
             >
               A monthly recognition initiative celebrating colleagues who lead by example
               and embody our core values in daily work. Values are not just words on a wall—they are
@@ -162,7 +140,7 @@ export default function HomePage() {
             >
               <Link
                 href="/nominate"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-[#D2F844] hover:bg-[#C2E834] text-[#091420] font-bold text-sm tracking-wide shadow-md hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-[#D2F844] hover:bg-[#C2E834] text-[#091420] font-bold text-sm tracking-wide shadow-[0_0_25px_rgba(210,248,68,0.35)] hover:shadow-[0_0_35px_rgba(210,248,68,0.5)] transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 <Award className="w-4 h-4 text-[#091420]" />
                 <span>Nominate a Champion</span>
@@ -171,7 +149,7 @@ export default function HomePage() {
 
               <Link
                 href="/about"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-[#091420] hover:bg-[#122238] text-white border border-[#091420] font-bold text-sm transition-all shadow-xs"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md font-bold text-sm transition-all shadow-xs"
               >
                 <span>Read Full About Us</span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
