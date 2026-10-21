@@ -9,14 +9,14 @@ export function Footer() {
     <footer className="bg-[#091420] border-t border-[#1E2D42] text-slate-400 mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-[#1E2D42]">
-          <div className="flex items-center gap-3.5">
-            <div className="px-3 py-1.5 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="flex items-center gap-4">
+            <div className="px-3.5 py-2 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-xs">
               <Image
                 src="/logo-cropped.png"
                 alt="Reach All Hub Limited"
-                width={120}
-                height={70}
-                className="h-8 w-auto object-contain"
+                width={150}
+                height={50}
+                className="h-9 sm:h-10 w-auto object-contain"
               />
             </div>
             <div>
