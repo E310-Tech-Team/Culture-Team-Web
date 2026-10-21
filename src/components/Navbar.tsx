@@ -33,7 +33,7 @@ export function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop Navigation: Overview & Nominate Champion */}
+        {/* Desktop Navigation: Home, About Us, Nominate Champion */}
         <nav className="hidden md:flex items-center gap-2">
           <Link
             href="/"
@@ -43,7 +43,18 @@ export function Navbar() {
                 : "text-slate-600 hover:text-[#091420] hover:bg-slate-100"
             }`}
           >
-            Overview
+            Home
+          </Link>
+
+          <Link
+            href="/about"
+            className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${
+              pathname === "/about"
+                ? "bg-[#091420] text-white shadow-xs"
+                : "text-slate-600 hover:text-[#091420] hover:bg-slate-100"
+            }`}
+          >
+            About Us
           </Link>
 
           <Link
@@ -63,7 +74,15 @@ export function Navbar() {
               pathname === "/" ? "bg-slate-100 text-[#091420] font-semibold" : "text-slate-600"
             }`}
           >
-            Overview
+            Home
+          </Link>
+          <Link
+            href="/about"
+            className={`px-3 py-1.5 rounded-full text-xs font-medium ${
+              pathname === "/about" ? "bg-slate-100 text-[#091420] font-semibold" : "text-slate-600"
+            }`}
+          >
+            About
           </Link>
           <Link
             href="/nominate"
