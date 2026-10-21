@@ -312,41 +312,46 @@ export default function NominatePage() {
               {/* Top Accent Bar in Electric Lime */}
               <div className="h-1.5 bg-[#D2F844] w-full" />
 
-              {/* Form Editorial Header */}
-              <div className="p-8 sm:p-10 border-b border-slate-200">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              {/* Form Editorial Header in Deep Midnight Navy */}
+              <div className="bg-[#091420] text-white p-8 sm:p-10 border-b border-[#1E2D42] relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-96 h-96 bg-[#122238] rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-[#D2F844]/5 rounded-full blur-2xl pointer-events-none" />
+
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                   <div>
-                    <span className="text-xs uppercase tracking-widest font-bold text-slate-500 block mb-2">
+                    <span className="text-xs uppercase tracking-[0.24em] font-bold text-[#D2F844] block mb-2">
                       Official Nomination Form
                     </span>
-                    <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#091420]">
+                    <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white tracking-tight">
                       Culture Champion: Lead by Example
                     </h1>
-                    <p className="text-xs text-slate-600 mt-1.5 leading-relaxed max-w-xl font-sans">
+                    <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed max-w-xl font-sans">
                       Select a colleague whose consistent, observable behavior embodies our core values and inspires others in the workplace.
                     </p>
                   </div>
 
                   {/* Progress Indicator */}
                   <div className="sm:text-right shrink-0">
-                    <div className="text-[11px] uppercase tracking-wider text-slate-500 font-bold mb-1">
+                    <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold mb-1">
                       Progress
                     </div>
-                    <div className="font-mono text-xl font-extrabold text-[#091420]">
-                      {answeredCount} <span className="text-xs text-slate-500 font-normal font-sans">/ {CULTURE_QUESTIONS.length} Questions</span>
+                    <div className="font-mono text-2xl font-black text-[#D2F844]">
+                      {answeredCount}{" "}
+                      <span className="text-xs text-slate-400 font-normal font-sans">
+                        / {CULTURE_QUESTIONS.length} Questions
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Progress Bar Hairline in Electric Lime */}
-                <div className="mt-6 w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                {/* Progress Bar Hairline in Electric Lime on Dark Track */}
+                <div className="relative z-10 mt-6 w-full h-2.5 bg-[#122238] rounded-full overflow-hidden border border-[#1E2D42]">
                   <motion.div
-                    className="h-full bg-[#D2F844] transition-all duration-300"
+                    className="h-full bg-[#D2F844] transition-all duration-300 shadow-[0_0_12px_rgba(210,248,68,0.4)]"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
               </div>
-
               {/* Segmented Section Stepper */}
               <div className="bg-[#F8FAFC] border-b border-slate-200 p-3 flex overflow-x-auto gap-2">
                 {SECTIONS.map((sec, idx) => {
