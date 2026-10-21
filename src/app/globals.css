@@ -40,20 +40,33 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Custom Scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Custom Scrollbars / Navigation Tracker */
+html, body, * {
+  scrollbar-width: thin;
+  scrollbar-color: #091420 #F1F5F9;
 }
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
 ::-webkit-scrollbar-track {
   background: #F1F5F9;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #091420;
-  border-radius: 4px;
+  border-radius: 6px;
+  border: 2px solid #F1F5F9;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: #1E2D42;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: #D2F844;
 }
 
 .navy-gradient {
