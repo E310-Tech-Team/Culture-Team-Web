@@ -59,15 +59,68 @@ export default function HomePage() {
             </motion.div>
 
             {/* Headline */}
-            <motion.h1
-              initial={{ opacity: 0, y: 15 }}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.1 }}
-              className="text-4xl sm:text-6xl md:text-7xl font-serif font-bold text-[#091420] tracking-tight leading-[1.08] mb-4"
+              transition={{ duration: 0.65, delay: 0.1 }}
+              className="flex flex-col items-center justify-center mb-6 text-center"
             >
-              Culture Champion <br />
-              <span className="italic font-normal text-[#091420]">of the Month</span>
-            </motion.h1>
+              {/* Pic 1: Culture Champion - Bigger and Bolder */}
+              <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-serif font-black text-[#091420] tracking-[-0.035em] leading-[0.98] select-none">
+                Culture Champion
+              </h1>
+
+              {/* Pic 2: of the Month - Abstract, Differentiated, Unexpected Culture */}
+              <div className="flex items-center justify-center gap-3 sm:gap-4 mt-3 sm:mt-4">
+                {/* Abstract Graphic Accent Line */}
+                <div className="hidden sm:flex items-center gap-1.5 opacity-40">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#091420]" />
+                  <div className="w-12 md:w-20 h-px bg-gradient-to-r from-[#091420] to-[#D2F844]" />
+                </div>
+
+                {/* The Abstract Capsule Lockup */}
+                <motion.div
+                  whileHover={{ scale: 1.04, rotate: 0 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                  className="relative inline-flex items-center gap-2.5 sm:gap-3 px-5 sm:px-7 py-2 sm:py-2.5 rounded-full bg-[#091420] text-white border border-[#1E2D42] shadow-[0_12px_30px_rgba(9,20,32,0.18)] -rotate-1 cursor-default backdrop-blur-md"
+                >
+                  {/* Subtle Glowing Radial Aura */}
+                  <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#D2F844]/10 via-transparent to-[#D2F844]/5 pointer-events-none" />
+
+                  {/* Rotating Celestial Starburst / Orbital Glyph */}
+                  <motion.span
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
+                    className="text-[#D2F844] text-xs sm:text-sm select-none"
+                    aria-hidden="true"
+                  >
+                    ✦
+                  </motion.span>
+
+                  {/* "of the" - Ethereal Italic Serif Contrast */}
+                  <span className="font-serif italic text-base sm:text-xl md:text-2xl text-slate-200 font-normal tracking-wide">
+                    of the
+                  </span>
+
+                  {/* "Month" - Abstract High-Impact Electric Lime Capsule */}
+                  <span className="px-2.5 sm:px-3 py-0.5 rounded-md bg-[#D2F844] text-[#091420] font-sans font-black text-xs sm:text-sm md:text-base uppercase tracking-[0.22em] shadow-xs">
+                    Month
+                  </span>
+
+                  {/* Abstract Live Pulse Indicator */}
+                  <span className="relative flex h-2 w-2 ml-0.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D2F844] opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#D2F844]" />
+                  </span>
+                </motion.div>
+
+                {/* Abstract Graphic Accent Line */}
+                <div className="hidden sm:flex items-center gap-1.5 opacity-40">
+                  <div className="w-12 md:w-20 h-px bg-gradient-to-l from-[#091420] to-[#D2F844]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#091420]" />
+                </div>
+              </div>
+            </motion.div>
 
             {/* Kinetic Rotator Sub-headline */}
             <motion.div
