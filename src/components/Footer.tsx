@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, Sparkles } from "lucide-react";
+import { Heart } from "lucide-react";
 
 export function Footer() {
   return (
@@ -23,8 +23,8 @@ export function Footer() {
               <div className="font-serif font-bold text-white text-base">
                 Reach All Hub Limited
               </div>
-              <div className="text-xs text-[#D2F844] font-medium flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-[#D2F844]" />
+              <div className="text-xs text-[#D2F844] font-medium ">
+                
                 Culture Team Initiative &middot; 2026
               </div>
             </div>

@@ -20,7 +20,6 @@ import {
   CheckCircle2,
   Users2,
   ChevronRight,
-  Sparkles,
   Check,
 } from "lucide-react";
 
@@ -161,10 +160,7 @@ export default function AboutPage() {
           <div className="absolute bottom-0 left-1/3 w-[400px] h-[400px] bg-[#D2F844]/10 rounded-full blur-[130px] pointer-events-none" />
 
           <div className="max-w-5xl mx-auto px-6 sm:px-8 text-center relative z-10">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D2F844]/15 border border-[#D2F844]/30 text-[#D2F844] text-xs font-bold uppercase tracking-wider mb-6">
-              <Sparkles className="w-3.5 h-3.5" />
-              Reach All Hub Limited &middot; Culture Series
-            </span>
+
 
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-bold text-white tracking-tight leading-[1.1] mb-5">
               About the <br />
@@ -427,8 +423,7 @@ export default function AboutPage() {
                   </AnimatePresence>
 
                   <div className="pt-6 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 mt-6">
-                    <span className="flex items-center gap-1.5 text-slate-700 font-medium">
-                      <Sparkles className="w-3.5 h-3.5 text-[#091420]" />
+                    <span className="text-slate-700 font-medium">
                       Evaluated in Nomination Questionnaire
                     </span>
                     <Link
@@ -668,9 +663,7 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         <section className="py-24 bg-[#091420] text-white text-center border-t border-[#1E2D42] relative overflow-hidden">
           <div className="max-w-4xl mx-auto px-6 sm:px-8 relative z-10">
-            <span className="text-xs uppercase tracking-widest font-bold text-[#D2F844] block mb-4">
-              Conclusion
-            </span>
+
 
             <h2 className="text-3xl sm:text-5xl font-serif font-bold text-white mb-6">
               More than just an award

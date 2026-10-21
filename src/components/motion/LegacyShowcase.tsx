@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Sparkles,
   ArrowRight,
   ShieldCheck,
   CheckCircle2,
@@ -172,16 +171,7 @@ export function LegacyShowcase() {
       <div className="max-w-7xl mx-auto px-6 sm:px-8 relative z-10 w-full flex flex-col justify-between my-auto">
         {/* Header Block with E310 Theme Styling */}
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#D2F844]/15 border border-[#D2F844]/30 text-[#D2F844] text-xs font-bold uppercase tracking-[0.22em] mb-4 shadow-sm backdrop-blur-md"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#D2F844]" />
-            Annual Focus &amp; Theme
-          </motion.div>
+
 
           <motion.h2
             initial={{ opacity: 0, y: 20 }}

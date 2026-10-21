@@ -9,7 +9,6 @@ import { motion } from "framer-motion";
 import {
   Award,
   ArrowRight,
-  Sparkles,
   Target,
   Users2,
   Trophy,
@@ -47,16 +46,7 @@ export default function HomePage() {
           />
 
           <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 text-center relative z-10">
-            {/* Supertitle Badge */}
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#091420] text-[#D2F844] text-xs font-bold uppercase tracking-[0.22em] mb-6 shadow-xs"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#D2F844]" />
-              Reach All Hub Limited &middot; Culture Initiative
-            </motion.div>
+
 
             {/* Headline */}
             <motion.div

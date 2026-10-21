@@ -21,7 +21,6 @@ import {
   Filter,
   CheckCircle,
   Calendar,
-  Sparkles,
 } from "lucide-react";
 
 export default function AdminPortalPage() {
@@ -242,7 +241,7 @@ export default function AdminPortalPage() {
                     <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
                       Current Stage
                     </span>
-                    <Sparkles className="w-4 h-4 text-[#091420]" />
+                    <Award className="w-4 h-4 text-[#091420]" />
                   </div>
                   <div className="text-xl font-serif font-bold text-[#091420]">
                     Collation Phase
