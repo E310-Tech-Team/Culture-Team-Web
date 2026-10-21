@@ -241,8 +241,16 @@ export default function HomePage() {
                   <h3 className="text-lg font-serif font-bold text-[#091420] mb-2">
                     Meaningful Rewards
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans">
-                    Celebrating each winner with ₦20,000 cash, the distinguished Desk Plaque, and company-wide recognition.
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-sans">
+                    Celebrating each winner with{" "}
+                    <span className="inline-flex items-center px-2.5 py-0.5 my-0.5 rounded-lg bg-[#D2F844] text-[#091420] font-mono font-black text-sm tracking-tight shadow-xs border border-[#C2E834]">
+                      ₦20,000 cash
+                    </span>
+                    , the{" "}
+                    <span className="font-serif font-bold italic text-[#091420] bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 underline decoration-[#D2F844] decoration-2 underline-offset-2">
+                      distinguished Desk Plaque
+                    </span>
+                    , and company-wide recognition.
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-slate-100 text-xs font-semibold text-slate-500">

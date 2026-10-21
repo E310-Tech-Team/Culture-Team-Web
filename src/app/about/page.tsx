@@ -572,7 +572,7 @@ export default function AboutPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
               <div className="p-7 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
                 <div>
-                  <span className="text-3xl font-serif font-bold text-[#091420] block mb-2">
+                  <span className="text-2xl sm:text-3xl font-mono font-black text-[#091420] bg-[#D2F844] px-3.5 py-1 rounded-xl inline-block mb-3 shadow-xs border border-[#C2E834]">
                     &#8358;20,000
                   </span>
                   <h3 className="font-serif font-bold text-base text-[#091420] mb-2">
