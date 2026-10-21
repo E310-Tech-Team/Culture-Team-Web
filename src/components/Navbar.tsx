@@ -24,14 +24,9 @@ export function Navbar() {
             />
           </div>
           <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-slate-500">
-              Culture Team Portal
-            </span>
-            <span className="text-lg font-serif font-bold text-[#091420] tracking-tight group-hover:text-slate-700 transition-colors">
-              Reach All Hub
-            </span>
-          </div>
+          <span className="text-base sm:text-xl font-bold tracking-tight text-[#091420] group-hover:text-slate-700 transition-colors font-sans">
+            Culture Team Portal
+          </span>
         </Link>
 
         {/* Desktop Navigation: Home, About Us, Nominate Champion */}
