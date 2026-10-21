@@ -5,7 +5,6 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
-  ShieldCheck,
   CheckCircle2,
   Compass,
   BookOpen,
@@ -313,14 +312,6 @@ export function LegacyShowcase() {
               {/* Right Column: Culture Champion Spotlight Card */}
               <div className="lg:col-span-4 flex flex-col justify-between p-6 sm:p-7 rounded-2xl bg-[#091420] border border-[#1E2D42] shadow-xl text-center relative overflow-hidden">
                 <div className="relative z-10">
-                  <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 text-[#D2F844] mx-auto flex items-center justify-center mb-4 backdrop-blur-sm">
-                    <ShieldCheck className="w-6 h-6" />
-                  </div>
-
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#D2F844] block mb-1">
-                    Recognition Protocol
-                  </span>
-
                   <h4 className="font-serif font-bold text-lg sm:text-xl text-white mb-2 leading-snug">
                     Appointing the Culture Champion
                   </h4>
