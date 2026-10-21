@@ -57,32 +57,32 @@ export function CitationStack() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -20, scale: 0.95 }}
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full p-6 sm:p-8 rounded-3xl bg-white border border-[#E8DFD8] shadow-sm relative overflow-hidden"
+            className="w-full p-6 sm:p-8 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm relative overflow-hidden"
           >
             {/* Background subtle watermark quote */}
-            <Quote className="absolute -bottom-4 -right-4 w-28 h-28 text-[#FAF0F2] pointer-events-none" />
+            <Quote className="absolute -bottom-4 -right-4 w-28 h-28 text-[#F1F5F9] pointer-events-none" />
 
             <div className="flex items-center justify-between mb-4">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F6E6E9] text-[#6B1426] text-xs font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#091420] text-[#091420] text-xs font-bold uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5 text-[#C59B27]" />
                 {current.pillar}
               </span>
 
-              <span className="text-[11px] font-mono font-medium text-[#7A6D71]">
+              <span className="text-[11px] font-mono font-medium text-[#64748B]">
                 Citation {currentIndex + 1} of {CITATIONS.length}
               </span>
             </div>
 
-            <p className="text-base sm:text-lg font-serif italic text-[#1E1719] leading-relaxed mb-6">
+            <p className="text-base sm:text-lg font-serif italic text-[#091420] leading-relaxed mb-6">
               &ldquo;{current.quote}&rdquo;
             </p>
 
-            <div className="pt-4 border-t border-[#E8DFD8] flex items-center justify-between">
+            <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-between">
               <div>
-                <div className="text-xs font-bold text-[#1E1719]">
+                <div className="text-xs font-bold text-[#091420]">
                   Nomination Excerpt &middot; {current.department}
                 </div>
-                <div className="text-[11px] text-[#7A6D71] mt-0.5">
+                <div className="text-[11px] text-[#64748B] mt-0.5">
                   {current.impact}
                 </div>
               </div>
@@ -90,7 +90,7 @@ export function CitationStack() {
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#FAF7F2] hover:bg-[#6B1426] hover:text-white text-xs font-semibold text-[#6B1426] border border-[#E8DFD8] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#F8FAFC] hover:bg-[#091420] hover:text-white text-xs font-semibold text-[#091420] border border-[#E2E8F0] transition-colors cursor-pointer"
               >
                 Next Citation
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -109,8 +109,8 @@ export function CitationStack() {
             onClick={() => setCurrentIndex(i)}
             className={`h-1.5 rounded-full transition-all cursor-pointer ${
               i === currentIndex
-                ? "w-8 bg-[#6B1426]"
-                : "w-2 bg-[#E8DFD8] hover:bg-[#6B1426]/40"
+                ? "w-8 bg-[#091420]"
+                : "w-2 bg-[#E2E8F0] hover:bg-[#091420]/40"
             }`}
             aria-label={`Go to citation ${i + 1}`}
           />

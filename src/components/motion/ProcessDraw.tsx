@@ -57,19 +57,19 @@ export function ProcessDraw() {
               transition={{ delay: idx * 0.12, duration: 0.4 }}
               className={`p-6 rounded-3xl border transition-all flex flex-col justify-between relative ${
                 s.isCurrent
-                  ? "bg-white border-2 border-[#6B1426] shadow-md ring-4 ring-[#6B1426]/5"
-                  : "bg-white/80 border-[#E8DFD8] hover:border-[#6B1426]/40 hover:bg-white"
+                  ? "bg-white border-2 border-[#091420] shadow-md ring-4 ring-[#091420]/5"
+                  : "bg-white/80 border-[#E2E8F0] hover:border-[#091420]/40 hover:bg-white"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="font-mono text-xs font-bold text-[#851C32] px-2.5 py-1 rounded-lg bg-[#FAF0F2]">
+                  <span className="font-mono text-xs font-bold text-[#334155] px-2.5 py-1 rounded-lg bg-[#F1F5F9]">
                     {s.step} &middot; {s.days}
                   </span>
 
                   {s.isCurrent ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#6B1426] text-white text-[10px] font-bold uppercase tracking-wider">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#DFB743] animate-pulse" />
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#091420] text-white text-[10px] font-bold uppercase tracking-wider">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#D2F844] animate-pulse" />
                       Active Now
                     </span>
                   ) : (
@@ -79,19 +79,19 @@ export function ProcessDraw() {
                   )}
                 </div>
 
-                <div className="w-12 h-12 rounded-2xl bg-[#F6E6E9] text-[#6B1426] flex items-center justify-center mb-4">
+                <div className="w-12 h-12 rounded-2xl bg-[#091420] text-[#091420] flex items-center justify-center mb-4">
                   <Icon className="w-6 h-6" />
                 </div>
 
-                <h4 className="font-serif font-bold text-lg text-[#1E1719] mb-2">
+                <h4 className="font-serif font-bold text-lg text-[#091420] mb-2">
                   {s.title}
                 </h4>
-                <p className="text-xs text-[#5A4E51] leading-relaxed">
+                <p className="text-xs text-[#475569] leading-relaxed">
                   {s.desc}
                 </p>
               </div>
 
-              <div className="mt-6 pt-3 border-t border-[#E8DFD8] text-[11px] font-semibold text-[#6B1426] flex items-center justify-between">
+              <div className="mt-6 pt-3 border-t border-[#E2E8F0] text-[11px] font-semibold text-[#091420] flex items-center justify-between">
                 <span>Phase {idx + 1}</span>
                 {idx < STEPS.length - 1 && (
                   <ArrowRight className="w-3.5 h-3.5 text-[#8A7D81]" />

@@ -30,7 +30,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${plusJakarta.variable} ${cormorant.variable}`}>
-      <body className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#1E1719] antialiased font-sans selection:bg-[#6B1426] selection:text-[#FAF7F2]">
+      <body className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#091420] antialiased font-sans selection:bg-[#D2F844] selection:text-[#091420]">
         {children}
       </body>
     </html>

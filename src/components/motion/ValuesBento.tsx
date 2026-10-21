@@ -91,11 +91,11 @@ export function ValuesBento() {
               onClick={() => setActiveValue(val)}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 isActive
-                  ? "bg-[#6B1426] text-white shadow-sm scale-105"
-                  : "bg-white text-[#5A4E51] border border-[#E8DFD8] hover:border-[#6B1426]/50 hover:bg-[#FAF7F2]"
+                  ? "bg-[#091420] text-white shadow-sm scale-105"
+                  : "bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#091420]/50 hover:bg-[#F8FAFC]"
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? "text-[#DFB743]" : "text-[#851C32]"}`} />
+              <Icon className={`w-3.5 h-3.5 ${isActive ? "text-[#D2F844]" : "text-[#334155]"}`} />
               <span>{val.name}</span>
             </button>
           );
@@ -106,7 +106,7 @@ export function ValuesBento() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Main Active Value Showcase (Spans 7 cols) */}
         <div className="lg:col-span-7">
-          <TiltCard className="h-full rounded-3xl bg-white border border-[#E8DFD8] p-8 sm:p-10 shadow-2xs">
+          <TiltCard className="h-full rounded-3xl bg-white border border-[#E2E8F0] p-8 sm:p-10 shadow-2xs">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeValue.id}
@@ -118,42 +118,42 @@ export function ValuesBento() {
               >
                 <div>
                   <div className="flex items-center justify-between mb-6">
-                    <div className="w-14 h-14 rounded-2xl bg-[#F6E6E9] text-[#6B1426] flex items-center justify-center shadow-xs">
+                    <div className="w-14 h-14 rounded-2xl bg-[#091420] text-[#091420] flex items-center justify-center shadow-xs">
                       <activeValue.icon className="w-7 h-7" />
                     </div>
 
-                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FAF7F2] border border-[#E8DFD8] text-[11px] font-bold uppercase tracking-wider text-[#851C32]">
-                      <Sparkles className="w-3 h-3 text-[#DFB743]" />
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-bold uppercase tracking-wider text-[#334155]">
+                      <Sparkles className="w-3 h-3 text-[#D2F844]" />
                       Core Cultural Metric
                     </span>
                   </div>
 
-                  <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#1E1719] mb-2">
+                  <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#091420] mb-2">
                     {activeValue.name}
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#851C32] font-semibold uppercase tracking-wider mb-4">
+                  <p className="text-xs sm:text-sm text-[#334155] font-semibold uppercase tracking-wider mb-4">
                     {activeValue.tagline}
                   </p>
 
-                  <p className="text-base text-[#1E1719] leading-relaxed mb-6">
+                  <p className="text-base text-[#091420] leading-relaxed mb-6">
                     {activeValue.description}
                   </p>
 
-                  <div className="p-5 rounded-2xl bg-[#FDFAF6] border border-[#E8DFD8] mb-6">
-                    <div className="text-xs font-bold text-[#6B1426] uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                  <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] mb-6">
+                    <div className="text-xs font-bold text-[#091420] uppercase tracking-wider mb-1 flex items-center gap-1.5">
                       <Target className="w-3.5 h-3.5" /> Observable Workplace Behavior:
                     </div>
-                    <p className="text-xs text-[#5A4E51] leading-relaxed">
+                    <p className="text-xs text-[#475569] leading-relaxed">
                       {activeValue.observableBehavior}
                     </p>
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[#E8DFD8] flex items-center justify-between text-xs">
-                  <span className="italic text-[#7A6D71] max-w-sm">
+                <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
+                  <span className="italic text-[#64748B] max-w-sm">
                     &ldquo;{activeValue.prompt}&rdquo;
                   </span>
-                  <span className="font-bold text-[#6B1426] shrink-0">
+                  <span className="font-bold text-[#091420] shrink-0">
                     Evaluated in Form &rarr;
                   </span>
                 </div>
@@ -165,10 +165,10 @@ export function ValuesBento() {
         {/* Side Bento Tiles (Spans 5 cols) */}
         <div className="lg:col-span-5 flex flex-col gap-6">
           {/* Tile 1: Live Peer Validation */}
-          <TiltCard className="rounded-3xl bg-gradient-to-br from-[#6B1426] to-[#4E0B18] text-white p-6 sm:p-8 shadow-sm flex flex-col justify-between">
+          <TiltCard className="rounded-3xl bg-gradient-to-br from-[#091420] to-[#122238] text-white p-6 sm:p-8 shadow-sm flex flex-col justify-between">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-bold uppercase tracking-wider mb-4">
-                <Users className="w-3.5 h-3.5 text-[#DFB743]" />
+                <Users className="w-3.5 h-3.5 text-[#D2F844]" />
                 100% Peer-Nominated
               </div>
               <h4 className="text-xl font-serif font-bold text-white mb-2">
@@ -179,28 +179,28 @@ export function ValuesBento() {
                 Every citation is vetted for authentic, observable daily character.
               </p>
             </div>
-            <div className="text-xs font-semibold text-[#DFB743] flex items-center gap-1">
+            <div className="text-xs font-semibold text-[#D2F844] flex items-center gap-1">
               Zero Popularity Bias &middot; Evidence-Based
             </div>
           </TiltCard>
 
           {/* Tile 2: Monthly Spotlight Metric */}
-          <TiltCard className="rounded-3xl bg-white border border-[#E8DFD8] p-6 sm:p-8 shadow-2xs flex flex-col justify-between">
+          <TiltCard className="rounded-3xl bg-white border border-[#E2E8F0] p-6 sm:p-8 shadow-2xs flex flex-col justify-between">
             <div>
-              <span className="text-xs uppercase font-bold tracking-widest text-[#851C32] mb-1 block">
+              <span className="text-xs uppercase font-bold tracking-widest text-[#334155] mb-1 block">
                 Current Spotlight
               </span>
-              <h4 className="text-xl font-serif font-bold text-[#1E1719] mb-2">
+              <h4 className="text-xl font-serif font-bold text-[#091420] mb-2">
                 Lead by Example
               </h4>
-              <p className="text-xs text-[#5A4E51] leading-relaxed">
+              <p className="text-xs text-[#475569] leading-relaxed">
                 Consistency, accountability, and work ethic in action—demonstrating
                 the exact standards we wish to see in everyone.
               </p>
             </div>
-            <div className="mt-4 pt-3 border-t border-[#E8DFD8] flex items-center justify-between text-xs text-[#7A6D71]">
+            <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#64748B]">
               <span>8 Specific Criteria Pillars</span>
-              <span className="text-[#6B1426] font-bold">13 Questions</span>
+              <span className="text-[#091420] font-bold">13 Questions</span>
             </div>
           </TiltCard>
         </div>

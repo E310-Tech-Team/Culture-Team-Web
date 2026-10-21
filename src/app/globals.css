@@ -4,32 +4,36 @@
   --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: var(--font-serif), Georgia, serif;
 
-  --color-burgundy-900: #380811;
-  --color-burgundy-800: #4E0B18;
-  --color-burgundy-700: #6B1426;
-  --color-burgundy-600: #851C32;
-  --color-burgundy-500: #A32842;
-  --color-burgundy-100: #F6E6E9;
-  --color-burgundy-50: #FAF0F2;
+  --color-navy-950: #050B12;
+  --color-navy-900: #091420;
+  --color-navy-800: #122238;
+  --color-navy-700: #1E2D42;
+  --color-navy-600: #2C3E55;
 
-  --color-cream-50: #FDFAF6;
-  --color-cream-100: #FAF7F2;
-  --color-cream-200: #F3ECE2;
-  --color-cream-300: #E8DDCF;
+  --color-lime-500: #D2F844;
+  --color-lime-400: #DEFA66;
+  --color-lime-300: #E7FC8C;
 
-  --color-gold-500: #C59B27;
-  --color-gold-400: #DFB743;
-  --color-gold-100: #FBF4DC;
+  --color-slate-50: #F8FAFC;
+  --color-slate-100: #F1F5F9;
+  --color-slate-200: #E2E8F0;
+  --color-slate-300: #CBD5E1;
+  --color-slate-400: #94A3B8;
+  --color-slate-500: #64748B;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1E293B;
+  --color-slate-900: #0F172A;
 }
 
 :root {
-  --background: #FAF7F2;
-  --foreground: #1E1719;
+  --background: #F8FAFC;
+  --foreground: #091420;
 }
 
 body {
-  background-color: #FAF7F2;
-  color: #1E1719;
+  background-color: #F8FAFC;
+  color: #091420;
   min-height: 100vh;
   margin: 0;
   padding: 0;
@@ -42,20 +46,20 @@ body {
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #F3ECE2;
+  background: #F1F5F9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #6B1426;
+  background: #091420;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4E0B18;
+  background: #1E2D42;
 }
 
-.burgundy-gradient {
-  background: linear-gradient(135deg, #6B1426 0%, #4E0B18 100%);
+.navy-gradient {
+  background: linear-gradient(135deg, #091420 0%, #122238 100%);
 }
 
-.burgundy-subtle-gradient {
-  background: linear-gradient(180deg, #FDFAF6 0%, #FAF7F2 100%);
+.lime-glow {
+  box-shadow: 0 0 30px rgba(210, 248, 68, 0.25);
 }

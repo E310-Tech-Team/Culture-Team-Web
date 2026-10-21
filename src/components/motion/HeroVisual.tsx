@@ -42,15 +42,15 @@ export function HeroVisual() {
           rotateY,
           transformStyle: "preserve-3d",
         }}
-        className="relative rounded-3xl bg-white border border-[#E8DFD8] p-7 shadow-xl overflow-hidden"
+        className="relative rounded-3xl bg-white border border-[#E2E8F0] p-7 shadow-xl overflow-hidden"
       >
         {/* Subtle holographic sheen overlay */}
-        <div className="absolute inset-0 bg-gradient-to-tr from-[#6B1426]/5 via-transparent to-[#DFB743]/10 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-[#091420]/5 via-transparent to-[#D2F844]/10 pointer-events-none" />
 
         {/* Card Header with Logo */}
-        <div className="flex items-center justify-between pb-5 border-b border-[#E8DFD8]">
+        <div className="flex items-center justify-between pb-5 border-b border-[#E2E8F0]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full overflow-hidden bg-white border border-[#E8DFD8] flex items-center justify-center p-0.5 shadow-2xs">
+            <div className="w-10 h-10 rounded-full overflow-hidden bg-white border border-[#E2E8F0] flex items-center justify-center p-0.5 shadow-2xs">
               <Image
                 src="/logo.png"
                 alt="Reach All Hub Limited"
@@ -60,17 +60,17 @@ export function HeroVisual() {
               />
             </div>
             <div>
-              <div className="text-[10px] uppercase font-bold tracking-widest text-[#851C32]">
+              <div className="text-[10px] uppercase font-bold tracking-widest text-[#334155]">
                 Official Pass
               </div>
-              <div className="text-xs font-serif font-bold text-[#1E1719]">
+              <div className="text-xs font-serif font-bold text-[#091420]">
                 Reach All Hub Limited
               </div>
             </div>
           </div>
 
-          <div className="px-2.5 py-1 rounded-full bg-[#FAF0F2] border border-[#6B1426]/20 text-[10px] font-bold text-[#6B1426] uppercase tracking-wider flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-[#DFB743]" />
+          <div className="px-2.5 py-1 rounded-full bg-[#F1F5F9] border border-[#091420]/20 text-[10px] font-bold text-[#091420] uppercase tracking-wider flex items-center gap-1">
+            <Sparkles className="w-3 h-3 text-[#D2F844]" />
             2026 Edition
           </div>
         </div>
@@ -78,48 +78,48 @@ export function HeroVisual() {
         {/* Center Champion Emblem */}
         <div className="my-6 text-center">
           <div className="relative inline-block">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#851C32] via-[#6B1426] to-[#4E0B18] text-white flex items-center justify-center mx-auto shadow-md transform hover:rotate-6 transition-transform duration-300">
-              <Award className="w-10 h-10 text-[#DFB743]" />
+            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#334155] via-[#091420] to-[#122238] text-white flex items-center justify-center mx-auto shadow-md transform hover:rotate-6 transition-transform duration-300">
+              <Award className="w-10 h-10 text-[#D2F844]" />
             </div>
-            <div className="absolute -bottom-2 -right-2 w-7 h-7 rounded-full bg-[#DFB743] text-[#380811] flex items-center justify-center shadow-xs text-xs font-bold">
+            <div className="absolute -bottom-2 -right-2 w-7 h-7 rounded-full bg-[#D2F844] text-[#380811] flex items-center justify-center shadow-xs text-xs font-bold">
               ★
             </div>
           </div>
 
-          <h3 className="font-serif font-bold text-xl text-[#1E1719] mt-4 mb-1">
+          <h3 className="font-serif font-bold text-xl text-[#091420] mt-4 mb-1">
             Culture Champion
           </h3>
-          <p className="text-xs text-[#851C32] font-semibold tracking-wider uppercase">
+          <p className="text-xs text-[#334155] font-semibold tracking-wider uppercase">
             Lead by Example &middot; Monthly Honor
           </p>
         </div>
 
         {/* Live Criteria Chips */}
-        <div className="space-y-2 pt-2 border-t border-[#E8DFD8]">
-          <div className="flex items-center justify-between text-xs text-[#5A4E51] bg-[#FDFAF6] p-2.5 rounded-xl border border-[#E8DFD8]">
+        <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
+          <div className="flex items-center justify-between text-xs text-[#475569] bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E2E8F0]">
             <span className="flex items-center gap-1.5 font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#6B1426]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#091420]" />
               Integrity &amp; Consistency
             </span>
-            <span className="font-bold text-[#1E1719]">Observed</span>
+            <span className="font-bold text-[#091420]">Observed</span>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-[#5A4E51] bg-[#FDFAF6] p-2.5 rounded-xl border border-[#E8DFD8]">
+          <div className="flex items-center justify-between text-xs text-[#475569] bg-[#FFFFFF] p-2.5 rounded-xl border border-[#E2E8F0]">
             <span className="flex items-center gap-1.5 font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#6B1426]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#091420]" />
               Accountability &amp; Composure
             </span>
-            <span className="font-bold text-[#1E1719]">Vetted</span>
+            <span className="font-bold text-[#091420]">Vetted</span>
           </div>
         </div>
 
         {/* Bottom Card Footer */}
-        <div className="mt-5 pt-4 border-t border-[#E8DFD8] flex items-center justify-between text-[11px] text-[#7A6D71]">
+        <div className="mt-5 pt-4 border-t border-[#E2E8F0] flex items-center justify-between text-[11px] text-[#64748B]">
           <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#6B1426]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#091420]" />
             HR Culture Series
           </span>
-          <span className="font-mono text-[#851C32] font-bold">
+          <span className="font-mono text-[#334155] font-bold">
             ₦20,000 + Desk Plaque
           </span>
         </div>
