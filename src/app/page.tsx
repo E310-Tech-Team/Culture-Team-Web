@@ -63,16 +63,16 @@ export default function HomePage() {
               {/* Pic 2: of the Month - Abstract, Differentiated, Unexpected Culture */}
               <div className="flex items-center justify-center gap-3 sm:gap-4 mt-3 sm:mt-4">
                 {/* Abstract Graphic Accent Line */}
-                <div className="hidden sm:flex items-center gap-1.5 opacity-40">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#091420]" />
-                  <div className="w-12 md:w-20 h-px bg-gradient-to-r from-[#091420] to-[#D2F844]" />
+                <div className="hidden sm:flex items-center gap-1.5 opacity-30">
+                  <span className="w-1 h-1 rounded-full bg-[#091420]" />
+                  <div className="w-8 md:w-12 h-px bg-gradient-to-r from-[#091420] to-[#D2F844]" />
                 </div>
 
-                {/* The Abstract Capsule Lockup */}
+                {/* The Abstract Capsule Lockup - Compact & Refined */}
                 <motion.div
                   whileHover={{ scale: 1.04, rotate: 0 }}
                   transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                  className="relative inline-flex items-center gap-2.5 sm:gap-3 px-5 sm:px-7 py-2 sm:py-2.5 rounded-full bg-[#091420] text-white border border-[#1E2D42] shadow-[0_12px_30px_rgba(9,20,32,0.18)] -rotate-1 cursor-default backdrop-blur-md"
+                  className="relative inline-flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-1 sm:py-1.5 rounded-full bg-[#091420] text-white border border-[#1E2D42] shadow-[0_8px_20px_rgba(9,20,32,0.14)] -rotate-1 cursor-default backdrop-blur-md"
                 >
                   {/* Subtle Glowing Radial Aura */}
                   <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#D2F844]/10 via-transparent to-[#D2F844]/5 pointer-events-none" />
@@ -81,33 +81,33 @@ export default function HomePage() {
                   <motion.span
                     animate={{ rotate: 360 }}
                     transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
-                    className="text-[#D2F844] text-xs sm:text-sm select-none"
+                    className="text-[#D2F844] text-[10px] sm:text-xs select-none"
                     aria-hidden="true"
                   >
                     ✦
                   </motion.span>
 
                   {/* "of the" - Ethereal Italic Serif Contrast */}
-                  <span className="font-serif italic text-base sm:text-xl md:text-2xl text-slate-200 font-normal tracking-wide">
+                  <span className="font-serif italic text-xs sm:text-sm md:text-base text-slate-200 font-normal tracking-wide">
                     of the
                   </span>
 
                   {/* "Month" - Abstract High-Impact Electric Lime Capsule */}
-                  <span className="px-2.5 sm:px-3 py-0.5 rounded-md bg-[#D2F844] text-[#091420] font-sans font-black text-xs sm:text-sm md:text-base uppercase tracking-[0.22em] shadow-xs">
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded bg-[#D2F844] text-[#091420] font-sans font-black text-[10px] sm:text-xs uppercase tracking-[0.2em] shadow-xs">
                     Month
                   </span>
 
                   {/* Abstract Live Pulse Indicator */}
-                  <span className="relative flex h-2 w-2 ml-0.5">
+                  <span className="relative flex h-1.5 w-1.5 ml-0.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D2F844] opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#D2F844]" />
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#D2F844]" />
                   </span>
                 </motion.div>
 
                 {/* Abstract Graphic Accent Line */}
-                <div className="hidden sm:flex items-center gap-1.5 opacity-40">
-                  <div className="w-12 md:w-20 h-px bg-gradient-to-l from-[#091420] to-[#D2F844]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#091420]" />
+                <div className="hidden sm:flex items-center gap-1.5 opacity-30">
+                  <div className="w-8 md:w-12 h-px bg-gradient-to-l from-[#091420] to-[#D2F844]" />
+                  <span className="w-1 h-1 rounded-full bg-[#091420]" />
                 </div>
               </div>
             </motion.div>
