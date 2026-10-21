@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { WordRotator } from "@/components/motion/WordRotator";
+import { LegacyShowcase } from "@/components/motion/LegacyShowcase";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Award,
@@ -23,6 +23,7 @@ import {
   Users2,
   ChevronRight,
   Sparkles,
+  Check,
 } from "lucide-react";
 
 const CORE_VALUES = [
@@ -154,35 +155,87 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* ========================================================================= */}
-        {/* HERO SECTION: Editorial, Authoritative, Minimalist Prestige              */}
+        {/* HERO SECTION: Editorial, Authoritative with Ambient Motion               */}
         {/* ========================================================================= */}
-        <section className="relative pt-20 pb-24 md:pt-28 md:pb-32 border-b border-[#E8DFD8]">
-          <div className="max-w-5xl mx-auto px-6 sm:px-8 text-center">
-            {/* Supertitle */}
-            <p className="text-xs uppercase tracking-[0.28em] font-semibold text-[#851C32] mb-5">
+        <section className="relative pt-20 pb-24 md:pt-28 md:pb-32 border-b border-[#E8DFD8] overflow-hidden">
+          {/* Subtle Ambient Glowing Orbs with Fluid Motion */}
+          <motion.div
+            animate={{
+              scale: [1, 1.2, 1],
+              opacity: [0.08, 0.15, 0.08],
+              x: [-15, 15, -15],
+            }}
+            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute top-10 right-1/4 w-[520px] h-[520px] bg-[#6B1426] rounded-full blur-[130px] pointer-events-none"
+          />
+          <motion.div
+            animate={{
+              scale: [1, 1.25, 1],
+              opacity: [0.06, 0.12, 0.06],
+              x: [15, -15, 15],
+            }}
+            transition={{ duration: 18, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+            className="absolute bottom-10 left-1/4 w-[480px] h-[480px] bg-[#DFB743] rounded-full blur-[110px] pointer-events-none"
+          />
+
+          <div className="max-w-5xl mx-auto px-6 sm:px-8 text-center relative z-10">
+            {/* Supertitle with Burgundy Tag Accent */}
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FAF0F2] border border-[#6B1426]/30 text-[#6B1426] text-xs font-bold uppercase tracking-[0.25em] mb-6 shadow-2xs"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#DFB743]" />
               Reach All Hub Limited &middot; Culture Initiative
-            </p>
+            </motion.div>
 
             {/* Headline */}
-            <h1 className="text-4xl sm:text-6xl md:text-7xl font-serif font-bold text-[#1E1719] tracking-tight leading-[1.08] mb-4">
+            <motion.h1
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.1 }}
+              className="text-4xl sm:text-6xl md:text-7xl font-serif font-bold text-[#1E1719] tracking-tight leading-[1.08] mb-4"
+            >
               Culture Champion <br />
               <span className="italic font-normal text-[#6B1426]">of the Month</span>
-            </h1>
+            </motion.h1>
 
             {/* Kinetic Rotator Sub-headline */}
-            <div className="text-base sm:text-xl font-serif text-[#5A4E51] mb-3 flex flex-wrap items-center justify-center">
+            <motion.div
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.2 }}
+              className="text-base sm:text-xl font-serif text-[#5A4E51] mb-3 flex flex-wrap items-center justify-center"
+            >
               <span>Spotlighting everyday</span>
               <WordRotator />
               <span>in action.</span>
-            </div>
+            </motion.div>
 
             {/* Month Theme Sub-headline */}
-            <p className="text-sm font-serif text-[#7A6D71] mb-8">
-              Celebrating core values in action &middot; Month Theme: <span className="font-semibold text-[#1E1719]">Lead by Example</span>
-            </p>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.55, delay: 0.3 }}
+              className="text-sm font-serif text-[#7A6D71] mb-8"
+            >
+              Celebrating core values in action &middot; Month Theme:{" "}
+              <span className="font-semibold text-[#6B1426] px-2.5 py-0.5 rounded-md bg-[#FAF0F2] border border-[#6B1426]/25">
+                Lead by Example
+              </span>
+            </motion.p>
 
-            {/* Exact Core Aim Quote Block from Document */}
-            <div className="max-w-3xl mx-auto p-8 rounded-2xl bg-white border border-[#E8DFD8] shadow-xs text-left mb-10">
+            {/* Exact Core Aim Quote Block from Document with Rich Burgundy Accent */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -4, transition: { duration: 0.25 } }}
+              transition={{ duration: 0.6, delay: 0.35 }}
+              className="max-w-3xl mx-auto p-8 sm:p-10 rounded-3xl bg-white border border-[#E8DFD8] hover:border-[#6B1426]/40 shadow-xs hover:shadow-md text-left mb-10 relative overflow-hidden transition-all"
+            >
+              <div className="absolute top-0 left-0 bottom-0 w-2 bg-gradient-to-b from-[#6B1426] via-[#851C32] to-[#4E0B18]" />
+
               <span className="text-[11px] font-bold uppercase tracking-widest text-[#851C32] block mb-2">
                 The Goal of this Initiative
               </span>
@@ -190,18 +243,23 @@ export default function HomePage() {
                 &ldquo;Recognize and celebrate individuals who consistently embody our core values—Integrity,
                 Empathy, Accountability, Leadership, and a Can-Do Attitude in their daily work and interactions.&rdquo;
               </blockquote>
-              <p className="text-xs text-[#5A4E51] mt-4 leading-relaxed font-sans">
+              <p className="text-xs sm:text-sm text-[#5A4E51] mt-4 leading-relaxed font-sans">
                 Each month, we spotlight one of these values and invite team members to nominate colleagues
                 who have demonstrated that specific value in outstanding ways. Through this, we aim to cultivate
                 a culture where values are not just words on a wall, but everyday actions we see, feel, and celebrate.
               </p>
-            </div>
+            </motion.div>
 
-            {/* Primary Action Row */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            {/* Primary Action Row with Motion Hover */}
+            <motion.div
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.45 }}
+              className="flex flex-col sm:flex-row items-center justify-center gap-4"
+            >
               <Link
                 href="/nominate"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-[#6B1426] hover:bg-[#4E0B18] text-white font-medium text-sm tracking-wide shadow-xs transition-colors"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-[#6B1426] via-[#851C32] to-[#4E0B18] hover:from-[#851C32] hover:to-[#6B1426] text-white font-medium text-sm tracking-wide shadow-md hover:shadow-xl transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 <span>Submit a Nomination</span>
                 <ArrowRight className="w-4 h-4 text-white/80" />
@@ -209,11 +267,11 @@ export default function HomePage() {
 
               <Link
                 href="#criteria"
-                className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-4 rounded-xl bg-white hover:bg-[#F3ECE2] text-[#1E1719] border border-[#E8DFD8] font-medium text-sm transition-colors"
+                className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-4 rounded-xl bg-white hover:bg-[#FAF0F2] text-[#6B1426] border border-[#6B1426]/30 font-medium text-sm transition-all shadow-2xs hover:border-[#6B1426]"
               >
                 View Selection Criteria
               </Link>
-            </div>
+            </motion.div>
 
             {/* Sub-note from Document */}
             <p className="text-xs text-[#7A6D71] mt-8 max-w-xl mx-auto leading-relaxed">
@@ -224,59 +282,16 @@ export default function HomePage() {
         </section>
 
         {/* ========================================================================= */}
-        {/* ANNUAL THEME: LEGACY FRAMEWORK                                            */}
+        {/* FULL-SCREEN IMMERSIVE LEGACY FRAMEWORK SHOWCASE                          */}
         {/* ========================================================================= */}
-        <section className="py-20 bg-white border-b border-[#E8DFD8]">
-          <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="max-w-2xl mx-auto text-center mb-14">
-              <span className="text-xs uppercase tracking-[0.24em] font-semibold text-[#851C32] block mb-2">
-                Annual Focus &amp; Theme
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#1E1719]">
-                The LEGACY Framework
-              </h2>
-              <p className="text-xs sm:text-sm text-[#5A4E51] mt-3 leading-relaxed">
-                This calendar year, our overarching theme is LEGACY. Every discussion, module, and team action
-                centers around key actionable attributes representing the updated acronym:
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-              {[
-                { letter: "L", title: "Lead by example", desc: "Setting the standard through authentic conduct" },
-                { letter: "E", title: "Equip others", desc: "Building capacity and sharing knowledge" },
-                { letter: "G", title: "Guide with wisdom", desc: "Thoughtful, grounded decision making" },
-                { letter: "A", title: "Activate potentials", desc: "Nurturing latent talents across teams" },
-                { letter: "C", title: "Coach intentionally", desc: "Purposeful, patient colleague development" },
-                { letter: "Y", title: "Yield results through others", desc: "Achieving collective excellence together" },
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD8] flex flex-col justify-between"
-                >
-                  <div>
-                    <span className="inline-block text-2xl font-serif font-bold text-[#6B1426] mb-2">
-                      {item.letter}
-                    </span>
-                    <h3 className="text-xs font-bold text-[#1E1719] mb-1.5 leading-tight">
-                      {item.title}
-                    </h3>
-                  </div>
-                  <p className="text-[11px] text-[#5A4E51] leading-relaxed mt-2 pt-2 border-t border-[#E8DFD8]">
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <LegacyShowcase />
 
         {/* ========================================================================= */}
-        {/* ORGANIZATION'S CORE VALUES                                                */}
+        {/* ORGANIZATION'S CORE VALUES WITH BURGUNDY ACCENTS & HOVER MOTION          */}
         {/* ========================================================================= */}
-        <section className="py-20 bg-[#FAF7F2] border-b border-[#E8DFD8]">
+        <section className="py-24 sm:py-28 bg-[#FAF7F2] border-b border-[#E8DFD8]">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="max-w-2xl mx-auto text-center mb-14">
+            <div className="max-w-2xl mx-auto text-center mb-16">
               <span className="text-xs uppercase tracking-[0.24em] font-semibold text-[#851C32] block mb-2">
                 Foundational Metrics
               </span>
@@ -292,22 +307,35 @@ export default function HomePage() {
               {CORE_VALUES.map((val, idx) => {
                 const Icon = val.icon;
                 return (
-                  <div
+                  <motion.div
                     key={idx}
-                    className="p-6 rounded-2xl bg-white border border-[#E8DFD8] shadow-xs flex flex-col justify-between"
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.4, delay: idx * 0.08 }}
+                    whileHover={{ y: -6, transition: { duration: 0.2 } }}
+                    className="p-7 rounded-2xl bg-white border border-[#E8DFD8] hover:border-[#6B1426]/50 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between group relative overflow-hidden"
                   >
+                    {/* Top Burgundy Accent Line on Hover */}
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-transparent group-hover:bg-gradient-to-r group-hover:from-[#6B1426] group-hover:to-[#DFB743] transition-colors" />
+
                     <div>
-                      <div className="w-10 h-10 rounded-xl bg-[#FAF0F2] text-[#6B1426] flex items-center justify-center mb-4">
+                      <div className="w-12 h-12 rounded-xl bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426] flex items-center justify-center mb-5 group-hover:bg-[#6B1426] group-hover:text-white group-hover:border-[#6B1426] transition-all shadow-2xs">
                         <Icon className="w-5 h-5" />
                       </div>
-                      <h3 className="text-lg font-serif font-bold text-[#1E1719] mb-2">
+                      <h3 className="text-lg font-serif font-bold text-[#1E1719] mb-2 group-hover:text-[#6B1426] transition-colors">
                         {val.name}
                       </h3>
                       <p className="text-xs sm:text-sm text-[#5A4E51] leading-relaxed">
                         {val.definition}
                       </p>
                     </div>
-                  </div>
+
+                    <div className="mt-5 pt-3 border-t border-[#E8DFD8] text-[11px] font-semibold text-[#851C32] flex items-center gap-1 opacity-80 group-hover:opacity-100">
+                      <span>Evaluated monthly</span>
+                      <ChevronRight className="w-3 h-3 group-hover:translate-x-1 transition-transform text-[#6B1426]" />
+                    </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -317,9 +345,9 @@ export default function HomePage() {
         {/* ========================================================================= */}
         {/* OBJECTIVES OF THE INITIATIVE                                              */}
         {/* ========================================================================= */}
-        <section className="py-20 bg-white border-b border-[#E8DFD8]">
+        <section className="py-24 sm:py-28 bg-white border-b border-[#E8DFD8]">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="max-w-2xl mx-auto text-center mb-14">
+            <div className="max-w-2xl mx-auto text-center mb-16">
               <span className="text-xs uppercase tracking-[0.24em] font-semibold text-[#851C32] block mb-2">
                 Purpose &amp; Alignment
               </span>
@@ -332,13 +360,18 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {OBJECTIVES.map((obj) => (
-                <div
+              {OBJECTIVES.map((obj, i) => (
+                <motion.div
                   key={obj.num}
-                  className="p-6 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD8]"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: i * 0.08 }}
+                  whileHover={{ y: -4 }}
+                  className="p-7 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD8] hover:border-[#6B1426]/40 transition-all shadow-2xs hover:shadow-sm"
                 >
-                  <span className="font-mono text-xs font-bold text-[#851C32] mb-3 block">
-                    0{obj.num}.
+                  <span className="font-mono text-xs font-bold text-[#851C32] px-2.5 py-0.5 rounded bg-[#FAF0F2] border border-[#6B1426]/20 mb-3 inline-block">
+                    0{obj.num}
                   </span>
                   <h3 className="font-serif font-bold text-base text-[#1E1719] mb-2">
                     {obj.title}
@@ -346,33 +379,41 @@ export default function HomePage() {
                   <p className="text-xs text-[#5A4E51] leading-relaxed">
                     {obj.desc}
                   </p>
-                </div>
+                </motion.div>
               ))}
 
-              <div className="p-6 rounded-2xl bg-[#6B1426] text-white flex flex-col justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4, delay: 0.4 }}
+                whileHover={{ y: -4 }}
+                className="p-7 rounded-2xl bg-gradient-to-br from-[#6B1426] via-[#4E0B18] to-[#2D060E] text-white flex flex-col justify-between shadow-lg"
+              >
                 <div>
-                  <span className="font-mono text-xs font-bold text-white/70 mb-3 block">
+                  <span className="font-mono text-xs font-bold text-[#DFB743] px-2.5 py-0.5 rounded bg-white/10 mb-3 inline-block border border-[#DFB743]/20">
                     Our Vision
                   </span>
-                  <h3 className="font-serif font-bold text-lg text-white mb-2">
+                  <h3 className="font-serif font-bold text-xl text-white mb-2">
                     Building Together
                   </h3>
-                  <p className="text-xs text-white/80 leading-relaxed">
+                  <p className="text-xs text-white/85 leading-relaxed font-sans">
                     Together, we’re building an environment where values thrive and people feel seen, appreciated, and inspired.
                   </p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-white/20 text-[11px] text-[#DFB743] font-semibold">
-                  Reach All Hub Culture Series
+                <div className="mt-5 pt-3 border-t border-white/20 text-[11px] text-[#DFB743] font-semibold flex items-center justify-between">
+                  <span>Reach All Hub Culture Series</span>
+                  <span>&rarr;</span>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
         </section>
 
         {/* ========================================================================= */}
-        {/* SELECTION CRITERIA: LEAD BY EXAMPLE                                       */}
+        {/* SELECTION CRITERIA: LEAD BY EXAMPLE WITH INTERACTIVE TABS                 */}
         {/* ========================================================================= */}
-        <section id="criteria" className="py-24 bg-[#FAF7F2] border-b border-[#E8DFD8]">
+        <section id="criteria" className="py-24 sm:py-28 bg-[#FAF7F2] border-b border-[#E8DFD8]">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
             <div className="max-w-3xl mx-auto text-center mb-14">
               <span className="text-xs uppercase tracking-[0.24em] font-semibold text-[#851C32] block mb-2">
@@ -388,8 +429,13 @@ export default function HomePage() {
               </p>
             </div>
 
-            {/* Important Note from Document */}
-            <div className="max-w-3xl mx-auto mb-14 p-6 rounded-2xl bg-[#FFF9F2] border border-[#F0DDC5] text-[#7A4100]">
+            {/* Important Note from Document with Burgundy Tint */}
+            <motion.div
+              initial={{ opacity: 0, y: 15 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="max-w-3xl mx-auto mb-14 p-6 rounded-2xl bg-[#FFF9F2] border border-[#F0DDC5] text-[#7A4100] shadow-2xs"
+            >
               <div className="flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-[#B85C00] shrink-0 mt-0.5" />
                 <div className="text-xs sm:text-sm leading-relaxed">
@@ -406,9 +452,9 @@ export default function HomePage() {
                   </p>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Interactive 8 Criteria Explorer */}
+            {/* Interactive 8 Criteria Explorer with Motion */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left Column: Numbered Selector */}
               <div className="lg:col-span-5 space-y-2">
@@ -419,21 +465,31 @@ export default function HomePage() {
                       key={crit.number}
                       type="button"
                       onClick={() => setActiveCriterion(idx)}
-                      className={`w-full text-left p-4 rounded-xl transition-all cursor-pointer flex items-center justify-between border ${
+                      className={`relative w-full text-left p-4 rounded-xl transition-all cursor-pointer flex items-center justify-between border ${
                         isActive
-                          ? "bg-white border-[#6B1426] shadow-xs text-[#1E1719]"
-                          : "bg-white/60 border-transparent hover:border-[#E8DFD8] text-[#5A4E51] hover:text-[#1E1719]"
+                          ? "bg-white border-[#6B1426] shadow-md text-[#1E1719] ring-1 ring-[#6B1426]/30"
+                          : "bg-white/70 border-transparent hover:border-[#E8DFD8] hover:bg-white text-[#5A4E51] hover:text-[#1E1719]"
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className={`font-mono text-xs font-bold ${isActive ? "text-[#6B1426]" : "text-[#8A7D81]"}`}>
+                        <span
+                          className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${
+                            isActive
+                              ? "bg-[#6B1426] text-white"
+                              : "text-[#8A7D81] bg-[#FAF7F2]"
+                          }`}
+                        >
                           {crit.number}
                         </span>
                         <span className="text-xs font-semibold">
                           {crit.title}
                         </span>
                       </div>
-                      <ChevronRight className={`w-4 h-4 transition-transform ${isActive ? "text-[#6B1426] translate-x-0.5" : "text-[#D5C9C0]"}`} />
+                      <ChevronRight
+                        className={`w-4 h-4 transition-transform ${
+                          isActive ? "text-[#6B1426] translate-x-1" : "text-[#D5C9C0]"
+                        }`}
+                      />
                     </button>
                   );
                 })}
@@ -441,7 +497,9 @@ export default function HomePage() {
 
               {/* Right Column: Detailed Criteria Panel */}
               <div className="lg:col-span-7">
-                <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E8DFD8] shadow-xs min-h-[380px] flex flex-col justify-between">
+                <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E8DFD8] shadow-sm min-h-[380px] flex flex-col justify-between relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-[#6B1426]/5 rounded-bl-full pointer-events-none" />
+
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeCriterion}
@@ -458,7 +516,7 @@ export default function HomePage() {
                         {SELECTION_CRITERIA[activeCriterion].title}
                       </h3>
 
-                      <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[#E8DFD8] mb-6">
+                      <div className="p-4 rounded-xl bg-[#FAF0F2] border border-[#6B1426]/20 mb-6">
                         <p className="text-sm font-medium text-[#6B1426] leading-snug">
                           &ldquo;{SELECTION_CRITERIA[activeCriterion].question}&rdquo;
                         </p>
@@ -471,10 +529,13 @@ export default function HomePage() {
                   </AnimatePresence>
 
                   <div className="pt-6 border-t border-[#E8DFD8] flex items-center justify-between text-xs text-[#7A6D71] mt-6">
-                    <span>Evaluated in Nomination Questionnaire</span>
+                    <span className="flex items-center gap-1.5 text-[#6B1426] font-medium">
+                      <Sparkles className="w-3.5 h-3.5 text-[#DFB743]" />
+                      Evaluated in Nomination Questionnaire
+                    </span>
                     <Link
                       href="/nominate"
-                      className="text-[#6B1426] font-semibold hover:underline flex items-center gap-1"
+                      className="text-[#6B1426] font-bold hover:underline flex items-center gap-1"
                     >
                       Nominate for this criteria &rarr;
                     </Link>
@@ -483,27 +544,34 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Final Selection Question Highlight */}
-            <div className="mt-14 max-w-3xl mx-auto p-8 rounded-2xl bg-[#6B1426] text-white text-center shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-white/70 block mb-2">
+            {/* Final Selection Question Highlight in Rich Burgundy */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+              whileHover={{ y: -3 }}
+              className="mt-14 max-w-3xl mx-auto p-8 sm:p-10 rounded-3xl bg-gradient-to-r from-[#6B1426] via-[#851C32] to-[#4E0B18] text-white text-center shadow-xl border border-[#DFB743]/20"
+            >
+              <span className="text-[11px] font-bold uppercase tracking-widest text-[#DFB743] block mb-2">
                 Final Selection Question
               </span>
               <p className="text-lg sm:text-xl font-serif italic text-white leading-relaxed">
                 &ldquo;Who has most consistently demonstrated through their actions the kind of workplace culture we want everyone to follow?&rdquo;
               </p>
-              <p className="text-xs text-white/80 mt-3">
+              <p className="text-xs text-white/80 mt-3 font-sans">
                 The individual who best represents this should be considered for the Culture Champion of the Month: Lead by Example.
               </p>
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* ========================================================================= */}
         {/* NOMINATION PROCESS & TIMELINE                                             */}
         {/* ========================================================================= */}
-        <section className="py-20 bg-white border-b border-[#E8DFD8]">
+        <section className="py-24 sm:py-28 bg-white border-b border-[#E8DFD8]">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="max-w-2xl mx-auto text-center mb-14">
+            <div className="max-w-2xl mx-auto text-center mb-16">
               <span className="text-xs uppercase tracking-[0.24em] font-semibold text-[#851C32] block mb-2">
                 Standard Operating Procedure
               </span>
@@ -518,8 +586,11 @@ export default function HomePage() {
 
             {/* 3 Step Process from Document */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-              <div className="p-6 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD8]">
-                <span className="font-mono text-xs font-bold text-[#851C32] block mb-2">
+              <motion.div
+                whileHover={{ y: -5 }}
+                className="p-7 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD8] hover:border-[#6B1426]/40 transition-all shadow-2xs hover:shadow-md"
+              >
+                <span className="font-mono text-xs font-bold text-[#851C32] px-2.5 py-0.5 rounded bg-[#FAF0F2] border border-[#6B1426]/20 mb-3 inline-block">
                   Step 1
                 </span>
                 <h3 className="font-serif font-bold text-base text-[#1E1719] mb-2">
@@ -529,10 +600,13 @@ export default function HomePage() {
                   Each staff member will have the opportunity to vote for who they believe best exemplifies the Culture Champion
                   for the selected core value of the month. Voting is conducted through a structured nomination form.
                 </p>
-              </div>
+              </motion.div>
 
-              <div className="p-6 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD8]">
-                <span className="font-mono text-xs font-bold text-[#851C32] block mb-2">
+              <motion.div
+                whileHover={{ y: -5 }}
+                className="p-7 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD8] hover:border-[#6B1426]/40 transition-all shadow-2xs hover:shadow-md"
+              >
+                <span className="font-mono text-xs font-bold text-[#851C32] px-2.5 py-0.5 rounded bg-[#FAF0F2] border border-[#6B1426]/20 mb-3 inline-block">
                   Step 2
                 </span>
                 <h3 className="font-serif font-bold text-base text-[#1E1719] mb-2">
@@ -542,10 +616,13 @@ export default function HomePage() {
                   If the nominee with the highest votes is a team member, their nomination will be vetted by their immediate Manager.
                   If the nominee is a Manager, the nomination will be vetted by Management to ensure criteria alignment.
                 </p>
-              </div>
+              </motion.div>
 
-              <div className="p-6 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD8]">
-                <span className="font-mono text-xs font-bold text-[#851C32] block mb-2">
+              <motion.div
+                whileHover={{ y: -5 }}
+                className="p-7 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD8] hover:border-[#6B1426]/40 transition-all shadow-2xs hover:shadow-md"
+              >
+                <span className="font-mono text-xs font-bold text-[#851C32] px-2.5 py-0.5 rounded bg-[#FAF0F2] border border-[#6B1426]/20 mb-3 inline-block">
                   Step 3
                 </span>
                 <h3 className="font-serif font-bold text-base text-[#1E1719] mb-2">
@@ -555,26 +632,38 @@ export default function HomePage() {
                   In the event of a tie between two or more nominees, a live voting process will be conducted to determine the final winner.
                   This ensures complete transparency and collective decision-making.
                 </p>
-              </div>
+              </motion.div>
             </div>
 
             {/* Timeline Breakdown */}
-            <div className="p-6 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD8]">
+            <div className="p-7 sm:p-8 rounded-3xl bg-[#FAF7F2] border border-[#E8DFD8]">
               <span className="text-xs font-bold uppercase tracking-wider text-[#851C32] block mb-4">
                 Selection Timeline Overview:
               </span>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                <div className="p-4 rounded-xl bg-white border border-[#E8DFD8]">
-                  <strong className="text-[#1E1719] block mb-1">Days 1–2:</strong>
-                  <span className="text-[#5A4E51]">Nomination forms are shared and completed by all staff.</span>
+                <div className="p-5 rounded-2xl bg-white border border-[#E8DFD8] hover:border-[#6B1426]/30 transition-colors shadow-2xs">
+                  <div className="inline-block px-2 py-0.5 rounded bg-[#FAF0F2] text-[#6B1426] font-bold text-xs mb-2">
+                    Days 1–2
+                  </div>
+                  <span className="text-[#5A4E51] block leading-relaxed">
+                    Nomination forms are shared and completed by all staff.
+                  </span>
                 </div>
-                <div className="p-4 rounded-xl bg-white border border-[#E8DFD8]">
-                  <strong className="text-[#1E1719] block mb-1">Days 3–4:</strong>
-                  <span className="text-[#5A4E51]">Nominations reviewed and validated by the appointed committee alongside management.</span>
+                <div className="p-5 rounded-2xl bg-white border border-[#E8DFD8] hover:border-[#6B1426]/30 transition-colors shadow-2xs">
+                  <div className="inline-block px-2 py-0.5 rounded bg-[#FAF0F2] text-[#6B1426] font-bold text-xs mb-2">
+                    Days 3–4
+                  </div>
+                  <span className="text-[#5A4E51] block leading-relaxed">
+                    Nominations reviewed and validated by the appointed committee alongside management.
+                  </span>
                 </div>
-                <div className="p-4 rounded-xl bg-white border border-[#E8DFD8]">
-                  <strong className="text-[#1E1719] block mb-1">Day 5:</strong>
-                  <span className="text-[#5A4E51]">In the event of a tie, live voting session held. Champion announced and celebrated!</span>
+                <div className="p-5 rounded-2xl bg-white border border-[#E8DFD8] hover:border-[#6B1426]/30 transition-colors shadow-2xs">
+                  <div className="inline-block px-2 py-0.5 rounded bg-[#FAF0F2] text-[#6B1426] font-bold text-xs mb-2">
+                    Day 5
+                  </div>
+                  <span className="text-[#5A4E51] block leading-relaxed">
+                    In the event of a tie, live voting session held. Champion announced and celebrated!
+                  </span>
                 </div>
               </div>
             </div>
@@ -582,11 +671,11 @@ export default function HomePage() {
         </section>
 
         {/* ========================================================================= */}
-        {/* REWARDS & RECOGNITION & POINTS REWARD SYSTEM                              */}
+        {/* REWARDS & RECOGNITION WITH BURGUNDY ACCENTS                               */}
         {/* ========================================================================= */}
-        <section className="py-24 bg-[#FAF7F2] border-b border-[#E8DFD8]">
+        <section className="py-24 sm:py-28 bg-[#FAF7F2] border-b border-[#E8DFD8]">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="max-w-2xl mx-auto text-center mb-14">
+            <div className="max-w-2xl mx-auto text-center mb-16">
               <span className="text-xs uppercase tracking-[0.24em] font-semibold text-[#851C32] block mb-2">
                 Incentives &amp; Honors
               </span>
@@ -599,9 +688,12 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-              <div className="p-6 rounded-2xl bg-white border border-[#E8DFD8] shadow-xs flex flex-col justify-between">
+              <motion.div
+                whileHover={{ y: -6 }}
+                className="p-7 rounded-2xl bg-white border border-[#E8DFD8] hover:border-[#6B1426]/50 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between"
+              >
                 <div>
-                  <span className="text-2xl font-serif font-bold text-[#6B1426] block mb-2">
+                  <span className="text-3xl font-serif font-bold text-[#6B1426] block mb-2">
                     &#8358;20,000
                   </span>
                   <h3 className="font-serif font-bold text-base text-[#1E1719] mb-2">
@@ -611,12 +703,15 @@ export default function HomePage() {
                     Awarded as a token of appreciation for exemplary behavior and contribution.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="p-6 rounded-2xl bg-white border border-[#E8DFD8] shadow-xs flex flex-col justify-between">
+              <motion.div
+                whileHover={{ y: -6 }}
+                className="p-7 rounded-2xl bg-white border border-[#E8DFD8] hover:border-[#6B1426]/50 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between"
+              >
                 <div>
-                  <div className="w-8 h-8 rounded-lg bg-[#FAF0F2] text-[#6B1426] flex items-center justify-center mb-3">
-                    <Trophy className="w-4 h-4" />
+                  <div className="w-10 h-10 rounded-xl bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426] flex items-center justify-center mb-4 shadow-2xs">
+                    <Trophy className="w-5 h-5" />
                   </div>
                   <h3 className="font-serif font-bold text-base text-[#1E1719] mb-2">
                     2. Plaque Display
@@ -628,12 +723,15 @@ export default function HomePage() {
                     Win 3 consecutive times: Awarded a unique personalized plaque engraved with their name.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="p-6 rounded-2xl bg-white border border-[#E8DFD8] shadow-xs flex flex-col justify-between">
+              <motion.div
+                whileHover={{ y: -6 }}
+                className="p-7 rounded-2xl bg-white border border-[#E8DFD8] hover:border-[#6B1426]/50 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between"
+              >
                 <div>
-                  <div className="w-8 h-8 rounded-lg bg-[#FAF0F2] text-[#6B1426] flex items-center justify-center mb-3">
-                    <Users2 className="w-4 h-4" />
+                  <div className="w-10 h-10 rounded-xl bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426] flex items-center justify-center mb-4 shadow-2xs">
+                    <Users2 className="w-5 h-5" />
                   </div>
                   <h3 className="font-serif font-bold text-base text-[#1E1719] mb-2">
                     3. Culture Series Speaker
@@ -642,12 +740,15 @@ export default function HomePage() {
                     Opportunity to share their belief system and be featured as a speaker in the Culture Series training sessions twice in the office the following month.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="p-6 rounded-2xl bg-white border border-[#E8DFD8] shadow-xs flex flex-col justify-between">
+              <motion.div
+                whileHover={{ y: -6 }}
+                className="p-7 rounded-2xl bg-white border border-[#E8DFD8] hover:border-[#6B1426]/50 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between"
+              >
                 <div>
-                  <div className="w-8 h-8 rounded-lg bg-[#FAF0F2] text-[#6B1426] flex items-center justify-center mb-3">
-                    <Award className="w-4 h-4" />
+                  <div className="w-10 h-10 rounded-xl bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426] flex items-center justify-center mb-4 shadow-2xs">
+                    <Award className="w-5 h-5" />
                   </div>
                   <h3 className="font-serif font-bold text-base text-[#1E1719] mb-2">
                     4. Reception Display
@@ -656,73 +757,81 @@ export default function HomePage() {
                     A framed photograph of the Culture Champion displayed prominently at the office reception area, updated each month to showcase the current winner.
                   </p>
                 </div>
-              </div>
+              </motion.div>
             </div>
 
             {/* Points Reward System Block from Document */}
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E8DFD8] shadow-xs">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#851C32] block mb-2">
-                Continuous Recognition
-              </span>
-              <h3 className="text-2xl font-serif font-bold text-[#1E1719] mb-3">
+            <motion.div
+              whileHover={{ y: -3 }}
+              className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E8DFD8] shadow-xs"
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <Gift className="w-4 h-4 text-[#DFB743]" />
+                <span className="text-xs font-bold uppercase tracking-widest text-[#851C32]">
+                  Continuous Recognition
+                </span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#1E1719] mb-3">
                 Points Reward System
               </h3>
-              <p className="text-xs sm:text-sm text-[#5A4E51] leading-relaxed mb-4">
-                In addition to the monthly recognition, points will be awarded to nominees based on the number of nominations they receive each month.
-                These points will accumulate throughout the year, allowing employees to redeem them for exciting prizes such as:
+              <p className="text-xs sm:text-sm text-[#5A4E51] leading-relaxed mb-6">
+                Points will be awarded for each nomination a staff member receives. These points will accumulate over time
+                and can be redeemed at the end of the year for special prizes:
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 mb-4 text-xs font-semibold text-[#1E1719]">
-                <span className="px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E8DFD8]">AirPods</span>
-                <span className="px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E8DFD8]">Headsets</span>
-                <span className="px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E8DFD8]">Smartwatches</span>
-                <span className="px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E8DFD8]">Air Conditioners</span>
-                <span className="px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E8DFD8]">TVs</span>
-                <span className="px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E8DFD8]">Washing Machines</span>
-                <span className="px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E8DFD8]">and more.</span>
+              <div className="flex flex-wrap items-center gap-2 mb-4 text-xs font-semibold">
+                <span className="px-3.5 py-1.5 rounded-lg bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426]">AirPods</span>
+                <span className="px-3.5 py-1.5 rounded-lg bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426]">Headsets</span>
+                <span className="px-3.5 py-1.5 rounded-lg bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426]">Smartwatches</span>
+                <span className="px-3.5 py-1.5 rounded-lg bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426]">Air Conditioners</span>
+                <span className="px-3.5 py-1.5 rounded-lg bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426]">TVs</span>
+                <span className="px-3.5 py-1.5 rounded-lg bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426]">Washing Machines</span>
+                <span className="px-3.5 py-1.5 rounded-lg bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426]">and more.</span>
               </div>
 
               <p className="text-xs text-[#7A6D71] leading-relaxed">
                 This system encourages continuous demonstration of our core values and fosters healthy competition, motivating everyone to contribute positively to our culture all year round.
               </p>
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* ========================================================================= */}
-        {/* CONCLUSION: EXACT TEXT FROM DOCUMENT                                     */}
+        {/* CONCLUSION: EXACT TEXT FROM DOCUMENT IN DEEP BURGUNDY HERO               */}
         {/* ========================================================================= */}
-        <section className="py-24 bg-[#FAF7F2] border-b border-[#E8DFD8]">
-          <div className="max-w-4xl mx-auto px-6 sm:px-8 text-center">
-            <span className="text-xs uppercase tracking-[0.24em] font-semibold text-[#851C32] block mb-4">
+        <section className="py-28 bg-gradient-to-b from-[#2A050D] via-[#1E0308] to-[#120104] text-white text-center border-t border-[#4E0B18] relative overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:28px_28px] opacity-30 pointer-events-none" />
+
+          <div className="max-w-4xl mx-auto px-6 sm:px-8 relative z-10">
+            <span className="text-xs uppercase tracking-[0.28em] font-semibold text-[#DFB743] block mb-4">
               Conclusion
             </span>
 
-            <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#1E1719] mb-6">
+            <h2 className="text-3xl sm:text-5xl font-serif font-bold text-white mb-6">
               More than just an award
             </h2>
 
-            <p className="text-sm sm:text-base text-[#5A4E51] leading-relaxed mb-6 font-sans">
+            <p className="text-sm sm:text-base text-white/85 leading-relaxed mb-6 font-sans">
               The Culture Champion of the Month initiative is more than just an award, it&apos;s a strategic effort to embed our core values
               into the everyday life of our organization. By recognizing and rewarding individuals who consistently uphold our core values,
               we are shaping a workplace culture that celebrates excellence, promotes growth, and builds stronger connections across teams.
             </p>
 
-            <p className="text-sm sm:text-base text-[#5A4E51] leading-relaxed mb-8 font-sans">
+            <p className="text-sm sm:text-base text-white/85 leading-relaxed mb-8 font-sans">
               This initiative gives every team member a voice, a role in shaping our culture, and an opportunity to be celebrated not just
               for what they do, but for how they do it. Together, we’re building an environment where values thrive and people feel seen, appreciated, and inspired.
             </p>
 
-            <p className="text-xl sm:text-2xl font-serif italic text-[#6B1426] mb-10">
+            <p className="text-xl sm:text-2xl font-serif italic text-[#DFB743] mb-10">
               &ldquo;Let’s celebrate the best of who we are, one champion at a time.&rdquo;
             </p>
 
             <Link
               href="/nominate"
-              className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-xl bg-[#6B1426] hover:bg-[#4E0B18] text-white font-medium text-sm tracking-wide shadow-xs transition-colors"
+              className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-xl bg-white hover:bg-[#FAF7F2] text-[#6B1426] font-bold text-sm tracking-wide shadow-xl transition-all transform hover:-translate-y-0.5 active:translate-y-0"
             >
               <span>Begin Nomination Form</span>
-              <ArrowRight className="w-4 h-4 text-white/80" />
+              <ArrowRight className="w-4 h-4 text-[#6B1426]" />
             </Link>
           </div>
         </section>
