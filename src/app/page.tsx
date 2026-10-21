@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { WordRotator } from "@/components/motion/WordRotator";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Award,
@@ -168,8 +169,15 @@ export default function HomePage() {
               <span className="italic font-normal text-[#6B1426]">of the Month</span>
             </h1>
 
-            {/* Sub-headline */}
-            <p className="text-lg sm:text-xl font-serif text-[#5A4E51] mb-8">
+            {/* Kinetic Rotator Sub-headline */}
+            <div className="text-base sm:text-xl font-serif text-[#5A4E51] mb-3 flex flex-wrap items-center justify-center">
+              <span>Spotlighting everyday</span>
+              <WordRotator />
+              <span>in action.</span>
+            </div>
+
+            {/* Month Theme Sub-headline */}
+            <p className="text-sm font-serif text-[#7A6D71] mb-8">
               Celebrating core values in action &middot; Month Theme: <span className="font-semibold text-[#1E1719]">Lead by Example</span>
             </p>
 

@@ -8,8 +8,8 @@ const WORDS = [
   "Leadership",
   "Accountability",
   "Empathy",
-  "Consistency",
   "Can-Do Spirit",
+  "Consistency",
 ];
 
 export function WordRotator() {
@@ -18,20 +18,20 @@ export function WordRotator() {
   useEffect(() => {
     const timer = setInterval(() => {
       setIndex((prev) => (prev + 1) % WORDS.length);
-    }, 2800);
+    }, 2400);
     return () => clearInterval(timer);
   }, []);
 
   return (
-    <span className="inline-flex items-center align-middle mx-2 overflow-hidden py-1 px-3.5 rounded-xl bg-[#6B1426] text-white shadow-sm border border-[#4E0B18]">
+    <span className="inline-flex items-center align-middle mx-2 overflow-hidden py-1 px-3.5 rounded-xl bg-[#6B1426] text-white shadow-2xs border border-[#4E0B18]">
       <AnimatePresence mode="wait">
         <motion.span
           key={WORDS[index]}
-          initial={{ y: 24, opacity: 0, filter: "blur(4px)" }}
+          initial={{ y: 22, opacity: 0, filter: "blur(3px)" }}
           animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-          exit={{ y: -24, opacity: 0, filter: "blur(4px)" }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="font-serif italic font-bold tracking-tight text-white whitespace-nowrap text-2xl sm:text-3xl md:text-4xl"
+          exit={{ y: -22, opacity: 0, filter: "blur(3px)" }}
+          transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+          className="font-serif italic font-bold tracking-tight text-white whitespace-nowrap text-xl sm:text-2xl md:text-3xl"
         >
           {WORDS[index]}
         </motion.span>
