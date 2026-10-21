@@ -15,7 +15,7 @@ export function Navbar() {
         <Link href="/" className="flex items-center gap-3.5 sm:gap-4 group">
           <div className="relative flex items-center justify-center shrink-0">
             <Image
-              src="/logo-black.png"
+              src="/logo-official.png"
               alt="Reach All Hub Limited"
               width={180}
               height={55}

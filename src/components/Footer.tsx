@@ -12,7 +12,7 @@ export function Footer() {
           <div className="flex items-center gap-4">
             <div className="px-3.5 py-2 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-xs">
               <Image
-                src="/logo-black.png"
+                src="/logo-official.png"
                 alt="Reach All Hub Limited"
                 width={150}
                 height={50}
