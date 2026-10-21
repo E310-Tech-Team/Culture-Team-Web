@@ -28,27 +28,26 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28 border-b border-[#E8DFD8]">
+        <section className="relative overflow-hidden pt-14 pb-20 md:pt-24 md:pb-28 border-b border-[#E8DFD8]">
           <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#851C32]/5 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#6B1426]/5 rounded-full blur-3xl pointer-events-none" />
 
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-            {/* Tag Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F6E6E9] border border-[#6B1426]/20 text-[#6B1426] text-xs font-bold uppercase tracking-widest mb-6 shadow-2xs">
-              <Sparkles className="w-3.5 h-3.5" />
-              HR Culture Series &middot; Theme: LEGACY
+            {/* Elegant Subtitle Kicker */}
+            <div className="text-xs uppercase tracking-[0.22em] font-semibold text-[#851C32] mb-3">
+              Reach All Hub Limited &middot; Culture Awards 2026
             </div>
 
             {/* Main Headline */}
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-bold text-[#1E1719] tracking-tight leading-[1.15] mb-4">
               Culture Champion of the Month
             </h1>
-            <p className="text-xl sm:text-2xl font-serif italic text-[#6B1426] mb-6">
+            <p className="text-xl sm:text-2xl font-serif italic text-[#6B1426] mb-8">
               Month Spotlight: Lead by Example
             </p>
 
             {/* Core Mission Quote */}
-            <div className="max-w-3xl mx-auto bg-white/70 backdrop-blur-xs p-6 rounded-2xl border border-[#E8DFD8] shadow-2xs mb-8">
+            <div className="max-w-3xl mx-auto bg-white/70 backdrop-blur-xs p-6 sm:p-7 rounded-2xl border border-[#E8DFD8] shadow-2xs mb-8">
               <p className="text-base sm:text-lg text-[#1E1719] font-medium italic leading-relaxed">
                 &ldquo;Recognize and celebrate individuals who consistently embody our core values
                 in their daily work and interactions—making our values not just words on a wall,
@@ -100,16 +99,18 @@ export default function HomePage() {
         </section>
 
         {/* Annual Theme Banner: LEGACY */}
-        <section className="py-12 bg-[#FAF0F2] border-b border-[#E8DFD8]">
+        <section className="py-16 bg-[#FAF0F2] border-b border-[#E8DFD8]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-8">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#851C32]">
-                Our Overarching Annual Anchor
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#1E1719] mt-1">
+            <div className="text-center mb-10">
+              {/* Refined Badge Placement */}
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#E8DFD8] text-[#6B1426] text-xs font-bold uppercase tracking-widest mb-3 shadow-2xs">
+                <Sparkles className="w-3.5 h-3.5 text-[#C59B27]" />
+                HR Culture Series &middot; Annual Theme: LEGACY
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#1E1719] mt-2">
                 The LEGACY Framework
               </h2>
-              <p className="text-xs sm:text-sm text-[#5A4E51] mt-1 max-w-xl mx-auto">
+              <p className="text-xs sm:text-sm text-[#5A4E51] mt-2 max-w-xl mx-auto leading-relaxed">
                 Every discussion, culture session, and recognition centers on these six actionable attributes:
               </p>
             </div>
