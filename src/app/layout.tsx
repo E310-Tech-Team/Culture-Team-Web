@@ -29,8 +29,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${cormorant.variable}`}>
-      <body className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#091420] antialiased font-sans selection:bg-[#D2F844] selection:text-[#091420]">
+    <html lang="en" suppressHydrationWarning className={`${plusJakarta.variable} ${cormorant.variable}`}>
+      <body suppressHydrationWarning className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#091420] antialiased font-sans selection:bg-[#D2F844] selection:text-[#091420]">
         {children}
       </body>
     </html>

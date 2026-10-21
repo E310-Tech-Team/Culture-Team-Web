@@ -12,19 +12,20 @@ export function Navbar() {
     <header className="sticky top-0 z-50 backdrop-blur-md bg-white/95 border-b border-slate-200 shadow-2xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         {/* Brand Logo & Name */}
-        <Link href="/" className="flex items-center gap-3.5 group">
-          <div className="relative w-11 h-11 rounded-full overflow-hidden bg-white shadow-2xs border border-slate-200 group-hover:border-[#091420] flex items-center justify-center p-0.5 group-hover:scale-105 transition-all duration-200">
+        <Link href="/" className="flex items-center gap-3.5 sm:gap-4 group">
+          <div className="relative flex items-center shrink-0">
             <Image
-              src="/logo.png"
+              src="/logo-cropped.png"
               alt="Reach All Hub Limited"
-              width={44}
-              height={44}
-              className="object-contain"
+              width={160}
+              height={100}
+              className="h-11 sm:h-12 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
               priority
             />
           </div>
+          <div className="h-8 w-px bg-slate-200 hidden sm:block" />
           <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-widest font-bold text-slate-500">
+            <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-slate-500">
               Culture Team Portal
             </span>
             <span className="text-lg font-serif font-bold text-[#091420] tracking-tight group-hover:text-slate-700 transition-colors">
