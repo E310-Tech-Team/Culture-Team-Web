@@ -46,7 +46,7 @@ export default function HomePage() {
             className="absolute bottom-10 left-1/4 w-[480px] h-[480px] bg-[#D2F844] rounded-full blur-[120px] pointer-events-none"
           />
 
-          <div className="max-w-4xl mx-auto px-6 sm:px-8 text-center relative z-10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 text-center relative z-10">
             {/* Supertitle Badge */}
             <motion.div
               initial={{ opacity: 0, y: -10 }}
@@ -66,7 +66,7 @@ export default function HomePage() {
               className="flex flex-col items-center justify-center mb-6 text-center"
             >
               {/* Pic 1: Culture Champion - Bigger and Bolder */}
-              <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-serif font-black text-[#091420] tracking-[-0.035em] leading-[0.98] select-none">
+              <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-serif font-black text-[#091420] tracking-[-0.03em] leading-tight whitespace-nowrap select-none">
                 Culture Champion
               </h1>
 
@@ -268,7 +268,7 @@ export default function HomePage() {
         {/* DIRECT NOMINATION CALL-TO-ACTION                                         */}
         {/* ========================================================================= */}
         <section className="py-16 sm:py-20 bg-[#091420] text-white relative overflow-hidden">
-          <div className="max-w-4xl mx-auto px-6 sm:px-8 text-center relative z-10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 text-center relative z-10">
             <span className="text-xs uppercase tracking-[0.24em] font-bold text-[#D2F844] block mb-3">
               Fast &middot; Simple &middot; Meaningful
             </span>
