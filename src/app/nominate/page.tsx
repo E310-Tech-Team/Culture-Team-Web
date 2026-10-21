@@ -312,12 +312,9 @@ export default function NominatePage() {
               {/* Top Accent Bar in Electric Lime */}
               <div className="h-1.5 bg-[#D2F844] w-full" />
 
-              {/* Form Editorial Header in Deep Midnight Navy */}
-              <div className="bg-[#091420] text-white p-8 sm:p-10 border-b border-[#1E2D42] relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-96 h-96 bg-[#122238] rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-[#D2F844]/5 rounded-full blur-2xl pointer-events-none" />
-
-                <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              {/* Form Editorial Header in Deep Midnight Navy - Solid Static Background */}
+              <div className="bg-[#091420] text-white p-8 sm:p-10 border-b border-[#1E2D42]">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                   <div>
                     <span className="text-xs uppercase tracking-[0.24em] font-bold text-[#D2F844] block mb-2">
                       Official Nomination Form
@@ -345,7 +342,7 @@ export default function NominatePage() {
                 </div>
 
                 {/* Progress Bar Hairline in Electric Lime on Dark Track */}
-                <div className="relative z-10 mt-6 w-full h-2.5 bg-[#122238] rounded-full overflow-hidden border border-[#1E2D42]">
+                <div className="mt-6 w-full h-2.5 bg-[#122238] rounded-full overflow-hidden border border-[#1E2D42]">
                   <motion.div
                     className="h-full bg-[#D2F844] transition-all duration-300 shadow-[0_0_12px_rgba(210,248,68,0.4)]"
                     style={{ width: `${progressPercent}%` }}
