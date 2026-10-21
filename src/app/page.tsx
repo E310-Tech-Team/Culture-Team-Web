@@ -24,7 +24,7 @@ export default function HomePage() {
         {/* ========================================================================= */}
         {/* HERO SECTION: Concise, High-Impact Introduction                          */}
         {/* ========================================================================= */}
-        <section className="relative pt-20 pb-20 md:pt-28 md:pb-28 border-b border-slate-200 overflow-hidden bg-white">
+        <section className="relative min-h-[calc(100vh-5rem)] min-h-[calc(100svh-5rem)] flex flex-col justify-center py-12 sm:py-16 md:py-20 border-b border-slate-200 overflow-hidden bg-white">
           {/* Subtle Ambient Glowing Orbs */}
           <motion.div
             animate={{
