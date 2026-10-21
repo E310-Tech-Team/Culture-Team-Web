@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { motion, AnimatePresence } from "framer-motion";
@@ -179,22 +180,58 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         <section className="py-20 sm:py-24 bg-white border-b border-slate-200">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            {/* The Goal Quote Block */}
-            <div className="max-w-4xl mx-auto p-8 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 mb-16 relative overflow-hidden">
-              <div className="absolute top-0 left-0 bottom-0 w-2 bg-[#D2F844]" />
+            {/* The Goal & Recognition Spotlight - 2 Column Editorial Lockup */}
+            <div className="max-w-5xl mx-auto rounded-3xl bg-[#F8FAFC] border border-slate-200 mb-16 overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-12">
+              <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between relative">
+                <div className="absolute top-0 left-0 bottom-0 w-2 bg-[#D2F844]" />
 
-              <span className="text-xs font-bold uppercase tracking-widest text-[#091420] block mb-2">
-                The Goal of this Initiative
-              </span>
-              <blockquote className="text-lg sm:text-xl font-serif italic text-[#091420] leading-relaxed border-l-2 border-[#091420] pl-4 mb-4">
-                &ldquo;Recognize and celebrate individuals who consistently embody our core values—Integrity,
-                Empathy, Accountability, Leadership, and a Can-Do Attitude in their daily work and interactions.&rdquo;
-              </blockquote>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans">
-                Each month, we spotlight one of these values and invite team members to nominate colleagues
-                who have demonstrated that specific value in outstanding ways. Through this, we aim to cultivate
-                a culture where values are not just words on a wall, but everyday actions we see, feel, and celebrate.
-              </p>
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-widest text-[#091420] block mb-3">
+                    The Goal of this Initiative
+                  </span>
+                  <blockquote className="text-lg sm:text-xl font-serif italic text-[#091420] leading-relaxed border-l-2 border-[#091420] pl-4 mb-4">
+                    &ldquo;Recognize and celebrate individuals who consistently embody our core values—Integrity,
+                    Empathy, Accountability, Leadership, and a Can-Do Attitude in their daily work and interactions.&rdquo;
+                  </blockquote>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans">
+                    Each month, we spotlight one of these values and invite team members to nominate colleagues
+                    who have demonstrated that specific value in outstanding ways. Through this, we aim to cultivate
+                    a culture where values are not just words on a wall, but everyday actions we see, feel, and celebrate.
+                  </p>
+                </div>
+
+                <div className="mt-8 pt-4 border-t border-slate-200 flex items-center gap-3">
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#D2F844] shadow-xs" />
+                  <span className="text-xs font-semibold text-slate-600">
+                    Lead by Example &middot; Monthly Recognition Standard
+                  </span>
+                </div>
+              </div>
+
+              {/* Editorial Spotlight Image: African Culture Champion Recognition */}
+              <div className="lg:col-span-5 relative min-h-[300px] sm:min-h-[380px] bg-slate-900 overflow-hidden">
+                <Image
+                  src="/images/culture-champion-spotlight.jpg"
+                  alt="African Culture Champion receiving recognition award"
+                  fill
+                  className="object-cover object-center"
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#091420]/80 via-transparent to-black/20 pointer-events-none" />
+                <div className="absolute bottom-4 left-4 right-4 p-3.5 rounded-2xl bg-[#091420]/80 backdrop-blur-md border border-white/10 text-white flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-[#D2F844] block">
+                      Culture Champion
+                    </span>
+                    <span className="text-xs font-serif font-bold text-white">
+                      Celebrated in Reception &amp; All-Hands
+                    </span>
+                  </div>
+                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#D2F844] text-[#091420]">
+                    Rule #4
+                  </span>
+                </div>
+              </div>
             </div>
 
             {/* Strategic Objectives */}

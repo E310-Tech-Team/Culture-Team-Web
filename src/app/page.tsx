@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { WordRotator } from "@/components/motion/WordRotator";
@@ -24,7 +25,23 @@ export default function HomePage() {
         {/* ========================================================================= */}
         {/* HERO SECTION: Concise, High-Impact Introduction                          */}
         {/* ========================================================================= */}
-        <section className="relative min-h-[calc(100vh-5rem)] min-h-[calc(100svh-5rem)] flex flex-col justify-center py-12 sm:py-16 md:py-20 border-b border-slate-200 overflow-hidden bg-white">
+        <section className="relative min-h-[calc(100vh-5rem)] min-h-[calc(100svh-5rem)] flex flex-col justify-center py-12 sm:py-16 md:py-20 border-b border-slate-200 overflow-hidden bg-[#F8FAFC]">
+          {/* Full Screen Cinematic Background Image - African Corporate Professionals */}
+          <div className="absolute inset-0 z-0">
+            <Image
+              src="/images/hero-african-team.jpg"
+              alt="Reach All Hub Culture Team collaborating in modern office"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-center"
+            />
+            {/* Luminous, High-Contrast Editorial Overlay for Crystal Clear Readability */}
+            <div className="absolute inset-0 bg-white/80 md:bg-white/75 backdrop-blur-[1px]" />
+            <div className="absolute inset-0 bg-gradient-to-b from-white/92 via-white/75 to-white/95" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.85)_0%,rgba(248,250,252,0.92)_100%)]" />
+          </div>
+
           {/* Subtle Ambient Glowing Orbs */}
           <motion.div
             animate={{
