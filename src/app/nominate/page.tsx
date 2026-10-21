@@ -187,7 +187,7 @@ export default function NominatePage() {
           particleCount: 100,
           spread: 60,
           origin: { y: 0.6 },
-          colors: ["#6B1426", "#851C32", "#DFB743", "#FAF7F2", "#1E1719"],
+          colors: ["#091420", "#D2F844", "#1E3A8A", "#64748B", "#F8FAFC"],
         });
 
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -207,16 +207,16 @@ export default function NominatePage() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#1E1719] antialiased selection:bg-[#6B1426] selection:text-[#FAF7F2]">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 antialiased selection:bg-[#D2F844] selection:text-[#091420]">
       <Navbar />
 
       <main className="flex-1 py-12 md:py-16">
         <div className="max-w-4xl mx-auto px-6 sm:px-8">
           {/* Top Bar: Return link & Draft Status */}
-          <div className="mb-8 flex items-center justify-between pb-4 border-b border-[#E8DFD8]">
+          <div className="mb-8 flex items-center justify-between pb-4 border-b border-slate-200">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-xs font-medium text-[#5A4E51] hover:text-[#6B1426] transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-[#091420] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Overview</span>
@@ -224,7 +224,7 @@ export default function NominatePage() {
 
             <div className="flex items-center gap-4 text-xs">
               {lastSaved && !isSubmitted && (
-                <span className="text-[#7A6D71] flex items-center gap-1.5">
+                <span className="text-slate-500 flex items-center gap-1.5 font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block" />
                   {lastSaved}
                 </span>
@@ -232,7 +232,7 @@ export default function NominatePage() {
               <button
                 type="button"
                 onClick={handleClearDraft}
-                className="text-[#851C32] hover:text-[#4E0B18] hover:underline cursor-pointer font-medium"
+                className="text-rose-600 hover:text-rose-800 hover:underline cursor-pointer font-semibold text-xs"
               >
                 Reset form
               </button>
@@ -245,23 +245,23 @@ export default function NominatePage() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.4 }}
-              className="bg-white rounded-3xl border border-[#E8DFD8] p-10 sm:p-14 text-center shadow-lg relative overflow-hidden"
+              className="bg-white rounded-3xl border border-slate-200 p-10 sm:p-14 text-center shadow-lg relative overflow-hidden"
             >
-              <div className="h-2 bg-gradient-to-r from-[#6B1426] via-[#DFB743] to-[#851C32] absolute top-0 left-0 right-0" />
+              <div className="h-2 bg-[#D2F844] absolute top-0 left-0 right-0" />
 
-              <div className="w-16 h-16 rounded-2xl bg-[#FAF0F2] border border-[#6B1426]/20 text-[#6B1426] mx-auto flex items-center justify-center mb-6 shadow-sm">
+              <div className="w-16 h-16 rounded-2xl bg-[#091420] text-[#D2F844] mx-auto flex items-center justify-center mb-6 shadow-sm">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
 
-              <span className="text-[11px] font-bold uppercase tracking-widest text-[#851C32] block mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500 block mb-2">
                 Nomination Confirmed
               </span>
 
-              <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#1E1719] mb-4">
+              <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#091420] mb-4">
                 Thank you for recognizing {submittedNominee}
               </h2>
 
-              <p className="text-[#5A4E51] text-sm max-w-lg mx-auto mb-8 leading-relaxed">
+              <p className="text-slate-600 text-sm max-w-lg mx-auto mb-8 leading-relaxed font-sans">
                 Your citation has been securely recorded for the Culture Team.
                 The nominee with the highest citations will move forward for committee vetting and the final election.
               </p>
@@ -294,62 +294,62 @@ export default function NominatePage() {
                       nominatorDepartment: "",
                     });
                   }}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#6B1426] to-[#4E0B18] hover:from-[#851C32] hover:to-[#6B1426] text-white font-medium text-xs tracking-wide transition-all shadow-md cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#091420] hover:bg-[#122238] text-white font-bold text-xs tracking-wide transition-all shadow-md cursor-pointer"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-3.5 h-3.5 text-[#D2F844]" />
                   Nominate Another Colleague
                 </button>
 
                 <Link
                   href="/"
-                  className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white hover:bg-[#FAF0F2] text-[#6B1426] border border-[#6B1426]/30 font-medium text-xs transition-colors"
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-[#091420] border border-slate-300 font-bold text-xs transition-colors"
                 >
                   Return to Home
                 </Link>
               </div>
             </motion.div>
           ) : (
-            <div className="bg-white rounded-3xl border border-[#E8DFD8] shadow-sm overflow-hidden relative">
-              {/* Refined Burgundy Top Ribbon */}
-              <div className="h-1.5 bg-gradient-to-r from-[#4E0B18] via-[#6B1426] to-[#851C32] w-full" />
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden relative">
+              {/* Top Accent Bar in Electric Lime */}
+              <div className="h-1.5 bg-[#D2F844] w-full" />
 
               {/* Form Editorial Header */}
-              <div className="p-8 sm:p-10 border-b border-[#E8DFD8]">
+              <div className="p-8 sm:p-10 border-b border-slate-200">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                   <div>
-                    <span className="text-xs uppercase tracking-[0.24em] font-semibold text-[#851C32] block mb-2">
+                    <span className="text-xs uppercase tracking-widest font-bold text-slate-500 block mb-2">
                       Official Nomination Form
                     </span>
-                    <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#1E1719]">
+                    <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#091420]">
                       Culture Champion: Lead by Example
                     </h1>
-                    <p className="text-xs text-[#5A4E51] mt-1.5 leading-relaxed max-w-xl">
+                    <p className="text-xs text-slate-600 mt-1.5 leading-relaxed max-w-xl font-sans">
                       Select a colleague whose consistent, observable behavior embodies our core values and inspires others in the workplace.
                     </p>
                   </div>
 
-                  {/* Progress Indicator with Burgundy Nuance */}
+                  {/* Progress Indicator */}
                   <div className="sm:text-right shrink-0">
-                    <div className="text-[11px] uppercase tracking-wider text-[#7A6D71] font-semibold mb-1">
+                    <div className="text-[11px] uppercase tracking-wider text-slate-500 font-bold mb-1">
                       Progress
                     </div>
-                    <div className="font-mono text-xl font-bold text-[#6B1426]">
-                      {answeredCount} <span className="text-xs text-[#7A6D71] font-normal font-sans">/ {CULTURE_QUESTIONS.length} Questions</span>
+                    <div className="font-mono text-xl font-extrabold text-[#091420]">
+                      {answeredCount} <span className="text-xs text-slate-500 font-normal font-sans">/ {CULTURE_QUESTIONS.length} Questions</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Progress Bar Hairline with Burgundy Gradient */}
-                <div className="mt-6 w-full h-1.5 bg-[#FAF0F2] rounded-full overflow-hidden border border-[#6B1426]/10">
+                {/* Progress Bar Hairline in Electric Lime */}
+                <div className="mt-6 w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                   <motion.div
-                    className="h-full bg-gradient-to-r from-[#6B1426] via-[#851C32] to-[#DFB743] transition-all duration-300"
+                    className="h-full bg-[#D2F844] transition-all duration-300"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
               </div>
 
               {/* Segmented Section Stepper */}
-              <div className="bg-[#FAF7F2] border-b border-[#E8DFD8] p-3 flex overflow-x-auto gap-2">
+              <div className="bg-[#F8FAFC] border-b border-slate-200 p-3 flex overflow-x-auto gap-2">
                 {SECTIONS.map((sec, idx) => {
                   const isCurrent = idx === currentSection;
                   const isCompleted = idx < currentSection;
@@ -361,21 +361,21 @@ export default function NominatePage() {
                       onClick={() => setCurrentSection(idx)}
                       className={`flex-1 min-w-[150px] p-3.5 rounded-xl text-left transition-all cursor-pointer border ${
                         isCurrent
-                          ? "bg-white border-[#6B1426] shadow-xs ring-1 ring-[#6B1426]/20"
+                          ? "bg-[#091420] border-[#091420] text-white shadow-xs"
                           : isCompleted
-                          ? "bg-white/60 border-[#E8DFD8] text-[#5A4E51]"
-                          : "border-transparent text-[#8A7D81] hover:bg-white/60"
+                          ? "bg-white border-slate-200 text-slate-700"
+                          : "border-transparent text-slate-400 hover:bg-white"
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className={`font-mono text-[10px] font-bold ${isCurrent ? "text-[#6B1426]" : "text-[#8A7D81]"}`}>
+                        <span className={`font-mono text-[10px] font-bold ${isCurrent ? "text-[#D2F844]" : "text-slate-500"}`}>
                           SECTION {sec.number}
                         </span>
                         {isCompleted && (
-                          <Check className="w-3.5 h-3.5 text-[#6B1426]" />
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
                         )}
                       </div>
-                      <div className={`text-xs font-semibold truncate ${isCurrent ? "text-[#6B1426]" : "text-[#5A4E51]"}`}>
+                      <div className={`text-xs font-bold truncate ${isCurrent ? "text-white" : "text-slate-800"}`}>
                         {sec.title}
                       </div>
                     </button>
@@ -389,30 +389,30 @@ export default function NominatePage() {
                   <motion.div
                     initial={{ opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="mb-8 p-4 rounded-xl bg-[#FFF5F6] border border-[#F5C2C7] text-[#851C32] text-xs flex items-center gap-3"
+                    className="mb-8 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-3 font-medium"
                   >
-                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                     <span>{errorMessage}</span>
                   </motion.div>
                 )}
 
                 {/* Section Introduction */}
-                <div className="mb-8 pb-4 border-b border-[#E8DFD8]">
-                  <span className="font-mono text-xs font-bold text-[#851C32] px-2 py-0.5 rounded bg-[#FAF0F2] border border-[#6B1426]/20 inline-block mb-1">
+                <div className="mb-8 pb-4 border-b border-slate-200">
+                  <span className="font-mono text-xs font-bold text-[#091420] px-2.5 py-1 rounded bg-[#D2F844] inline-block mb-1">
                     Part {SECTIONS[currentSection].number}
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#1E1719] mt-2">
+                  <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#091420] mt-2">
                     {SECTIONS[currentSection].title}
                   </h2>
-                  <p className="text-xs text-[#5A4E51] mt-1">
+                  <p className="text-xs text-slate-600 mt-1 font-sans">
                     {SECTIONS[currentSection].description}
                   </p>
                 </div>
 
                 {/* Nominee Department (Only shown on Section 1) */}
                 {currentSection === 0 && (
-                  <div className="mb-8 p-6 rounded-2xl bg-[#FAF0F2]/40 border border-[#6B1426]/20">
-                    <label className="block text-xs font-semibold text-[#1E1719] mb-1.5 uppercase tracking-wider">
+                  <div className="mb-8 p-6 rounded-2xl bg-slate-50 border border-slate-200">
+                    <label className="block text-xs font-bold text-[#091420] mb-1.5 uppercase tracking-wider">
                       Nominee&apos;s Department or Unit (Optional)
                     </label>
                     <input
@@ -420,15 +420,15 @@ export default function NominatePage() {
                       value={formData.nomineeDepartment}
                       onChange={(e) => handleChange("nomineeDepartment", e.target.value)}
                       placeholder="e.g. Operations, Creative Media, Logistics, Finance..."
-                      className="w-full px-4 py-3 rounded-xl border border-[#D5C9C0] bg-white text-xs text-[#1E1719] placeholder-[#9E9094] focus:outline-none focus:border-[#6B1426] focus:ring-2 focus:ring-[#6B1426]/20 transition-all"
+                      className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-xs text-[#091420] placeholder-slate-400 focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15 transition-all font-medium"
                     />
-                    <p className="text-[11px] text-[#7A6D71] mt-1.5">
+                    <p className="text-[11px] text-slate-500 mt-1.5 font-sans">
                       Assists the Culture Team with colleague identification across locations.
                     </p>
                   </div>
                 )}
 
-                {/* Question Items with Burgundy Accents */}
+                {/* Question Items */}
                 <div className="space-y-8">
                   {currentQuestions.map((q) => {
                     const value = formData[q.id] || "";
@@ -440,22 +440,22 @@ export default function NominatePage() {
                         key={q.id}
                         className={`p-6 rounded-2xl border transition-all ${
                           isFilled
-                            ? "border-[#6B1426]/30 bg-white shadow-2xs border-l-4 border-l-[#6B1426]"
-                            : "border-[#E8DFD8] bg-[#FDFAF6]/40 hover:bg-white hover:border-[#6B1426]/30"
-                        } focus-within:bg-white focus-within:border-[#6B1426] focus-within:ring-1 focus-within:ring-[#6B1426]/20`}
+                            ? "border-slate-300 bg-white shadow-2xs border-l-4 border-l-[#091420]"
+                            : "border-slate-200 bg-slate-50/50 hover:bg-white hover:border-slate-300"
+                        } focus-within:bg-white focus-within:border-[#091420] focus-within:ring-1 focus-within:ring-[#091420]/15`}
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-white px-2.5 py-0.5 rounded bg-[#6B1426] shadow-2xs">
+                            <span className="font-mono text-xs font-bold text-white px-2.5 py-0.5 rounded bg-[#091420] shadow-2xs">
                               Q{q.number < 10 ? `0${q.number}` : q.number}
                             </span>
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#7A6D71]">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                               {q.pillar}
                             </span>
                           </div>
 
                           {isFilled && (
-                            <span className="text-[11px] text-[#6B1426] font-medium flex items-center gap-1">
+                            <span className="text-[11px] text-emerald-700 font-bold flex items-center gap-1">
                               <Check className="w-3.5 h-3.5" /> Answered
                             </span>
                           )}
@@ -463,14 +463,14 @@ export default function NominatePage() {
 
                         <label
                           htmlFor={`q-${q.id}`}
-                          className="block text-sm font-semibold text-[#1E1719] mb-1 leading-snug"
+                          className="block text-sm font-bold text-[#091420] mb-1 leading-snug font-serif"
                         >
                           {q.title}
-                          {isName && <span className="text-[#6B1426] ml-1 font-bold">*</span>}
+                          {isName && <span className="text-rose-600 ml-1 font-bold">*</span>}
                         </label>
 
                         {q.hint && (
-                          <p className="text-xs text-[#7A6D71] mb-3 leading-relaxed">
+                          <p className="text-xs text-slate-500 mb-3 leading-relaxed font-sans">
                             {q.hint}
                           </p>
                         )}
@@ -483,7 +483,7 @@ export default function NominatePage() {
                             value={value}
                             onChange={(e) => handleChange(q.id, e.target.value)}
                             placeholder={q.placeholder}
-                            className="w-full px-4 py-3 rounded-xl border border-[#D5C9C0] bg-white text-sm text-[#1E1719] placeholder-[#9E9094] focus:outline-none focus:border-[#6B1426] focus:ring-2 focus:ring-[#6B1426]/20 transition-all font-medium"
+                            className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm text-[#091420] placeholder-slate-400 focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15 transition-all font-medium"
                           />
                         ) : (
                           <div>
@@ -493,9 +493,9 @@ export default function NominatePage() {
                               value={value}
                               onChange={(e) => handleChange(q.id, e.target.value)}
                               placeholder={q.placeholder}
-                              className="w-full px-4 py-3 rounded-xl border border-[#D5C9C0] bg-white text-xs leading-relaxed text-[#1E1719] placeholder-[#9E9094] focus:outline-none focus:border-[#6B1426] focus:ring-2 focus:ring-[#6B1426]/20 transition-all"
+                              className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-xs leading-relaxed text-[#091420] placeholder-slate-400 focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15 transition-all font-sans"
                             />
-                            <div className="text-right text-[10px] font-mono text-[#9E9094] mt-1">
+                            <div className="text-right text-[10px] font-mono text-slate-400 mt-1">
                               {value.trim().length} chars
                             </div>
                           </div>
@@ -507,23 +507,23 @@ export default function NominatePage() {
 
                 {/* Nominator Information (on Part 4) */}
                 {currentSection === SECTIONS.length - 1 && (
-                  <div className="mt-12 p-6 sm:p-7 rounded-2xl bg-[#FAF0F2]/40 border border-[#6B1426]/25">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#851C32] block mb-1">
+                  <div className="mt-12 p-6 sm:p-7 rounded-2xl bg-slate-50 border border-slate-200">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
                       Nominator Identification
                     </span>
-                    <p className="text-xs text-[#5A4E51] mb-5">
+                    <p className="text-xs text-slate-600 mb-5 font-sans">
                       You may attach your name for verification, or submit this citation anonymously.
                     </p>
 
                     {/* Segmented Identity Control */}
-                    <div className="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-white border border-[#E8DFD8] mb-5 max-w-md">
+                    <div className="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-white border border-slate-200 mb-5 max-w-md">
                       <button
                         type="button"
                         onClick={() => handleChange("isAnonymous", "false")}
-                        className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           formData.isAnonymous === "false"
-                            ? "bg-gradient-to-r from-[#6B1426] to-[#4E0B18] text-white shadow-xs"
-                            : "text-[#5A4E51] hover:text-[#1E1719] hover:bg-[#FAF7F2]"
+                            ? "bg-[#091420] text-white shadow-xs"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                         }`}
                       >
                         Disclose Identity
@@ -532,10 +532,10 @@ export default function NominatePage() {
                       <button
                         type="button"
                         onClick={() => handleChange("isAnonymous", "true")}
-                        className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           formData.isAnonymous === "true"
-                            ? "bg-gradient-to-r from-[#6B1426] to-[#4E0B18] text-white shadow-xs"
-                            : "text-[#5A4E51] hover:text-[#1E1719] hover:bg-[#FAF7F2]"
+                            ? "bg-[#091420] text-white shadow-xs"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                         }`}
                       >
                         Submit Anonymously
@@ -543,9 +543,9 @@ export default function NominatePage() {
                     </div>
 
                     {formData.isAnonymous === "false" && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#6B1426]/15">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-200">
                         <div>
-                          <label className="block text-xs font-semibold text-[#5A4E51] mb-1">
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
                             Your Name
                           </label>
                           <input
@@ -553,12 +553,12 @@ export default function NominatePage() {
                             value={formData.nominatorName}
                             onChange={(e) => handleChange("nominatorName", e.target.value)}
                             placeholder="Full name"
-                            className="w-full px-3 py-2.5 rounded-lg border border-[#D5C9C0] bg-white text-xs text-[#1E1719] focus:outline-none focus:border-[#6B1426] focus:ring-2 focus:ring-[#6B1426]/20"
+                            className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-xs text-[#091420] focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-[#5A4E51] mb-1">
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
                             Your Email
                           </label>
                           <input
@@ -566,12 +566,12 @@ export default function NominatePage() {
                             value={formData.nominatorEmail}
                             onChange={(e) => handleChange("nominatorEmail", e.target.value)}
                             placeholder="email@reachallhub.com"
-                            className="w-full px-3 py-2.5 rounded-lg border border-[#D5C9C0] bg-white text-xs text-[#1E1719] focus:outline-none focus:border-[#6B1426] focus:ring-2 focus:ring-[#6B1426]/20"
+                            className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-xs text-[#091420] focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-[#5A4E51] mb-1">
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
                             Your Department
                           </label>
                           <input
@@ -579,7 +579,7 @@ export default function NominatePage() {
                             value={formData.nominatorDepartment}
                             onChange={(e) => handleChange("nominatorDepartment", e.target.value)}
                             placeholder="e.g. Media, Logistics..."
-                            className="w-full px-3 py-2.5 rounded-lg border border-[#D5C9C0] bg-white text-xs text-[#1E1719] focus:outline-none focus:border-[#6B1426] focus:ring-2 focus:ring-[#6B1426]/20"
+                            className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-xs text-[#091420] focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15"
                           />
                         </div>
                       </div>
@@ -587,8 +587,8 @@ export default function NominatePage() {
                   </div>
                 )}
 
-                {/* Form Stepper Controls with Rich Burgundy Actions */}
-                <div className="mt-10 pt-6 border-t border-[#E8DFD8] flex items-center justify-between">
+                {/* Form Stepper Controls with E310 Styling */}
+                <div className="mt-10 pt-6 border-t border-slate-200 flex items-center justify-between">
                   {currentSection > 0 ? (
                     <button
                       type="button"
@@ -596,7 +596,7 @@ export default function NominatePage() {
                         setCurrentSection((prev) => Math.max(0, prev - 1));
                         window.scrollTo({ top: 120, behavior: "smooth" });
                       }}
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#D5C9C0] text-[#5A4E51] hover:bg-[#FAF0F2] hover:text-[#6B1426] hover:border-[#6B1426]/30 font-medium text-xs transition-all cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs transition-all cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       Previous Part
@@ -618,22 +618,22 @@ export default function NominatePage() {
                           setCurrentSection((prev) => Math.min(SECTIONS.length - 1, prev + 1));
                           window.scrollTo({ top: 120, behavior: "smooth" });
                         }}
-                        className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-gradient-to-r from-[#6B1426] to-[#4E0B18] hover:from-[#851C32] hover:to-[#6B1426] text-white font-medium text-xs tracking-wide transition-all cursor-pointer shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0"
+                        className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-[#091420] hover:bg-[#122238] text-white font-bold text-xs tracking-wide transition-all cursor-pointer shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0"
                       >
                         <span>Continue to Part {SECTIONS[currentSection + 1].number}</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-white/80" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#D2F844]" />
                       </button>
                     ) : (
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-gradient-to-r from-[#6B1426] via-[#851C32] to-[#4E0B18] hover:from-[#851C32] hover:to-[#6B1426] disabled:opacity-50 text-white font-medium text-xs tracking-wide transition-all cursor-pointer shadow-md hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0"
+                        className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#D2F844] hover:bg-[#C2E834] disabled:opacity-50 text-[#091420] font-bold text-xs tracking-wide transition-all cursor-pointer shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0"
                       >
                         {isSubmitting ? (
                           <>Recording Nomination...</>
                         ) : (
                           <>
-                            <Award className="w-4 h-4 text-[#DFB743]" />
+                            <Award className="w-4 h-4 text-[#091420]" />
                             <span>Complete &amp; Submit Nomination</span>
                           </>
                         )}

@@ -3,47 +3,44 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Award, FileText, BarChart3, Vote, ShieldCheck, Sparkles } from "lucide-react";
+import { Award } from "lucide-react";
 
 export function Navbar() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-50 backdrop-blur-md bg-[#FAF7F2]/90 border-b border-[#E8DFD8] transition-all">
-      {/* Subtle top burgundy gradient accent line */}
-      <div className="h-0.5 bg-gradient-to-r from-transparent via-[#6B1426]/30 to-transparent w-full" />
-
+    <header className="sticky top-0 z-50 backdrop-blur-md bg-white/95 border-b border-slate-200 shadow-2xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         {/* Brand Logo & Name */}
         <Link href="/" className="flex items-center gap-3.5 group">
-          <div className="relative w-12 h-12 rounded-full overflow-hidden bg-white shadow-sm border border-[#E8DFD8] group-hover:border-[#6B1426]/40 flex items-center justify-center p-0.5 group-hover:scale-105 transition-all duration-200">
+          <div className="relative w-11 h-11 rounded-full overflow-hidden bg-white shadow-2xs border border-slate-200 group-hover:border-[#091420] flex items-center justify-center p-0.5 group-hover:scale-105 transition-all duration-200">
             <Image
               src="/logo.png"
               alt="Reach All Hub Limited"
-              width={48}
-              height={48}
+              width={44}
+              height={44}
               className="object-contain"
               priority
             />
           </div>
           <div className="flex flex-col">
-            <span className="text-[11px] uppercase tracking-widest font-semibold text-[#851C32] flex items-center gap-1">
+            <span className="text-[10px] uppercase tracking-widest font-bold text-slate-500">
               Culture Team Portal
             </span>
-            <span className="text-lg font-serif font-bold text-[#1E1719] tracking-tight group-hover:text-[#6B1426] transition-colors">
+            <span className="text-lg font-serif font-bold text-[#091420] tracking-tight group-hover:text-slate-700 transition-colors">
               Reach All Hub
             </span>
           </div>
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-1.5">
+        {/* Desktop Navigation: Overview & Nominate Champion */}
+        <nav className="hidden md:flex items-center gap-2">
           <Link
             href="/"
             className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${
               pathname === "/"
-                ? "bg-gradient-to-r from-[#6B1426] to-[#4E0B18] text-white shadow-sm"
-                : "text-[#5A4E51] hover:text-[#1E1719] hover:bg-[#FAF0F2] hover:text-[#6B1426]"
+                ? "bg-[#091420] text-white shadow-xs"
+                : "text-slate-600 hover:text-[#091420] hover:bg-slate-100"
             }`}
           >
             Overview
@@ -51,59 +48,29 @@ export function Navbar() {
 
           <Link
             href="/nominate"
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${
-              pathname === "/nominate"
-                ? "bg-gradient-to-r from-[#6B1426] to-[#4E0B18] text-white shadow-sm"
-                : "bg-[#FAF0F2] text-[#6B1426] border border-[#6B1426]/20 hover:bg-[#6B1426] hover:text-white"
-            }`}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold tracking-wide bg-[#D2F844] hover:bg-[#C2E834] text-[#091420] shadow-sm hover:shadow-md transition-all transform hover:-translate-y-0.5 active:translate-y-0 ml-2"
           >
-            <Award className="w-3.5 h-3.5" />
-            Nominate Champion
-          </Link>
-
-          <Link
-            href="/voting"
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${
-              pathname === "/voting"
-                ? "bg-gradient-to-r from-[#6B1426] to-[#4E0B18] text-white shadow-sm"
-                : "text-[#5A4E51] hover:text-[#1E1719] hover:bg-[#FAF0F2] hover:text-[#6B1426]"
-            }`}
-          >
-            <Vote className="w-3.5 h-3.5" />
-            Voting Portal
-            <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-[#FAF0F2] text-[#6B1426] border border-[#6B1426]/20">
-              Phase 2
-            </span>
-          </Link>
-
-          <Link
-            href="/admin"
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${
-              pathname === "/admin"
-                ? "bg-gradient-to-r from-[#6B1426] to-[#4E0B18] text-white shadow-sm"
-                : "text-[#5A4E51] hover:text-[#1E1719] hover:bg-[#FAF0F2] hover:text-[#6B1426]"
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#851C32]" />
-            Culture Team
+            <Award className="w-3.5 h-3.5 text-[#091420]" />
+            <span>Nominate Champion</span>
           </Link>
         </nav>
 
-        {/* Mobile Call-to-action */}
+        {/* Mobile Navigation */}
         <div className="flex md:hidden items-center gap-2">
           <Link
+            href="/"
+            className={`px-3 py-1.5 rounded-full text-xs font-medium ${
+              pathname === "/" ? "bg-slate-100 text-[#091420] font-semibold" : "text-slate-600"
+            }`}
+          >
+            Overview
+          </Link>
+          <Link
             href="/nominate"
-            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#6B1426] to-[#4E0B18] text-white text-xs font-semibold shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D2F844] text-[#091420] text-xs font-bold shadow-xs"
           >
             <Award className="w-3.5 h-3.5" />
             Nominate
-          </Link>
-          <Link
-            href="/admin"
-            className="p-2 rounded-full bg-[#FAF0F2] text-[#6B1426] border border-[#6B1426]/20"
-            title="Culture Team Portal"
-          >
-            <BarChart3 className="w-4 h-4" />
           </Link>
         </div>
       </div>
