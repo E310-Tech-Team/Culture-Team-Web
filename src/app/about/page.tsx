@@ -455,92 +455,80 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         {/* NOMINATION PROCESS & TIMELINE (SOP)                                       */}
         {/* ========================================================================= */}
-        <section className="py-20 sm:py-24 bg-white border-b border-slate-200">
+        <section className="py-24 sm:py-32 bg-white border-b border-slate-200">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="max-w-2xl mx-auto text-center mb-16">
-              <span className="text-xs uppercase tracking-widest font-bold text-slate-500 block mb-2">
+            <div className="max-w-3xl mx-auto text-center mb-16 sm:mb-20">
+              <span className="text-xs sm:text-sm uppercase tracking-[0.25em] font-bold text-slate-500 block mb-3">
                 Standard Operating Procedure
               </span>
-              <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#091420]">
+              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-[#091420] tracking-tight mb-4">
                 Nomination Process &amp; Timeline
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
+              <p className="text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed font-sans max-w-2xl mx-auto">
                 The selection process for the Culture Champion of the Month takes place during the first week of each new month,
                 allowing reflection on the previous month&apos;s activities.
               </p>
             </div>
 
-            {/* 3 Step Process from Document */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-              <div className="p-7 rounded-2xl bg-[#F8FAFC] border border-slate-200 shadow-2xs">
-                <span className="font-mono text-xs font-bold text-[#091420] px-2.5 py-1 rounded bg-[#D2F844] mb-3 inline-block">
-                  Step 1
-                </span>
-                <h3 className="font-serif font-bold text-base text-[#091420] mb-2">
-                  Monthly Voting via Form
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed font-sans">
-                  Each staff member will have the opportunity to vote for who they believe best exemplifies the Culture Champion
-                  for the selected core value of the month. Voting is conducted through a structured nomination form.
-                </p>
-              </div>
-
-              <div className="p-7 rounded-2xl bg-[#F8FAFC] border border-slate-200 shadow-2xs">
-                <span className="font-mono text-xs font-bold text-[#091420] px-2.5 py-1 rounded bg-[#D2F844] mb-3 inline-block">
-                  Step 2
-                </span>
-                <h3 className="font-serif font-bold text-base text-[#091420] mb-2">
-                  Validation of Nominations
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed font-sans">
-                  If the nominee with the highest votes is a team member, their nomination will be vetted by their immediate Manager.
-                  If the nominee is a Manager, the nomination will be vetted by Management to ensure criteria alignment.
-                </p>
-              </div>
-
-              <div className="p-7 rounded-2xl bg-[#F8FAFC] border border-slate-200 shadow-2xs">
-                <span className="font-mono text-xs font-bold text-[#091420] px-2.5 py-1 rounded bg-[#D2F844] mb-3 inline-block">
-                  Step 3
-                </span>
-                <h3 className="font-serif font-bold text-base text-[#091420] mb-2">
-                  Tie-Breaking Procedure
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed font-sans">
-                  In the event of a tie between two or more nominees, a live voting process will be conducted to determine the final winner.
-                  This ensures complete transparency and collective decision-making.
-                </p>
-              </div>
-            </div>
-
-            {/* Timeline Breakdown */}
-            <div className="p-7 sm:p-8 rounded-3xl bg-[#F8FAFC] border border-slate-200">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-4">
-                Selection Timeline Overview:
-              </span>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                  <div className="inline-block px-2.5 py-0.5 rounded bg-[#091420] text-[#D2F844] font-bold text-xs mb-2">
-                    Days 1–2
-                  </div>
-                  <span className="text-slate-600 block leading-relaxed font-sans">
-                    Nomination forms are shared and completed by all staff.
+            {/* 3 Step Process: Significantly Bigger, Bolder, and More Prominent */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {/* Step 1 */}
+              <div className="p-8 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 shadow-xs hover:shadow-lg hover:border-[#091420]/30 transition-all flex flex-col justify-between group">
+                <div>
+                  <span className="font-mono text-sm sm:text-base font-extrabold text-[#091420] px-4 py-1.5 rounded-xl bg-[#D2F844] mb-6 inline-block shadow-xs tracking-wide">
+                    Step 1
                   </span>
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#091420] mb-3 tracking-tight">
+                    Monthly Voting via Form
+                  </h3>
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-sans">
+                    Each staff member will have the opportunity to vote for who they believe best exemplifies the Culture Champion
+                    for the selected core value of the month. Voting is conducted through a structured nomination form.
+                  </p>
                 </div>
-                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                  <div className="inline-block px-2.5 py-0.5 rounded bg-[#091420] text-[#D2F844] font-bold text-xs mb-2">
-                    Days 3–4
-                  </div>
-                  <span className="text-slate-600 block leading-relaxed font-sans">
-                    Nominations reviewed and validated by the appointed committee alongside management.
-                  </span>
+                <div className="mt-8 pt-4 border-t border-slate-200 text-xs font-semibold text-slate-500 flex items-center justify-between">
+                  <span>Company-wide participation</span>
+                  <span className="text-[#091420] font-bold group-hover:translate-x-1 transition-transform">&rarr;</span>
                 </div>
-                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                  <div className="inline-block px-2.5 py-0.5 rounded bg-[#091420] text-[#D2F844] font-bold text-xs mb-2">
-                    Day 5
-                  </div>
-                  <span className="text-slate-600 block leading-relaxed font-sans">
-                    In the event of a tie, live voting session held. Champion announced and celebrated!
+              </div>
+
+              {/* Step 2 */}
+              <div className="p-8 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 shadow-xs hover:shadow-lg hover:border-[#091420]/30 transition-all flex flex-col justify-between group">
+                <div>
+                  <span className="font-mono text-sm sm:text-base font-extrabold text-[#091420] px-4 py-1.5 rounded-xl bg-[#D2F844] mb-6 inline-block shadow-xs tracking-wide">
+                    Step 2
                   </span>
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#091420] mb-3 tracking-tight">
+                    Validation of Nominations
+                  </h3>
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-sans">
+                    If the nominee with the highest votes is a team member, their nomination will be vetted by their immediate Manager.
+                    If the nominee is a Manager, the nomination will be vetted by Management to ensure criteria alignment.
+                  </p>
+                </div>
+                <div className="mt-8 pt-4 border-t border-slate-200 text-xs font-semibold text-slate-500 flex items-center justify-between">
+                  <span>Managerial &amp; committee vetting</span>
+                  <span className="text-[#091420] font-bold group-hover:translate-x-1 transition-transform">&rarr;</span>
+                </div>
+              </div>
+
+              {/* Step 3 */}
+              <div className="p-8 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 shadow-xs hover:shadow-lg hover:border-[#091420]/30 transition-all flex flex-col justify-between group">
+                <div>
+                  <span className="font-mono text-sm sm:text-base font-extrabold text-[#091420] px-4 py-1.5 rounded-xl bg-[#D2F844] mb-6 inline-block shadow-xs tracking-wide">
+                    Step 3
+                  </span>
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#091420] mb-3 tracking-tight">
+                    Tie-Breaking Procedure
+                  </h3>
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-sans">
+                    In the event of a tie between two or more nominees, a live voting process will be conducted to determine the final winner.
+                    This ensures complete transparency and collective decision-making.
+                  </p>
+                </div>
+                <div className="mt-8 pt-4 border-t border-slate-200 text-xs font-semibold text-slate-500 flex items-center justify-between">
+                  <span>Transparent resolution</span>
+                  <span className="text-[#091420] font-bold group-hover:translate-x-1 transition-transform">&rarr;</span>
                 </div>
               </div>
             </div>
