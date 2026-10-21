@@ -1,38 +1,35 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: var(--font-serif), Georgia, serif;
+
+  --color-burgundy-900: #380811;
+  --color-burgundy-800: #4E0B18;
+  --color-burgundy-700: #6B1426;
+  --color-burgundy-600: #851C32;
+  --color-burgundy-500: #A32842;
+  --color-burgundy-100: #F6E6E9;
+  --color-burgundy-50: #FAF0F2;
+
+  --color-cream-50: #FDFAF6;
+  --color-cream-100: #FAF7F2;
+  --color-cream-200: #F3ECE2;
+  --color-cream-300: #E8DDCF;
+
+  --color-gold-500: #C59B27;
+  --color-gold-400: #DFB743;
+  --color-gold-100: #FBF4DC;
+}
+
 :root {
   --background: #FAF7F2;
   --foreground: #1E1719;
-
-  /* Burgundy Red Palette */
-  --burgundy-900: #380811;
-  --burgundy-800: #4E0B18;
-  --burgundy-700: #6B1426;
-  --burgundy-600: #851C32;
-  --burgundy-500: #A32842;
-  --burgundy-100: #F6E6E9;
-  --burgundy-50: #FAF0F2;
-
-  /* Warm Off-White / Cream Palette */
-  --cream-50: #FDFAF6;
-  --cream-100: #FAF7F2;
-  --cream-200: #F3ECE2;
-  --cream-300: #E8DDCF;
-
-  /* Accent Gold / Champagne */
-  --gold-500: #C59B27;
-  --gold-400: #DFB743;
-  --gold-100: #FBF4DC;
-
-  /* Border & Subtle Lines */
-  --border-subtle: #E8DFD8;
-  --border-burgundy: rgba(107, 20, 38, 0.2);
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: #FAF7F2;
+  color: #1E1719;
   min-height: 100vh;
   margin: 0;
   padding: 0;
@@ -55,23 +52,10 @@ body {
   background: #4E0B18;
 }
 
-/* Smooth transitions */
-* {
-  box-sizing: border-box;
-}
-
 .burgundy-gradient {
   background: linear-gradient(135deg, #6B1426 0%, #4E0B18 100%);
 }
 
 .burgundy-subtle-gradient {
   background: linear-gradient(180deg, #FDFAF6 0%, #FAF7F2 100%);
-}
-
-.burgundy-badge-gradient {
-  background: linear-gradient(135deg, #851C32 0%, #6B1426 60%, #4E0B18 100%);
-}
-
-.gold-shimmer {
-  background: linear-gradient(90deg, #C59B27 0%, #F5D77F 50%, #C59B27 100%);
 }
