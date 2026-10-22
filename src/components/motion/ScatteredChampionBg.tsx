@@ -14,66 +14,69 @@ interface LetterConfig {
   delay: number;
 }
 
-// 8 Letters scattered in non-linear undulating pattern closer to the central form
+// 8 Letters strictly positioned in the generous outer margins (never overlapping the central 896px form)
+// Container width: 1440px. Form occupies center (272px to 1168px).
+// Left letters strictly within 40px-200px (60px-170px clearance from form edge).
+// Right letters strictly within 1240px-1400px (70px-180px clearance from form edge).
 const CHAMPION_LETTERS: LetterConfig[] = [
-  { char: "C", order: "01", top: "40px", left: "1%", baseRotate: -8, floatY: -10, duration: 4.8, delay: 0 },
-  { char: "H", order: "02", top: "190px", right: "1%", baseRotate: 7, floatY: 12, duration: 5.2, delay: 0.2 },
-  { char: "A", order: "03", top: "390px", left: "6%", baseRotate: 10, floatY: -12, duration: 4.5, delay: 0.4 },
-  { char: "M", order: "04", top: "560px", right: "5%", baseRotate: -7, floatY: 10, duration: 5.6, delay: 0.6 },
-  { char: "P", order: "05", top: "760px", left: "0%", baseRotate: -11, floatY: -12, duration: 4.9, delay: 0.8 },
-  { char: "I", order: "06", top: "940px", right: "0%", baseRotate: 9, floatY: 14, duration: 4.3, delay: 1.0 },
-  { char: "O", order: "07", top: "1120px", left: "5%", baseRotate: 6, floatY: -10, duration: 5.4, delay: 1.2 },
-  { char: "N", order: "08", top: "1290px", right: "4%", baseRotate: -8, floatY: 12, duration: 5.0, delay: 1.4 },
+  { char: "C", order: "01", top: "30px", left: "60px", baseRotate: -7, floatY: -8, duration: 4.8, delay: 0 },
+  { char: "H", order: "02", top: "180px", right: "60px", baseRotate: 6, floatY: 10, duration: 5.2, delay: 0.15 },
+  { char: "A", order: "03", top: "370px", left: "110px", baseRotate: 9, floatY: -10, duration: 4.6, delay: 0.3 },
+  { char: "M", order: "04", top: "560px", right: "100px", baseRotate: -6, floatY: 9, duration: 5.5, delay: 0.45 },
+  { char: "P", order: "05", top: "750px", left: "40px", baseRotate: -10, floatY: -11, duration: 4.9, delay: 0.6 },
+  { char: "I", order: "06", top: "940px", right: "50px", baseRotate: 8, floatY: 11, duration: 4.4, delay: 0.75 },
+  { char: "O", order: "07", top: "1120px", left: "95px", baseRotate: 6, floatY: -9, duration: 5.3, delay: 0.9 },
+  { char: "N", order: "08", top: "1300px", right: "80px", baseRotate: -7, floatY: 10, duration: 5.1, delay: 1.05 },
 ];
 
 export function ScatteredChampionBg() {
   return (
     <div
       aria-hidden="true"
-      className="absolute inset-0 overflow-visible pointer-events-none select-none z-0"
+      className="hidden xl:block absolute inset-0 pointer-events-none select-none z-0"
     >
-      {/* SVG Connecting Architectural Constellation Line */}
+      {/* SVG Connecting Architectural Constellation Line (1440px reference frame) */}
       <svg
         className="absolute inset-0 w-full h-full pointer-events-none"
-        viewBox="0 0 1152 1450"
+        viewBox="0 0 1440 1450"
         preserveAspectRatio="none"
       >
         <defs>
-          <linearGradient id="championLineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#091420" stopOpacity="0.25" />
-            <stop offset="25%" stopColor="#D2F844" stopOpacity="0.75" />
-            <stop offset="50%" stopColor="#091420" stopOpacity="0.3" />
-            <stop offset="75%" stopColor="#D2F844" stopOpacity="0.75" />
-            <stop offset="100%" stopColor="#091420" stopOpacity="0.25" />
+          <linearGradient id="subtleConstellationLine" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#091420" stopOpacity="0.10" />
+            <stop offset="35%" stopColor="#091420" stopOpacity="0.04" />
+            <stop offset="50%" stopColor="#D2F844" stopOpacity="0.25" />
+            <stop offset="65%" stopColor="#091420" stopOpacity="0.04" />
+            <stop offset="100%" stopColor="#091420" stopOpacity="0.10" />
           </linearGradient>
         </defs>
 
-        {/* Thin connecting constellation line */}
+        {/* Ethereal thin architectural constellation hairline */}
         <motion.path
-          d="M 45 80 L 1105 240 L 115 440 L 1040 610 L 35 810 L 1115 990 L 105 1170 L 1055 1340"
+          d="M 105 85 L 1335 235 L 155 425 L 1295 615 L 85 805 L 1345 995 L 140 1175 L 1315 1355"
           fill="none"
-          stroke="url(#championLineGrad)"
-          strokeWidth="1.5"
-          strokeDasharray="6 6"
+          stroke="url(#subtleConstellationLine)"
+          strokeWidth="1.25"
+          strokeDasharray="4 6"
           initial={{ pathLength: 0, opacity: 0 }}
           animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ duration: 1.8, ease: "easeInOut" }}
+          transition={{ duration: 2.2, ease: "easeInOut" }}
         />
 
-        {/* Vertex nodes at each letter */}
+        {/* Delicate satellite vertex node dots at each letter position */}
         {[
-          [45, 80],
-          [1105, 240],
-          [115, 440],
-          [1040, 610],
-          [35, 810],
-          [1115, 990],
-          [105, 1170],
-          [1055, 1340],
+          [105, 85],
+          [1335, 235],
+          [155, 425],
+          [1295, 615],
+          [85, 805],
+          [1345, 995],
+          [140, 1175],
+          [1315, 1355],
         ].map(([cx, cy], i) => (
           <g key={i}>
-            <circle cx={cx} cy={cy} r="6" fill="#D2F844" fillOpacity="0.5" />
-            <circle cx={cx} cy={cy} r="3" fill="#091420" />
+            <circle cx={cx} cy={cy} r="6" fill="#091420" fillOpacity="0.03" />
+            <circle cx={cx} cy={cy} r="2.5" fill="#091420" fillOpacity="0.25" />
           </g>
         ))}
       </svg>
@@ -85,44 +88,44 @@ export function ScatteredChampionBg() {
           drag
           dragSnapToOrigin
           dragElastic={0.25}
-          dragConstraints={{ left: -45, right: 45, top: -45, bottom: 45 }}
+          dragConstraints={{ left: -35, right: 35, top: -35, bottom: 35 }}
           style={{
             top: item.top,
             left: item.left,
             right: item.right,
           }}
-          initial={{ opacity: 0, scale: 0.85, rotate: item.baseRotate }}
+          initial={{ opacity: 0, scale: 0.9, rotate: item.baseRotate }}
           animate={{
             opacity: 1,
             scale: 1,
-            rotate: [item.baseRotate - 1.5, item.baseRotate + 1.5, item.baseRotate - 1.5],
+            rotate: [item.baseRotate - 1, item.baseRotate + 1, item.baseRotate - 1],
             y: [0, item.floatY, 0],
           }}
           transition={{
             opacity: { duration: 0.6, delay: item.delay },
             scale: { duration: 0.6, delay: item.delay },
-            rotate: { duration: item.duration * 1.4, repeat: Infinity, ease: "easeInOut" },
+            rotate: { duration: item.duration * 1.5, repeat: Infinity, ease: "easeInOut" },
             y: { duration: item.duration, repeat: Infinity, ease: "easeInOut" },
           }}
           whileHover={{
-            scale: 1.15,
+            scale: 1.12,
             rotate: 0,
-            transition: { type: "spring", stiffness: 350, damping: 20 },
+            transition: { type: "spring", stiffness: 350, damping: 22 },
           }}
           whileTap={{
-            scale: 0.95,
+            scale: 0.96,
             cursor: "grabbing",
           }}
-          className="absolute pointer-events-auto cursor-grab active:cursor-grabbing group transition-all duration-200"
+          className="absolute pointer-events-auto cursor-grab active:cursor-grabbing group outline-none focus:outline-none select-none transition-colors duration-200"
         >
-          <div className="relative flex flex-col items-center">
-            {/* Pill Order Indicator */}
-            <span className="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[#091420] shadow-xs group-hover:bg-[#D2F844] group-hover:border-[#C2E834] group-hover:scale-110 transition-all mb-[-6px] sm:mb-[-8px]">
+          <div className="relative flex flex-col items-center outline-none">
+            {/* Subtle Editorial Order Badge */}
+            <span className="font-mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-100/90 text-slate-500 border border-slate-200/80 shadow-2xs group-hover:bg-[#091420] group-hover:text-[#D2F844] group-hover:border-[#091420] group-hover:scale-105 transition-all mb-[-6px] select-none pointer-events-none">
               {item.order}
             </span>
 
-            {/* Giant Architectural Letter with Enhanced Visibility */}
-            <span className="font-serif font-black text-6xl sm:text-7xl md:text-8xl lg:text-[7.5rem] text-[#091420]/16 group-hover:text-[#091420]/45 transition-colors leading-none tracking-tight drop-shadow-sm select-none">
+            {/* Giant Refined Architectural Letter (Appropriate Contrast, Clean Margin) */}
+            <span className="font-serif font-black text-6xl md:text-7xl lg:text-8xl text-slate-900/[0.09] group-hover:text-slate-900/[0.25] transition-colors leading-none tracking-tight select-none">
               {item.char}
             </span>
           </div>

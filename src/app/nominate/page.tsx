@@ -212,7 +212,7 @@ export default function NominatePage() {
 
       <main className="flex-1 py-6 sm:py-12 md:py-16 relative overflow-hidden">
         {/* Centered bounded wrapper ensuring letters & constellation hug the form */}
-        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 relative">
+        <div className="max-w-[1440px] mx-auto px-3.5 sm:px-6 md:px-8 relative">
           <ScatteredChampionBg />
 
           <div className="max-w-4xl mx-auto relative z-10">
