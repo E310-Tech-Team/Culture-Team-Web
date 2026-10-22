@@ -259,16 +259,10 @@ export default function HomePage() {
                   className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#091420]/70 via-transparent to-transparent lg:hidden" />
-                <span className="absolute bottom-3 left-3 lg:hidden px-2.5 py-1 rounded-full bg-[#D2F844] text-[#091420] font-sans font-bold text-[10px] uppercase tracking-wider">
-                  Company-Wide All-Hands Spotlight
-                </span>
               </div>
 
               <div className="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] uppercase tracking-widest font-mono font-bold text-[#091420] px-2.5 py-1 rounded bg-[#D2F844] inline-block mb-3.5">
-                    Peer Recognition In Action
-                  </span>
                   <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#091420] tracking-tight mb-3">
                     Values Are Celebrated When They Are Seen
                   </h3>

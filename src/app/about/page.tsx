@@ -158,10 +158,6 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         <section className="bg-white text-slate-900 pt-16 pb-20 md:pt-24 md:pb-28 border-b border-slate-200 relative overflow-hidden">
           <div className="max-w-5xl mx-auto px-6 sm:px-8 text-center relative z-10">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#091420] text-[#D2F844] font-mono text-xs font-bold uppercase tracking-wider mb-5 shadow-xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D2F844]" />
-              Culture Team Framework
-            </span>
 
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-black text-[#091420] tracking-tight leading-[1.1] mb-5">
               About the <br />
@@ -229,9 +225,6 @@ export default function AboutPage() {
                       Celebrated in Reception &amp; All-Hands
                     </span>
                   </div>
-                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#D2F844] text-[#091420]">
-                    Rule #4
-                  </span>
                 </div>
               </div>
             </div>
@@ -381,19 +374,13 @@ export default function AboutPage() {
                   className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#091420]/80 via-transparent to-transparent lg:hidden" />
-                <span className="absolute bottom-3 left-3 lg:hidden px-2.5 py-1 rounded-full bg-[#D2F844] text-[#091420] font-sans font-bold text-[10px] uppercase tracking-wider">
-                  Observable Excellence &middot; Rule #3
-                </span>
               </div>
 
               <div className="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center gap-2 mb-3">
-                    <span className="font-mono text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded bg-[#091420] text-[#D2F844]">
-                      SOP Standard #3
-                    </span>
-                    <span className="text-xs font-semibold text-slate-500">
-                      Objective Culture Benchmark
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      SOP Standard #3 &middot; Objective Culture Benchmark
                     </span>
                   </div>
 

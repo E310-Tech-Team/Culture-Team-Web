@@ -164,9 +164,9 @@ export default function AdminPortalPage() {
               {/* Portal Header */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-6 border-b border-slate-200">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#091420] text-[#D2F844] text-[#091420] text-xs font-bold uppercase tracking-wider mb-2">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    Authorized Access
+                  <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider font-bold text-slate-500 mb-2">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Authorized Access</span>
                   </div>
                   <h1 className="text-3xl font-serif font-bold text-[#091420] tracking-tight">
                     Culture Team Backend &amp; Collation

@@ -29,10 +29,10 @@ export default function VotingPage() {
 
       <main className="flex-1 py-12 md:py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          {/* Phase Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#091420] text-[#D2F844] border border-[#091420]/20 text-[#091420] text-xs font-bold uppercase tracking-widest mb-6 shadow-2xs">
-            <Clock className="w-3.5 h-3.5" />
-            Phase 2: Coming Soon
+          {/* Phase Notice */}
+          <div className="flex items-center justify-center gap-1.5 text-xs uppercase tracking-widest font-bold text-slate-500 mb-6">
+            <Clock className="w-3.5 h-3.5 text-slate-400" />
+            <span>Phase 2: Coming Soon</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl font-serif font-bold text-[#091420] mb-4">

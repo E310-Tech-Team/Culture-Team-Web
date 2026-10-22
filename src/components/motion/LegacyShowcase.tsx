@@ -168,10 +168,6 @@ export function LegacyShowcase() {
       <div className="max-w-7xl mx-auto px-6 sm:px-8 relative z-10 w-full flex flex-col justify-between my-auto">
         {/* Header Block with E310 Theme Styling */}
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#091420] text-[#D2F844] font-mono text-xs font-bold uppercase tracking-wider mb-4 shadow-xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D2F844]" />
-            Annual Operating Theme
-          </span>
 
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
@@ -324,9 +320,6 @@ export function LegacyShowcase() {
                     className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#091420] via-transparent to-transparent" />
-                  <span className="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-[#D2F844] text-[#091420] font-sans font-black text-[9px] uppercase tracking-wider shadow-xs">
-                    {activeItem.imageBadge}
-                  </span>
                 </div>
 
                 <div className="relative z-10 text-center sm:text-left">
