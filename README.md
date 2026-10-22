@@ -1,72 +1,133 @@
-# Culture Team Web — Reach All Hub Limited
+# Culture Team Portal — Reach All Hub Limited
 
-Official web portal and nomination system for the **Reach All Hub Limited Culture Awards 2026: Culture Champion ("Lead by Example")**.
+Official web portal and peer nomination system for the **Reach All Hub Limited Culture Awards: Culture Champion ("Lead by Example")**.
 
-Built with **Next.js (App Router)**, **TypeScript**, and **Tailwind CSS** featuring a **Warm Off-White & Burgundy Red** color theme.
+Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, and **Framer Motion**, featuring a modern, high-contrast **Crisp White, Midnight Navy & Electric Lime** design system with authentic Black African corporate photography.
 
 ---
 
-## 🌟 Key Features
+## 🌟 Key Features & Architecture
 
-1. **Interactive Landing Page (`/`)**
-   - High-impact hero section showcasing the "Culture Champion: Lead by Example" initiative.
-   - 3-Phase roadmap: **Nominations Open** &rarr; **Culture Team Collation** &rarr; **Final Voting**.
-   - The 7 Cultural Pillars of Reach All Hub.
-   - Clear calls-to-action leading staff to the nomination form.
+### 1. Interactive Landing Page (`/`)
+- **Editorial Hero Typography**: Sophisticated typographic lockup featuring *"Culture Champion of the Month"* with refined italic styling, delicate hairline dividers, and tracking accents.
+- **Dynamic African Corporate Imagery**: High-definition, authentic corporate photography capturing collaboration, leadership, and team synergy.
+- **Interactive L-E-G-A-C-Y Framework**:
+  - Implements the 6 leadership pillars: **L**ead, **E**quip, **G**uide, **A**ctivate, **C**oach, and **Y**ield.
+  - Bespoke photography per letter with kinetic hover expansion, ambient shadow glow, and scroll-driven watermark parallax.
+- **3-Phase Operational Roadmap**: Visual progression tracking:
+  1. *Phase 1*: Nominations Open (All Staff)
+  2. *Phase 2*: Collation, Vetting & Shortlisting (Culture Team Committee)
+  3. *Phase 3*: Final Company-wide Voting
+- **Cultural Pillars & Core Tenets**: Bento grid highlighting Integrity, Consistency, Work Ethic, Ownership, and Mutual Respect.
+- **Kinetic Physics & Micro-Animations**: Viewport-aware scroll reveals (`whileInView`), subtle parallax depth, and spring-damped interactions.
 
-2. **13-Question Nomination Form (`/nominate`)**
-   - Implements all 13 official culture questions from the Culture Team brief:
-     1. *Who are you nominating?*
-     2. *What makes this person a good example to others in the office?*
-     3. *How has this person demonstrated integrity in the workplace?*
-     4. *How has this person demonstrated consistency?*
-     5. *How has this person demonstrated a strong work ethic?*
-     6. *How has this person handled pressure or difficult situations?*
-     7. *How has this person demonstrated ownership and accountability?*
-     8. *How has this person helped others grow or do better?*
-     9. *How has this person shown respect and consideration for others?*
-     10. *How has this person demonstrated initiative?*
-     11. *What specific action or moment from this month stands out to you as evidence of their leadership?*
-     12. *If everyone in the office behaved like this person, what positive impact would it have on the workplace?*
-     13. *Why do you believe this person deserves to be considered for Culture Champion: Lead by Example?*
-   - Organized into 4 bite-sized sections with progress tracker.
-   - **Autosave to `localStorage`** so team members don't lose answers if interrupted.
-   - Support for either disclosed or anonymous nominations.
-   - Confetti celebration upon submission.
+### 2. Official Culture Charter (`/about`)
+- **Executive Summary & Operational Vision**: Detailed overview of the Reach All Hub culture recognition mission.
+- **Strategic Objectives**: Building an inspiring, meritocratic workplace where exemplary behavior is recognized and rewarded.
+- **Core Values & Selection Matrix**: Clear evaluation rubrics for team members assessing peer contributions.
+- **SOP Timeline**: Monthly schedule covering nomination windows, vetting cycles, voting stages, and monthly award presentations.
+- **Reward Package**: Comprehensive outline of tangible rewards, company-wide spotlights, executive dinners, and certificates of distinction.
 
-3. **Culture Team Backend & Collation Portal (`/admin`)**
-   - Passcode-protected access for Culture Team members (`culture2026`).
-   - **Candidate Leaderboard & Tally**: Automatically counts nominations per person to prepare the shortlist for voting.
-   - **Full Submissions Inspection Modal**: Detailed view displaying all 13 answers for any colleague.
-   - **One-Click Export**: Download as **CSV** formatted with UTF-8 BOM for direct compatibility with **Microsoft Excel** and **Google Sheets**.
+### 3. 13-Question Nomination System (`/nominate`)
+- **Interactive Scattered CHAMPION Background (`ScatteredChampionBg.tsx`)**:
+  - Floating, draggable letters spelling **C-H-A-M-P-I-O-N** with physics-based drag constraints and gentle sinusoidal floating.
+  - Connected by an ultra-thin, animated constellation hairline SVG with numbered satellite order pills (`01`–`08`).
+  - Spaced using 10+ year senior UI/UX spacing standards inside a bounded `max-w-[1440px]` canvas, preserving generous negative space (60px–170px margins) around the central form card on widescreen displays.
+- **13 Comprehensive Evaluation Questions** partitioned into 4 progressive steps:
+  1. **Candidate Identity & Role**: Nominee selection, department, and foundational leadership traits.
+  2. **Core Behavioral Metrics**: Integrity in action, operational consistency, work ethic, and composure under pressure.
+  3. **Peer Impact & Initiative**: Ownership and accountability, lifting colleagues up, empathy/respect, and proactive initiative.
+  4. **Standout Moment & Final Case**: Concrete monthly evidence, collective workplace impact, and concluding nomination rationale.
+- **Autosave to `localStorage`**: Work is preserved automatically so team members never lose answers during interruptions.
+- **Privacy Controls**: Full support for either disclosed or 100% anonymous nominations.
+- **Mobile-First UX**: Configured with `text-base sm:text-sm` inputs to eliminate intrusive auto-zoom on iOS Safari, responsive step indicators, and full-width touch actions.
+- **Submission Delight**: Interactive canvas confetti explosion upon successful submission.
 
-4. **Voting Portal (`/voting`)**
-   - Pre-configured placeholder ready to be unlocked for Phase 2 when the shortlist is locked.
+### 4. Culture Team Collation & Admin Portal (`/admin`)
+- **Passcode-Gated Access**: Restricted entry for Culture Team committee members (`culture2026`).
+- **Live Participation Analytics**: Summary metric cards tracking total submissions, unique candidates nominated, and completion rates.
+- **Candidate Leaderboard**: Automatic nomination tally per colleague, allowing rapid shortlisting for Phase 2 voting.
+- **Full 13-Question Submission Inspector**: Interactive modal drawer displaying detailed answers, nominator identity (or anonymous flag), and submission timestamps.
+- **One-Click CSV Export**: Instant download of all nomination records formatted with UTF-8 BOM encoding for seamless out-of-the-box compatibility with **Microsoft Excel** and **Google Sheets**.
+- **Responsive Table Layout**: Swipeable table viewport with mobile indicator for seamless review on smartphones and tablets.
+
+### 5. Phase 2 Voting Portal (`/voting`)
+- Pre-configured election interface ready to unlock candidate ballots once the Culture Team finalizes the nomination shortlist.
+
+### 6. Global Navigation & Layout
+- **Glassmorphic Sticky Navbar**: Includes brand logo, quick links, and a top-edge spring-damped reading progress bar (`useScroll` + `useSpring`).
+- **Responsive Mobile Drawer**: Optimized touch navigation drawer for mobile devices.
+- **Brand Footer**: Links, legal copyright, social channels, and Culture Team attribution.
 
 ---
 
 ## 🎨 Color Theme & Design Tokens
 
-- **Primary Burgundy**: `#6B1426` & Deep Burgundy `#4E0B18`
-- **Soft Burgundy Highlights**: `#F6E6E9` & `#851C32`
-- **Warm Off-White / Alabaster**: `#FAF7F2` & `#FDFAF6`
-- **Accent Champagne / Gold**: `#DFB743`
-- **Typography**: Editorial serif headings with modern, clean sans-serif UI typography.
-- **Brand Assets**: Circular badge and transparent variants extracted directly from the Reach All Hub Limited logo.
+| Token | Hex Value | Application |
+|---|---|---|
+| **Canvas / Background** | `#FFFFFF` | Crisp, modern pure white background across all main sections |
+| **Secondary Canvas** | `#F8FAFC` (`slate-50`) | Soft contrast backgrounds for bento cards and form panels |
+| **Brand Midnight Navy** | `#091420` | High-contrast editorial typography, primary buttons, and dark accents |
+| **Brand Electric Lime** | `#D2F844` | High-energy kinetic badges, focus rings, active steps, and primary CTA accents |
+| **Muted Slate Typography** | `#64748B` / `#475569` | Secondary descriptions, labels, and helper text |
+| **Subtle Borders** | `#E2E8F0` (`slate-200`) | Clean 1px architectural divider lines and card borders |
+| **Success Emerald** | `#10B981` | Completed form steps, status pills, and verified badges |
+
+### Typography & Asset Guidelines
+- **Primary Typography**: Modern, crisp sans-serif UI typography (Plus Jakarta Sans / Inter).
+- **Display Typography**: Editorial italic serifs utilized strategically for sophisticated typographic contrast (e.g. *"of the"*).
+- **Strict Visual Inclusivity**: All photographic imagery across the portal exclusively features high-resolution, professional Black African corporate executives and team members.
+
+---
+
+## 💻 Tech Stack
+
+- **Framework**: [Next.js 16](https://nextjs.org/) (App Router, Turbopack)
+- **Library**: [React 19](https://react.dev/)
+- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
+- **Animation & Physics**: [Framer Motion 14](https://www.framer.com/motion/)
+- **Icons**: [Lucide React](https://lucide.dev/)
+- **Celebration Effects**: [Canvas Confetti](https://www.npmjs.com/package/canvas-confetti)
+- **Language**: [TypeScript 5](https://www.typescriptlang.org/)
 
 ---
 
 ## 🚀 Running Locally
 
+### Prerequisites
+- Node.js 18.18+ or Node.js 20+
+- npm, pnpm, or yarn
+
+### Installation
+
 ```bash
+# Clone the repository
+git clone https://github.com/E310-Tech-Team/Culture-Team-Web.git
+
+# Navigate into the project directory
+cd Culture-Team-Web
+
 # Install dependencies
 npm install
+```
 
-# Start development server
+### Development Server
+
+```bash
+# Start Next.js development server with Turbopack
 npm run dev
+```
 
-# Open in browser:
-# http://localhost:3000
+Open [http://localhost:3000](http://localhost:3000) with your browser to view the application.
+
+### Production Build
+
+```bash
+# Compile and optimize for production
+npm run build
+
+# Start production server
+npm run start
 ```
 
 ---
@@ -76,23 +137,66 @@ npm run dev
 ```
 Culture-Team-Web/
 ├── data/
-│   └── nominations.json      # Persistent local storage for form citations
+│   └── nominations.json             # Persistent local JSON store for form submissions
 ├── public/
-│   ├── logo.png              # Reach All Hub circular logo badge
-│   └── logo-transparent.png  # Transparent logo variant
+│   ├── images/                      # Authentic Black African corporate imagery
+│   │   ├── hero-african-team.jpg    # Hero presentation photo
+│   │   ├── legacy-l-lead.jpg        # L - Lead by Example
+│   │   ├── legacy-e-equip.jpg       # E - Equip Others
+│   │   ├── legacy-g-guide.jpg       # G - Guide with Integrity
+│   │   ├── legacy-a-activate.jpg    # A - Activate Potential
+│   │   ├── legacy-c-coach.jpg       # C - Coach with Empathy
+│   │   ├── legacy-y-yield.jpg       # Y - Yield Results
+│   │   └── ...                      # Additional value and culture graphics
+│   ├── logo-official.png            # High-res official Reach All Hub logo
+│   └── logo-transparent.png         # Transparent logo variant
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx          # Landing page
-│   │   ├── nominate/page.tsx # 13-question nomination form
-│   │   ├── admin/page.tsx    # Culture Team collation & export portal
-│   │   ├── voting/page.tsx   # Phase 2 voting portal
-│   │   ├── api/nominations/  # REST endpoints for submissions & CSV export
-│   │   ├── globals.css       # Off-white & Burgundy CSS variables
-│   │   └── layout.tsx        # Root layout with fonts & metadata
+│   │   ├── layout.tsx               # Root layout with metadata and fonts
+│   │   ├── globals.css              # Global styles, Tailwind v4 tokens & smooth scrolling
+│   │   ├── page.tsx                 # Interactive landing page with L-E-G-A-C-Y showcase
+│   │   ├── about/
+│   │   │   └── page.tsx             # Culture Charter, SOP timeline, and rewards
+│   │   ├── nominate/
+│   │   │   └── page.tsx             # 13-question nomination form with autosave
+│   │   ├── admin/
+│   │   │   └── page.tsx             # Passcode-protected collation, leaderboard & CSV export
+│   │   ├── voting/
+│   │   │   └── page.tsx             # Phase 2 company-wide voting portal
+│   │   └── api/
+│   │       └── nominations/
+│   │           ├── route.ts         # REST handler for submissions and stats tally
+│   │           └── export/
+│   │               └── route.ts     # Endpoint generating Excel/Sheets-compatible CSV
 │   ├── components/
-│   │   ├── Navbar.tsx        # Responsive header with Reach All Hub logo
-│   │   └── Footer.tsx        # Footer with links and branding
+│   │   ├── Navbar.tsx               # Sticky header with logo and spring scroll progress bar
+│   │   ├── Footer.tsx               # Footer with social links, sitemap, and copyright
+│   │   └── motion/
+│   │       ├── ScatteredChampionBg.tsx # Interactive draggable constellation letters & SVG
+│   │       ├── LegacyShowcase.tsx   # Interactive 6-letter leadership card showcase
+│   │       ├── HeroVisual.tsx       # Kinetic hero imagery lockup
+│   │       ├── ValuesBento.tsx      # Cultural tenets bento grid
+│   │       └── TiltCard.tsx         # 3D interactive tilt cards
 │   └── lib/
-│       ├── types.ts          # Question configuration and submission types
-│       └── dataStore.ts      # Data management, tallying & stats engine
+│       ├── types.ts                 # TypeScript types for questions, submissions & stats
+│       └── dataStore.ts             # File system data persistence and tallying engine
+├── package.json                     # Dependencies, scripts, and package metadata
+├── tsconfig.json                    # TypeScript compiler configuration
+└── README.md                        # Project documentation
 ```
+
+---
+
+## 🔒 Security & Data Privacy
+
+- **Anonymous Submissions**: Staff members can submit honest peer appraisals without their identity being recorded.
+- **Admin Authentication**: Access to the nomination tally, leaderboard, and individual submissions is protected behind a Culture Team committee passcode.
+- **Sanitized Export**: Form exports strip insecure characters and include UTF-8 BOM encoding to protect spreadsheet formulas and ensure universal character compatibility.
+
+---
+
+## 👥 Culture Team & Leadership
+
+Developed for the **Reach All Hub Limited Culture Team**.
+
+For technical inquiries or culture initiative suggestions, reach out to the **Culture Team Committee**.
