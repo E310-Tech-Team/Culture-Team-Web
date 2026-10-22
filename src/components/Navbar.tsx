@@ -4,12 +4,19 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Award } from "lucide-react";
+import { motion, useScroll, useSpring } from "framer-motion";
 
 export function Navbar() {
   const pathname = usePathname();
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   return (
-    <header className="sticky top-0 z-50 backdrop-blur-md bg-white/95 border-b border-slate-200 shadow-2xs">
+    <header className="sticky top-0 z-50 backdrop-blur-md bg-white/95 border-b border-slate-200/80 shadow-2xs transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         {/* Brand Logo & Name */}
         <Link href="/" className="flex items-center gap-3.5 sm:gap-4 group">
@@ -89,6 +96,12 @@ export function Navbar() {
           </Link>
         </div>
       </div>
+
+      {/* Kinetic spring scroll progress indicator */}
+      <motion.div
+        className="h-[2.5px] w-full bg-gradient-to-r from-[#091420] via-[#1E2D42] to-[#D2F844] origin-left pointer-events-none"
+        style={{ scaleX }}
+      />
     </header>
   );
 }

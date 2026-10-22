@@ -6,7 +6,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { WordRotator } from "@/components/motion/WordRotator";
 import { LegacyShowcase } from "@/components/motion/LegacyShowcase";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import {
   Award,
   ArrowRight,
@@ -17,20 +17,26 @@ import {
 } from "lucide-react";
 
 export default function HomePage() {
+  const { scrollY } = useScroll();
+  const heroParallaxY = useTransform(scrollY, [0, 700], ["0%", "16%"]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 antialiased selection:bg-[#D2F844] selection:text-[#091420]">
       <Navbar />
 
       <main className="flex-1">
         {/* ========================================================================= */}
-        {/* HERO SECTION: Concise, High-Impact Introduction                          */}
+        {/* HERO SECTION: Concise, High-Impact Introduction with Smooth Depth        */}
         {/* ========================================================================= */}
         <section
           className="relative min-h-[calc(100vh-5rem)] min-h-[calc(100svh-5rem)] flex flex-col justify-center py-16 sm:py-20 md:py-24 border-b border-[#1E2D42] overflow-hidden bg-[#091420] bg-cover bg-center"
           style={{ backgroundImage: "url('/images/hero-african-team.jpg')" }}
         >
-          {/* Full Screen Background Image - African Corporate Professionals */}
-          <div className="absolute inset-0 z-0">
+          {/* Full Screen Background Image with Smooth Parallax Depth */}
+          <motion.div
+            style={{ y: heroParallaxY }}
+            className="absolute inset-0 z-0 scale-105"
+          >
             <Image
               src="/images/hero-african-team.jpg"
               alt="Reach All Hub Culture Team collaborating in modern office"
@@ -43,15 +49,15 @@ export default function HomePage() {
             {/* Smooth, subtle full-screen dimming scrim for optimal readability without any boxed card */}
             <div className="absolute inset-0 bg-[#091420]/55" />
             <div className="absolute inset-0 bg-gradient-to-b from-[#091420]/75 via-transparent to-[#091420]/85" />
-          </div>
+          </motion.div>
 
           <div className="max-w-4xl mx-auto px-4 sm:px-6 md:px-8 text-center relative z-10">
 
             {/* Headline */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.1 }}
+              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
               className="flex flex-col items-center justify-center mb-6 text-center"
             >
               {/* Culture Champion - Crisp White with Subtle Shadow on Cinematic Background */}
@@ -112,9 +118,9 @@ export default function HomePage() {
 
             {/* Kinetic Rotator Sub-headline */}
             <motion.div
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.2 }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
               className="text-base sm:text-xl font-serif text-slate-200 mb-6 flex flex-wrap items-center justify-center drop-shadow-sm"
             >
               <span>Spotlighting everyday</span>
@@ -124,9 +130,9 @@ export default function HomePage() {
 
             {/* Clear, Concise Purpose Statement */}
             <motion.p
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.3 }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
               className="text-sm sm:text-base text-slate-100 leading-relaxed font-sans max-w-2xl mx-auto mb-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]"
             >
               A monthly recognition initiative celebrating colleagues who lead by example
@@ -136,9 +142,9 @@ export default function HomePage() {
 
             {/* Primary Action Buttons */}
             <motion.div
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.4 }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.4 }}
               className="flex flex-col sm:flex-row items-center justify-center gap-4"
             >
               <Link
@@ -171,7 +177,13 @@ export default function HomePage() {
         {/* ========================================================================= */}
         <section className="py-20 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
           <div className="max-w-5xl mx-auto px-6 sm:px-8">
-            <div className="text-center max-w-2xl mx-auto mb-14">
+            <motion.div
+              initial={{ opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="text-center max-w-2xl mx-auto mb-14"
+            >
               <span className="text-xs uppercase tracking-[0.24em] font-bold text-slate-500 block mb-2">
                 Our Purpose
               </span>
@@ -181,11 +193,18 @@ export default function HomePage() {
               <p className="text-xs sm:text-sm text-slate-600 mt-2 font-sans">
                 Three core objectives guiding our recognition program every month:
               </p>
-            </div>
+            </motion.div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* Pillar 1 */}
-              <div className="p-7 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 32 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.65, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -5, transition: { duration: 0.25 } }}
+                className="p-7 rounded-2xl bg-white border border-slate-200 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between"
+              >
                 <div>
                   <div className="w-12 h-12 rounded-xl bg-[#091420] text-[#D2F844] flex items-center justify-center mb-5">
                     <Target className="w-5 h-5" />
@@ -200,10 +219,17 @@ export default function HomePage() {
                 <div className="mt-6 pt-4 border-t border-slate-100 text-xs font-semibold text-slate-500">
                   Monthly spotlight themes
                 </div>
-              </div>
+              </motion.div>
 
               {/* Pillar 2 */}
-              <div className="p-7 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 32 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.65, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -5, transition: { duration: 0.25 } }}
+                className="p-7 rounded-2xl bg-white border border-slate-200 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between"
+              >
                 <div>
                   <div className="w-12 h-12 rounded-xl bg-[#091420] text-[#D2F844] flex items-center justify-center mb-5">
                     <Users2 className="w-5 h-5" />
@@ -218,10 +244,17 @@ export default function HomePage() {
                 <div className="mt-6 pt-4 border-t border-slate-100 text-xs font-semibold text-slate-500">
                   Open to all employees
                 </div>
-              </div>
+              </motion.div>
 
               {/* Pillar 3 */}
-              <div className="p-7 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 32 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.65, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -5, transition: { duration: 0.25 } }}
+                className="p-7 rounded-2xl bg-white border border-slate-200 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between"
+              >
                 <div>
                   <div className="w-12 h-12 rounded-xl bg-[#091420] text-[#D2F844] flex items-center justify-center mb-5">
                     <Trophy className="w-5 h-5" />
@@ -244,11 +277,17 @@ export default function HomePage() {
                 <div className="mt-6 pt-4 border-t border-slate-100 text-xs font-semibold text-slate-500">
                   Honoring true consistency
                 </div>
-              </div>
+              </motion.div>
             </div>
 
-            {/* Strategic Feature: Peer Recognition in Action */}
-            <div className="mt-10 rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12 items-center">
+            {/* Strategic Feature: Peer Recognition in Action with Viewport Reveal */}
+            <motion.div
+              initial={{ opacity: 0, y: 36, scale: 0.985 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-10 rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow grid grid-cols-1 lg:grid-cols-12 items-center"
+            >
               <div className="lg:col-span-6 relative h-64 sm:h-80 w-full overflow-hidden group">
                 <Image
                   src="/images/team-recognition-celebration.jpg"
@@ -256,7 +295,7 @@ export default function HomePage() {
                   fill
                   unoptimized
                   sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                  className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#091420]/70 via-transparent to-transparent lg:hidden" />
               </div>
@@ -287,18 +326,24 @@ export default function HomePage() {
                   </Link>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Quick Link to About Us */}
-            <div className="mt-10 text-center">
+            <motion.div
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="mt-10 text-center"
+            >
               <Link
                 href="/about"
-                className="inline-flex items-center gap-2 text-xs font-bold text-[#091420] hover:text-slate-600 transition-colors"
+                className="inline-flex items-center gap-2 text-xs font-bold text-[#091420] hover:text-slate-600 transition-colors group"
               >
                 <span>Want to see full selection criteria, SOP timelines, and guidelines? Visit the About Us page</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
               </Link>
-            </div>
+            </motion.div>
           </div>
         </section>
 
@@ -323,7 +368,13 @@ export default function HomePage() {
             <div className="absolute inset-0 bg-gradient-to-t from-[#091420] via-transparent to-[#091420]/80" />
           </div>
 
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 text-center relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 text-center relative z-10"
+          >
             <span className="text-xs uppercase tracking-[0.24em] font-bold text-[#D2F844] block mb-3">
               Fast &middot; Simple &middot; Meaningful
             </span>
@@ -352,7 +403,7 @@ export default function HomePage() {
                 Explore About Us
               </Link>
             </div>
-          </div>
+          </motion.div>
         </section>
       </main>
 

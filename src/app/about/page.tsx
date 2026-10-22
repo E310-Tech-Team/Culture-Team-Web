@@ -111,7 +111,6 @@ const SELECTION_CRITERIA = [
   },
 ];
 
-
 const CORE_VALUES = [
   {
     name: "Leadership",
@@ -157,8 +156,12 @@ export default function AboutPage() {
         {/* ABOUT HERO HEADER - PURE WHITE BACKGROUND                                */}
         {/* ========================================================================= */}
         <section className="bg-white text-slate-900 pt-16 pb-20 md:pt-24 md:pb-28 border-b border-slate-200 relative overflow-hidden">
-          <div className="max-w-5xl mx-auto px-6 sm:px-8 text-center relative z-10">
-
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            className="max-w-5xl mx-auto px-6 sm:px-8 text-center relative z-10"
+          >
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-black text-[#091420] tracking-tight leading-[1.1] mb-5">
               About the <br />
               <span className="underline decoration-[#D2F844] decoration-4 underline-offset-8">
@@ -170,7 +173,7 @@ export default function AboutPage() {
               The strategic vision, standard operating procedures, selection criteria, and recognition structure
               behind the Culture Champion of the Month initiative.
             </p>
-          </div>
+          </motion.div>
         </section>
 
         {/* ========================================================================= */}
@@ -179,7 +182,13 @@ export default function AboutPage() {
         <section className="py-20 sm:py-24 bg-white border-b border-slate-200">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
             {/* The Goal & Recognition Spotlight - 2 Column Editorial Lockup */}
-            <div className="max-w-5xl mx-auto rounded-3xl bg-[#F8FAFC] border border-slate-200 mb-16 overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-12">
+            <motion.div
+              initial={{ opacity: 0, y: 35, scale: 0.985 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-5xl mx-auto rounded-3xl bg-[#F8FAFC] border border-slate-200 mb-16 overflow-hidden shadow-xs hover:shadow-md transition-shadow grid grid-cols-1 lg:grid-cols-12"
+            >
               <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between relative">
                 <div className="absolute top-0 left-0 bottom-0 w-2 bg-[#D2F844]" />
 
@@ -207,12 +216,12 @@ export default function AboutPage() {
               </div>
 
               {/* Editorial Spotlight Image: African Culture Champion Recognition */}
-              <div className="lg:col-span-5 relative min-h-[300px] sm:min-h-[380px] bg-slate-900 overflow-hidden">
+              <div className="lg:col-span-5 relative min-h-[300px] sm:min-h-[380px] bg-slate-900 overflow-hidden group">
                 <Image
                   src="/images/culture-champion-spotlight.jpg"
                   alt="African Culture Champion receiving recognition award"
                   fill
-                  className="object-cover object-center"
+                  className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                   sizes="(max-width: 1024px) 100vw, 40vw"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#091420]/80 via-transparent to-black/20 pointer-events-none" />
@@ -227,10 +236,16 @@ export default function AboutPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Strategic Objectives */}
-            <div className="max-w-2xl mx-auto text-center mb-14">
+            {/* Strategic Objectives Header */}
+            <motion.div
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-2xl mx-auto text-center mb-14"
+            >
               <span className="text-xs uppercase tracking-widest font-bold text-slate-500 block mb-2">
                 Purpose &amp; Alignment
               </span>
@@ -240,13 +255,18 @@ export default function AboutPage() {
               <p className="text-xs sm:text-sm text-slate-600 mt-2">
                 The Culture Champion of the Month initiative is designed to:
               </p>
-            </div>
+            </motion.div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {OBJECTIVES.map((obj) => (
-                <div
+              {OBJECTIVES.map((obj, i) => (
+                <motion.div
                   key={obj.num}
-                  className="p-7 rounded-2xl bg-[#F8FAFC] border border-slate-200 hover:border-slate-300 transition-colors shadow-2xs"
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ duration: 0.6, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                  whileHover={{ y: -4, transition: { duration: 0.2 } }}
+                  className="p-7 rounded-2xl bg-[#F8FAFC] border border-slate-200 hover:border-slate-300 transition-colors shadow-2xs hover:shadow-sm"
                 >
                   <span className="font-mono text-xs font-bold text-[#091420] px-2.5 py-1 rounded bg-[#D2F844] mb-3 inline-block">
                     0{obj.num}
@@ -257,10 +277,17 @@ export default function AboutPage() {
                   <p className="text-xs text-slate-600 leading-relaxed font-sans">
                     {obj.desc}
                   </p>
-                </div>
+                </motion.div>
               ))}
 
-              <div className="p-7 rounded-2xl bg-[#091420] text-white flex flex-col justify-between shadow-lg border border-[#1E2D42]">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-50px" }}
+                transition={{ duration: 0.6, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -4, transition: { duration: 0.2 } }}
+                className="p-7 rounded-2xl bg-[#091420] text-white flex flex-col justify-between shadow-lg border border-[#1E2D42]"
+              >
                 <div>
                   <span className="font-mono text-xs font-bold text-[#D2F844] px-2.5 py-0.5 rounded bg-white/10 mb-3 inline-block">
                     Our Vision
@@ -276,18 +303,23 @@ export default function AboutPage() {
                   <span>Reach All Hub Culture Series</span>
                   <span>&rarr;</span>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
         </section>
 
-        
         {/* ========================================================================= */}
         {/* 6 CORE VALUES OVERVIEW                                                   */}
         {/* ========================================================================= */}
         <section className="py-20 sm:py-24 bg-white border-b border-slate-200">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-14">
+            <motion.div
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-14"
+            >
               <div>
                 <span className="text-xs uppercase tracking-[0.24em] font-bold text-slate-500 block mb-2">
                   Foundational Metrics
@@ -299,24 +331,23 @@ export default function AboutPage() {
                   Our workplace culture and operational metrics are anchored on six core values:
                 </p>
               </div>
+            </motion.div>
 
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 shrink-0">
-                Spotlighted in monthly cycles
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {CORE_VALUES.map((val, idx) => {
                 const Icon = val.icon;
                 return (
-                  <div
-                    key={idx}
-                    className="p-7 rounded-2xl bg-[#F8FAFC] border border-slate-200 hover:border-[#091420]/40 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group relative overflow-hidden"
+                  <motion.div
+                    key={val.name}
+                    initial={{ opacity: 0, y: 30 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-50px" }}
+                    transition={{ duration: 0.6, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                    whileHover={{ y: -4, transition: { duration: 0.2 } }}
+                    className="p-7 rounded-2xl bg-[#F8FAFC] border border-slate-200 hover:border-slate-300 transition-colors shadow-2xs hover:shadow-sm flex flex-col justify-between"
                   >
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-transparent group-hover:bg-[#D2F844] transition-colors" />
-
                     <div>
-                      <div className="w-12 h-12 rounded-xl bg-slate-100 text-[#091420] flex items-center justify-center mb-5 group-hover:bg-[#091420] group-hover:text-[#D2F844] transition-all shadow-2xs">
+                      <div className="w-10 h-10 rounded-xl bg-slate-100 text-[#091420] flex items-center justify-center mb-4">
                         <Icon className="w-5 h-5" />
                       </div>
                       <h3 className="text-lg font-serif font-bold text-[#091420] mb-2">
@@ -336,7 +367,7 @@ export default function AboutPage() {
                         Nominate &rarr;
                       </Link>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -348,7 +379,13 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         <section id="criteria" className="py-20 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="max-w-3xl mx-auto text-center mb-14">
+            <motion.div
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-3xl mx-auto text-center mb-14"
+            >
               <span className="text-xs uppercase tracking-widest font-bold text-slate-500 block mb-2">
                 Month Theme: Lead by Example
               </span>
@@ -360,10 +397,16 @@ export default function AboutPage() {
                 through their actions. The focus is not necessarily on who has the highest position or who speaks the most.
                 The focus is on the person whose behaviour consistently sets a positive example for others in the workplace.
               </p>
-            </div>
+            </motion.div>
 
             {/* Strategic Feature: Observable Workplace Excellence */}
-            <div className="max-w-5xl mx-auto mb-14 rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12 items-center">
+            <motion.div
+              initial={{ opacity: 0, y: 35, scale: 0.985 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-5xl mx-auto mb-14 rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow grid grid-cols-1 lg:grid-cols-12 items-center"
+            >
               <div className="lg:col-span-5 relative h-64 sm:h-80 w-full overflow-hidden group">
                 <Image
                   src="/images/culture-values-excellence.jpg"
@@ -371,7 +414,7 @@ export default function AboutPage() {
                   fill
                   unoptimized
                   sizes="(max-width: 1024px) 100vw, 40vw"
-                  className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                  className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#091420]/80 via-transparent to-transparent lg:hidden" />
               </div>
@@ -406,10 +449,16 @@ export default function AboutPage() {
                   </span>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Interactive 8 Criteria Explorer */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+            >
               {/* Left Column: Numbered Selector */}
               <div className="lg:col-span-5 space-y-2">
                 {SELECTION_CRITERIA.map((crit, idx) => {
@@ -493,10 +542,16 @@ export default function AboutPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Final Selection Question Highlight */}
-            <div className="mt-14 max-w-3xl mx-auto p-8 sm:p-10 rounded-3xl bg-[#091420] text-white text-center shadow-xl border border-slate-800">
+            <motion.div
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-14 max-w-3xl mx-auto p-8 sm:p-10 rounded-3xl bg-[#091420] text-white text-center shadow-xl border border-slate-800"
+            >
               <span className="text-[11px] font-bold uppercase tracking-widest text-[#D2F844] block mb-2">
                 Final Selection Question
               </span>
@@ -506,7 +561,7 @@ export default function AboutPage() {
               <p className="text-xs text-slate-300 mt-3 font-sans">
                 The individual who best represents this should be considered for the Culture Champion of the Month: Lead by Example.
               </p>
-            </div>
+            </motion.div>
           </div>
         </section>
 
@@ -515,7 +570,13 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         <section className="py-24 sm:py-32 bg-white border-b border-slate-200">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="max-w-3xl mx-auto text-center mb-16 sm:mb-20">
+            <motion.div
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-3xl mx-auto text-center mb-16 sm:mb-20"
+            >
               <span className="text-xs sm:text-sm uppercase tracking-[0.25em] font-bold text-slate-500 block mb-3">
                 Standard Operating Procedure
               </span>
@@ -526,12 +587,19 @@ export default function AboutPage() {
                 The selection process for the Culture Champion of the Month takes place during the first week of each new month,
                 allowing reflection on the previous month&apos;s activities.
               </p>
-            </div>
+            </motion.div>
 
             {/* 3 Step Process: Significantly Bigger, Bolder, and More Prominent */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {/* Step 1 */}
-              <div className="p-8 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 shadow-xs hover:shadow-lg hover:border-[#091420]/30 transition-all flex flex-col justify-between group">
+              <motion.div
+                initial={{ opacity: 0, y: 32 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.65, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -5, transition: { duration: 0.25 } }}
+                className="p-8 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 shadow-xs hover:shadow-lg hover:border-[#091420]/30 transition-all flex flex-col justify-between group"
+              >
                 <div>
                   <span className="font-mono text-sm sm:text-base font-extrabold text-[#091420] px-4 py-1.5 rounded-xl bg-[#D2F844] mb-6 inline-block shadow-xs tracking-wide">
                     Step 1
@@ -548,10 +616,17 @@ export default function AboutPage() {
                   <span>Company-wide participation</span>
                   <span className="text-[#091420] font-bold group-hover:translate-x-1 transition-transform">&rarr;</span>
                 </div>
-              </div>
+              </motion.div>
 
               {/* Step 2 */}
-              <div className="p-8 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 shadow-xs hover:shadow-lg hover:border-[#091420]/30 transition-all flex flex-col justify-between group">
+              <motion.div
+                initial={{ opacity: 0, y: 32 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.65, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -5, transition: { duration: 0.25 } }}
+                className="p-8 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 shadow-xs hover:shadow-lg hover:border-[#091420]/30 transition-all flex flex-col justify-between group"
+              >
                 <div>
                   <span className="font-mono text-sm sm:text-base font-extrabold text-[#091420] px-4 py-1.5 rounded-xl bg-[#D2F844] mb-6 inline-block shadow-xs tracking-wide">
                     Step 2
@@ -568,27 +643,34 @@ export default function AboutPage() {
                   <span>Managerial &amp; committee vetting</span>
                   <span className="text-[#091420] font-bold group-hover:translate-x-1 transition-transform">&rarr;</span>
                 </div>
-              </div>
+              </motion.div>
 
               {/* Step 3 */}
-              <div className="p-8 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 shadow-xs hover:shadow-lg hover:border-[#091420]/30 transition-all flex flex-col justify-between group">
+              <motion.div
+                initial={{ opacity: 0, y: 32 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.65, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -5, transition: { duration: 0.25 } }}
+                className="p-8 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 shadow-xs hover:shadow-lg hover:border-[#091420]/30 transition-all flex flex-col justify-between group"
+              >
                 <div>
                   <span className="font-mono text-sm sm:text-base font-extrabold text-[#091420] px-4 py-1.5 rounded-xl bg-[#D2F844] mb-6 inline-block shadow-xs tracking-wide">
                     Step 3
                   </span>
                   <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#091420] mb-3 tracking-tight">
-                    Tie-Breaking Procedure
+                    Tie-Breaking Protocol
                   </h3>
                   <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-sans">
-                    In the event of a tie between two or more nominees, a live voting process will be conducted to determine the final winner.
-                    This ensures complete transparency and collective decision-making.
+                    In the event of a tie, the Culture Committee will review the nominations and vote to determine the final winner,
+                    ensuring fairness and integrity in the outcome.
                   </p>
                 </div>
                 <div className="mt-8 pt-4 border-t border-slate-200 text-xs font-semibold text-slate-500 flex items-center justify-between">
                   <span>Transparent resolution</span>
                   <span className="text-[#091420] font-bold group-hover:translate-x-1 transition-transform">&rarr;</span>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
         </section>
@@ -598,7 +680,13 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         <section className="py-20 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
           <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="max-w-2xl mx-auto text-center mb-16">
+            <motion.div
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-2xl mx-auto text-center mb-16"
+            >
               <span className="text-xs uppercase tracking-widest font-bold text-slate-500 block mb-2">
                 Incentives &amp; Honors
               </span>
@@ -608,10 +696,17 @@ export default function AboutPage() {
               <p className="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
                 To celebrate and incentivize outstanding demonstration of our core values, the Culture Champion of the Month receives:
               </p>
-            </div>
+            </motion.div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-              <div className="p-7 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-50px" }}
+                transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -4, transition: { duration: 0.2 } }}
+                className="p-7 rounded-2xl bg-white border border-slate-200 shadow-2xs hover:shadow-sm flex flex-col justify-between"
+              >
                 <div>
                   <span className="text-2xl sm:text-3xl font-mono font-black text-[#091420] bg-[#D2F844] px-3.5 py-1 rounded-xl inline-block mb-3 shadow-xs border border-[#C2E834]">
                     &#8358;20,000
@@ -623,9 +718,16 @@ export default function AboutPage() {
                     Awarded as a token of appreciation for exemplary behavior and contribution.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="p-7 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-50px" }}
+                transition={{ duration: 0.6, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -4, transition: { duration: 0.2 } }}
+                className="p-7 rounded-2xl bg-white border border-slate-200 shadow-2xs hover:shadow-sm flex flex-col justify-between"
+              >
                 <div>
                   <div className="w-10 h-10 rounded-xl bg-slate-100 text-[#091420] flex items-center justify-center mb-4">
                     <Trophy className="w-5 h-5 text-[#091420]" />
@@ -640,9 +742,16 @@ export default function AboutPage() {
                     Win 3 consecutive times: Awarded a unique personalized plaque engraved with their name.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="p-7 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-50px" }}
+                transition={{ duration: 0.6, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -4, transition: { duration: 0.2 } }}
+                className="p-7 rounded-2xl bg-white border border-slate-200 shadow-2xs hover:shadow-sm flex flex-col justify-between"
+              >
                 <div>
                   <div className="w-10 h-10 rounded-xl bg-slate-100 text-[#091420] flex items-center justify-center mb-4">
                     <Users2 className="w-5 h-5 text-[#091420]" />
@@ -654,9 +763,16 @@ export default function AboutPage() {
                     Opportunity to share their belief system and be featured as a speaker in the Culture Series training sessions twice in the office the following month.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="p-7 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-50px" }}
+                transition={{ duration: 0.6, delay: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -4, transition: { duration: 0.2 } }}
+                className="p-7 rounded-2xl bg-white border border-slate-200 shadow-2xs hover:shadow-sm flex flex-col justify-between"
+              >
                 <div>
                   <div className="w-10 h-10 rounded-xl bg-slate-100 text-[#091420] flex items-center justify-center mb-4">
                     <Award className="w-5 h-5 text-[#091420]" />
@@ -668,11 +784,17 @@ export default function AboutPage() {
                     A framed photograph of the Culture Champion displayed prominently at the office reception area, updated each month to showcase the current winner.
                   </p>
                 </div>
-              </div>
+              </motion.div>
             </div>
 
             {/* Points Reward System Block from Document */}
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200 shadow-xs">
+            <motion.div
+              initial={{ opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200 shadow-xs hover:shadow-sm transition-shadow"
+            >
               <div className="flex items-center gap-2 mb-2">
                 <Gift className="w-4 h-4 text-[#091420]" />
                 <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
@@ -700,7 +822,7 @@ export default function AboutPage() {
               <p className="text-xs text-slate-500 leading-relaxed font-sans">
                 This system encourages continuous demonstration of our core values and fosters healthy competition, motivating everyone to contribute positively to our culture all year round.
               </p>
-            </div>
+            </motion.div>
           </div>
         </section>
 
@@ -708,9 +830,13 @@ export default function AboutPage() {
         {/* CONCLUSION: EXACT TEXT FROM DOCUMENT IN DARK MIDNIGHT HERO               */}
         {/* ========================================================================= */}
         <section className="py-24 bg-[#091420] text-white text-center border-t border-[#1E2D42] relative overflow-hidden">
-          <div className="max-w-4xl mx-auto px-6 sm:px-8 relative z-10">
-
-
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            className="max-w-4xl mx-auto px-6 sm:px-8 relative z-10"
+          >
             <h2 className="text-3xl sm:text-5xl font-serif font-bold text-white mb-6">
               More than just an award
             </h2>
@@ -737,7 +863,7 @@ export default function AboutPage() {
               <span>Begin Nomination Form</span>
               <ArrowRight className="w-4 h-4 text-[#091420]" />
             </Link>
-          </div>
+          </motion.div>
         </section>
       </main>
 

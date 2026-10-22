@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
@@ -115,6 +115,12 @@ const LEGACY_ITEMS: LegacyItem[] = [
 export function LegacyShowcase() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+  const watermarkY = useTransform(scrollYProgress, [0, 1], ["-10%", "10%"]);
 
   // Keyboard navigation (Left / Right arrow keys)
   useEffect(() => {
@@ -143,6 +149,7 @@ export function LegacyShowcase() {
 
   return (
     <section
+      ref={sectionRef}
       id="legacy"
       aria-label="The LEGACY Framework"
       className="min-h-screen w-full bg-white text-slate-900 relative overflow-hidden flex flex-col justify-center py-16 lg:py-24 select-none border-y border-slate-200"
@@ -154,16 +161,19 @@ export function LegacyShowcase() {
       <div className="absolute -top-32 left-1/4 w-[500px] h-[500px] bg-[#D2F844]/15 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] bg-slate-200/60 rounded-full blur-[130px] pointer-events-none" />
 
-      {/* Kinetic Typographic Watermark Background in Subtle Architectural Tone */}
-      <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
+      {/* Kinetic Typographic Watermark Background with Smooth Scroll Parallax */}
+      <motion.div
+        style={{ y: watermarkY }}
+        className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden"
+      >
         <motion.span
           animate={{ x: [-15, 15, -15] }}
           transition={{ duration: 24, repeat: Infinity, ease: "easeInOut" }}
-          className="font-serif font-black text-[22vw] tracking-[0.16em] text-slate-900/[0.03] leading-none uppercase"
+          className="font-serif font-black text-[22vw] tracking-[0.16em] text-slate-900/[0.03] leading-none uppercase select-none"
         >
           LEGACY
         </motion.span>
-      </div>
+      </motion.div>
 
       <div className="max-w-7xl mx-auto px-6 sm:px-8 relative z-10 w-full flex flex-col justify-between my-auto">
         {/* Header Block with E310 Theme Styling */}
