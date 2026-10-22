@@ -27,6 +27,8 @@ interface LegacyItem {
   elaboration: string;
   actionableStep: string;
   icon: typeof Compass;
+  image: string;
+  imageBadge: string;
 }
 
 const LEGACY_ITEMS: LegacyItem[] = [
@@ -40,6 +42,8 @@ const LEGACY_ITEMS: LegacyItem[] = [
     actionableStep:
       "Setting positive workplace standards through observable daily action, punctuality, and accountability rather than just words.",
     icon: Compass,
+    image: "/images/legacy-l-lead.jpg",
+    imageBadge: "Leading by Example",
   },
   {
     letter: "E",
@@ -51,6 +55,8 @@ const LEGACY_ITEMS: LegacyItem[] = [
     actionableStep:
       "Investing time to patiently onboard, unblock teammates, and lift institutional capability across cross-functional units.",
     icon: BookOpen,
+    image: "/images/legacy-e-equip.jpg",
+    imageBadge: "Capacity & Knowledge Sharing",
   },
   {
     letter: "G",
@@ -62,6 +68,8 @@ const LEGACY_ITEMS: LegacyItem[] = [
     actionableStep:
       "Responding with emotional maturity under tight deadlines, practicing active listening, and fostering solution-oriented clarity.",
     icon: Scale,
+    image: "/images/legacy-g-guide.jpg",
+    imageBadge: "Wisdom & Grounded Counsel",
   },
   {
     letter: "A",
@@ -73,6 +81,8 @@ const LEGACY_ITEMS: LegacyItem[] = [
     actionableStep:
       "Encouraging quiet colleagues to contribute during strategic sessions, delegating trust, and celebrating peer breakthroughs.",
     icon: Flame,
+    image: "/images/legacy-a-activate.jpg",
+    imageBadge: "Empowering Latent Talents",
   },
   {
     letter: "C",
@@ -84,6 +94,8 @@ const LEGACY_ITEMS: LegacyItem[] = [
     actionableStep:
       "Delivering constructive, empathetic feedback in private and remaining humble enough to receive guidance from anyone.",
     icon: Users2,
+    image: "/images/legacy-c-coach.jpg",
+    imageBadge: "Intentional Colleague Coaching",
   },
   {
     letter: "Y",
@@ -95,6 +107,8 @@ const LEGACY_ITEMS: LegacyItem[] = [
     actionableStep:
       "Stepping back to let teammates execute with full autonomy, sharing public credit, and measuring personal success by team output.",
     icon: Trophy,
+    image: "/images/legacy-y-yield.jpg",
+    imageBadge: "Collaborative Team Triumph",
   },
 ];
 
@@ -298,11 +312,12 @@ export function LegacyShowcase() {
 
               {/* Right Column: Culture Champion Spotlight Card with Strategic Photograph */}
               <div className="lg:col-span-5 flex flex-col justify-between p-5 sm:p-6 rounded-2xl bg-[#091420] text-white border border-[#1E2D42] shadow-2xl relative overflow-hidden">
-                {/* Strategic Image: African Peer Mentorship in Action */}
+                {/* Strategic Image: Specific bespoke photograph per letter */}
                 <div className="relative h-44 sm:h-48 w-full rounded-xl overflow-hidden mb-4 border border-white/10 shadow-inner group">
                   <Image
-                    src="/images/legacy-mentorship.jpg"
-                    alt="Living Legacy Mentorship in Action"
+                    key={activeItem.letter}
+                    src={activeItem.image}
+                    alt={`${activeItem.title} in Action`}
                     fill
                     unoptimized
                     sizes="(max-width: 768px) 100vw, 400px"
@@ -310,7 +325,7 @@ export function LegacyShowcase() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#091420] via-transparent to-transparent" />
                   <span className="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-[#D2F844] text-[#091420] font-sans font-black text-[9px] uppercase tracking-wider shadow-xs">
-                    Living Legacy &middot; In Action
+                    {activeItem.imageBadge}
                   </span>
                 </div>
 
