@@ -65,54 +65,18 @@ export default function HomePage() {
                 Culture Champion
               </h1>
 
-              {/* of the Month Lockup */}
-              <div className="flex items-center justify-center gap-3 sm:gap-4 mt-3 sm:mt-4">
-                {/* Abstract Graphic Accent Line */}
-                <div className="hidden sm:flex items-center gap-1.5 opacity-40">
-                  <span className="w-1 h-1 rounded-full bg-[#D2F844]" />
-                  <div className="w-8 md:w-12 h-px bg-gradient-to-r from-transparent to-[#D2F844]" />
-                </div>
-
-                {/* The Abstract Capsule Lockup */}
-                <motion.div
-                  whileHover={{ scale: 1.04, rotate: 0 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                  className="relative inline-flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-1 sm:py-1.5 rounded-full bg-[#091420]/90 text-white border border-[#1E2D42] shadow-[0_8px_25px_rgba(0,0,0,0.5)] -rotate-1 cursor-default backdrop-blur-md"
-                >
-                  <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#D2F844]/15 via-transparent to-[#D2F844]/10 pointer-events-none" />
-
-                  {/* Rotating Celestial Starburst */}
-                  <motion.span
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
-                    className="text-[#D2F844] text-[10px] sm:text-xs select-none"
-                    aria-hidden="true"
-                  >
-                    ✦
-                  </motion.span>
-
-                  {/* "of the" */}
-                  <span className="font-serif italic text-xs sm:text-sm md:text-base text-slate-100 font-normal tracking-wide">
+              {/* Sophisticated Editorial Lockup */}
+              <div className="flex items-center justify-center gap-3 sm:gap-5 mt-2 sm:mt-3">
+                <div className="w-8 sm:w-16 h-px bg-gradient-to-r from-transparent to-[#D2F844]/60" />
+                <div className="flex items-baseline gap-2 sm:gap-2.5">
+                  <span className="font-serif italic text-xl sm:text-2xl md:text-3xl text-slate-100 font-light tracking-wide drop-shadow-sm">
                     of the
                   </span>
-
-                  {/* "Month" */}
-                  <span className="px-2 sm:px-2.5 py-0.5 rounded bg-[#D2F844] text-[#091420] font-sans font-black text-[10px] sm:text-xs uppercase tracking-[0.2em] shadow-xs">
+                  <span className="text-xs sm:text-sm md:text-base font-sans uppercase tracking-[0.3em] font-extrabold text-[#D2F844] drop-shadow-sm">
                     Month
                   </span>
-
-                  {/* Live Pulse Indicator */}
-                  <span className="relative flex h-1.5 w-1.5 ml-0.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D2F844] opacity-75" />
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#D2F844]" />
-                  </span>
-                </motion.div>
-
-                {/* Abstract Graphic Accent Line */}
-                <div className="hidden sm:flex items-center gap-1.5 opacity-40">
-                  <div className="w-8 md:w-12 h-px bg-gradient-to-l from-transparent to-[#D2F844]" />
-                  <span className="w-1 h-1 rounded-full bg-[#D2F844]" />
                 </div>
+                <div className="w-8 sm:w-16 h-px bg-gradient-to-l from-transparent to-[#D2F844]/60" />
               </div>
             </motion.div>
 
