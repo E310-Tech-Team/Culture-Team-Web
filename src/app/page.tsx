@@ -26,10 +26,10 @@ export default function HomePage() {
         {/* HERO SECTION: Concise, High-Impact Introduction                          */}
         {/* ========================================================================= */}
         <section
-          className="relative min-h-[calc(100vh-5rem)] min-h-[calc(100svh-5rem)] flex flex-col justify-center py-12 sm:py-16 md:py-20 border-b border-[#1E2D42] overflow-hidden bg-[#091420] bg-cover bg-center"
+          className="relative min-h-[calc(100vh-5rem)] min-h-[calc(100svh-5rem)] flex flex-col justify-center py-16 sm:py-20 md:py-24 border-b border-[#1E2D42] overflow-hidden bg-[#091420] bg-cover bg-center"
           style={{ backgroundImage: "url('/images/hero-african-team.jpg')" }}
         >
-          {/* Full Screen Cinematic Background Image - African Corporate Professionals */}
+          {/* Full Screen Background Image - African Corporate Professionals */}
           <div className="absolute inset-0 z-0">
             <Image
               src="/images/hero-african-team.jpg"
@@ -38,17 +38,14 @@ export default function HomePage() {
               priority
               unoptimized
               sizes="100vw"
-              className="object-cover object-[center_20%]"
+              className="object-cover object-center"
             />
-            {/* Highly balanced cinematic scrim: Light in center for clear image visibility, soft edges for seamless blending */}
-            <div className="absolute inset-0 bg-[#091420]/30" />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#091420]/70 via-transparent to-[#091420]/80" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#091420]/50 via-transparent to-[#091420]/50" />
+            {/* Smooth, subtle full-screen dimming scrim for optimal readability without any boxed card */}
+            <div className="absolute inset-0 bg-[#091420]/55" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#091420]/75 via-transparent to-[#091420]/85" />
           </div>
 
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8 text-center relative z-10">
-            {/* Elegant glassmorphic containment card ensuring 100% crystal-clear readability while leaving full image visible */}
-            <div className="inline-block w-full max-w-4xl mx-auto py-8 sm:py-12 px-5 sm:px-10 rounded-3xl backdrop-blur-md bg-[#091420]/65 border border-white/15 shadow-[0_25px_60px_rgba(0,0,0,0.6)]">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 md:px-8 text-center relative z-10">
 
             {/* Headline */}
             <motion.div
@@ -58,7 +55,7 @@ export default function HomePage() {
               className="flex flex-col items-center justify-center mb-6 text-center"
             >
               {/* Culture Champion - Crisp White with Subtle Shadow on Cinematic Background */}
-              <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-serif font-black text-white tracking-[-0.03em] leading-tight whitespace-nowrap select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)]">
+              <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-serif font-black text-white tracking-[-0.03em] leading-tight whitespace-nowrap select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)]">
                 Culture Champion
               </h1>
 
@@ -130,7 +127,7 @@ export default function HomePage() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.3 }}
-              className="text-sm sm:text-base text-slate-200 leading-relaxed font-sans max-w-2xl mx-auto mb-10 drop-shadow-sm"
+              className="text-sm sm:text-base text-slate-100 leading-relaxed font-sans max-w-2xl mx-auto mb-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]"
             >
               A monthly recognition initiative celebrating colleagues who lead by example
               and embody our core values in daily work. Values are not just words on a wall—they are
@@ -161,7 +158,6 @@ export default function HomePage() {
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </Link>
             </motion.div>
-            </div>
           </div>
         </section>
 
