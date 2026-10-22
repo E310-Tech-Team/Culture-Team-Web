@@ -154,38 +154,23 @@ export default function AboutPage() {
 
       <main className="flex-1">
         {/* ========================================================================= */}
-        {/* ABOUT HERO HEADER                                                        */}
+        {/* ABOUT HERO HEADER - PURE WHITE BACKGROUND                                */}
         {/* ========================================================================= */}
-        <section
-          className="text-white pt-16 pb-20 md:pt-24 md:pb-28 border-b border-[#1E2D42] relative overflow-hidden bg-[#091420] bg-cover bg-center"
-          style={{ backgroundImage: "url('/images/hero-african-team.jpg')" }}
-        >
-          {/* Subtle Ambient Background Image */}
-          <div className="absolute inset-0 z-0">
-            <Image
-              src="/images/hero-african-team.jpg"
-              alt="Reach All Hub Culture Team"
-              fill
-              unoptimized
-              sizes="100vw"
-              className="object-cover object-center"
-            />
-            <div className="absolute inset-0 bg-[#091420]/80" />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#091420]/90 via-transparent to-[#091420]" />
-          </div>
-
-          <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-[#1E3A8A]/20 rounded-full blur-[140px] pointer-events-none" />
-          <div className="absolute bottom-0 left-1/3 w-[400px] h-[400px] bg-[#D2F844]/10 rounded-full blur-[130px] pointer-events-none" />
-
+        <section className="bg-white text-slate-900 pt-16 pb-20 md:pt-24 md:pb-28 border-b border-slate-200 relative overflow-hidden">
           <div className="max-w-5xl mx-auto px-6 sm:px-8 text-center relative z-10">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#091420] text-[#D2F844] font-mono text-xs font-bold uppercase tracking-wider mb-5 shadow-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D2F844]" />
+              Culture Team Framework
+            </span>
 
-
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-bold text-white tracking-tight leading-[1.1] mb-5">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-black text-[#091420] tracking-tight leading-[1.1] mb-5">
               About the <br />
-              <span className="text-[#D2F844]">Culture Initiative</span>
+              <span className="underline decoration-[#D2F844] decoration-4 underline-offset-8">
+                Culture Initiative
+              </span>
             </h1>
 
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto font-sans">
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto font-sans">
               The strategic vision, standard operating procedures, selection criteria, and recognition structure
               behind the Culture Champion of the Month initiative.
             </p>
