@@ -27,7 +27,7 @@ export default function VotingPage() {
     <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
       <Navbar />
 
-      <main className="flex-1 py-12 md:py-20">
+      <main className="flex-1 py-8 sm:py-14 md:py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           {/* Phase Notice */}
           <div className="flex items-center justify-center gap-1.5 text-xs uppercase tracking-widest font-bold text-slate-500 mb-6">
@@ -35,7 +35,7 @@ export default function VotingPage() {
             <span>Phase 2: Coming Soon</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-serif font-bold text-[#091420] mb-4">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-[#091420] mb-3 sm:mb-4">
             Culture Champion Voting Portal
           </h1>
 
@@ -45,7 +45,7 @@ export default function VotingPage() {
           </p>
 
           {/* Current Status Box */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 shadow-sm text-left max-w-2xl mx-auto mb-12">
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-5 sm:p-8 md:p-10 shadow-sm text-left max-w-2xl mx-auto mb-8 sm:mb-12">
             <div className="flex items-center gap-3 pb-6 border-b border-slate-200">
               <div className="w-12 h-12 rounded-2xl bg-[#091420] text-[#D2F844] text-[#091420] flex items-center justify-center shrink-0">
                 <Award className="w-6 h-6" />

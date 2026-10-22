@@ -29,7 +29,7 @@ export default function HomePage() {
         {/* HERO SECTION: Concise, High-Impact Introduction with Smooth Depth        */}
         {/* ========================================================================= */}
         <section
-          className="relative min-h-[calc(100vh-5rem)] min-h-[calc(100svh-5rem)] flex flex-col justify-center py-16 sm:py-20 md:py-24 border-b border-[#1E2D42] overflow-hidden bg-[#091420] bg-cover bg-center"
+          className="relative min-h-[calc(100vh-4rem)] min-h-[calc(100svh-4rem)] sm:min-h-[calc(100vh-5rem)] sm:min-h-[calc(100svh-5rem)] flex flex-col justify-center py-12 sm:py-20 md:py-24 border-b border-[#1E2D42] overflow-hidden bg-[#091420] bg-cover bg-center"
           style={{ backgroundImage: "url('/images/hero-african-team.jpg')" }}
         >
           {/* Full Screen Background Image with Smooth Parallax Depth */}
@@ -61,7 +61,7 @@ export default function HomePage() {
               className="flex flex-col items-center justify-center mb-6 text-center"
             >
               {/* Culture Champion - Crisp White with Subtle Shadow on Cinematic Background */}
-              <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-serif font-black text-white tracking-[-0.03em] leading-tight whitespace-nowrap select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)]">
+              <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-serif font-black text-white tracking-[-0.03em] leading-tight select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)] break-words sm:whitespace-nowrap">
                 Culture Champion
               </h1>
 
@@ -139,8 +139,8 @@ export default function HomePage() {
         {/* ========================================================================= */}
         {/* WHAT THIS PLATFORM ACHIEVES: Concise 3-Pillar Snapshot                    */}
         {/* ========================================================================= */}
-        <section className="py-20 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
-          <div className="max-w-5xl mx-auto px-6 sm:px-8">
+        <section className="py-14 sm:py-20 md:py-24 bg-[#F8FAFC] border-b border-slate-200">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8">
             <motion.div
               initial={{ opacity: 0, y: 28 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -252,7 +252,7 @@ export default function HomePage() {
               transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
               className="mt-10 rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow grid grid-cols-1 lg:grid-cols-12 items-center"
             >
-              <div className="lg:col-span-6 relative h-64 sm:h-80 w-full overflow-hidden group">
+              <div className="lg:col-span-6 relative h-52 sm:h-72 md:h-80 w-full overflow-hidden group">
                 <Image
                   src="/images/team-recognition-celebration.jpg"
                   alt="African Corporate Team Applauding a Colleague"
@@ -264,7 +264,7 @@ export default function HomePage() {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#091420]/70 via-transparent to-transparent lg:hidden" />
               </div>
 
-              <div className="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-between">
+              <div className="lg:col-span-6 p-5 sm:p-8 md:p-10 flex flex-col justify-between">
                 <div>
                   <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#091420] tracking-tight mb-3">
                     Values Are Celebrated When They Are Seen
@@ -315,7 +315,7 @@ export default function HomePage() {
         {/* DIRECT NOMINATION CALL-TO-ACTION                                         */}
         {/* ========================================================================= */}
         <section
-          className="py-16 sm:py-20 text-white relative overflow-hidden bg-[#091420] bg-cover bg-center"
+          className="py-12 sm:py-16 md:py-20 text-white relative overflow-hidden bg-[#091420] bg-cover bg-center"
           style={{ backgroundImage: "url('/images/culture-champion-spotlight.jpg')" }}
         >
           {/* Subtle Background Image of African Culture Champion Recognition */}

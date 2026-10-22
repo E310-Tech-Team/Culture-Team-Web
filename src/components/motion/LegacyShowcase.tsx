@@ -152,7 +152,7 @@ export function LegacyShowcase() {
       ref={sectionRef}
       id="legacy"
       aria-label="The LEGACY Framework"
-      className="min-h-screen w-full bg-white text-slate-900 relative overflow-hidden flex flex-col justify-center py-16 lg:py-24 select-none border-y border-slate-200"
+      className="min-h-screen w-full bg-white text-slate-900 relative overflow-hidden flex flex-col justify-center py-12 sm:py-16 lg:py-24 select-none border-y border-slate-200"
     >
       {/* Dynamic Light Background Noise Grid */}
       <div className="absolute inset-0 bg-[radial-gradient(#0914200d_1px,transparent_1px)] [background-size:28px_28px] pointer-events-none" />
@@ -175,7 +175,7 @@ export function LegacyShowcase() {
         </motion.span>
       </motion.div>
 
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 relative z-10 w-full flex flex-col justify-between my-auto">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 md:px-8 relative z-10 w-full flex flex-col justify-between my-auto">
         {/* Header Block with E310 Theme Styling */}
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
 
@@ -214,7 +214,7 @@ export function LegacyShowcase() {
                 key={item.letter}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
-                className={`group relative text-left p-3.5 sm:p-5 rounded-2xl transition-all duration-300 cursor-pointer overflow-hidden border ${
+                className={`group relative text-left p-2.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl transition-all duration-300 cursor-pointer overflow-hidden border ${
                   isSelected
                     ? "bg-white border-[#091420] shadow-[0_12px_28px_rgba(9,20,32,0.1)] ring-2 ring-[#091420]"
                     : "bg-[#F8FAFC] border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-500"
@@ -273,7 +273,7 @@ export function LegacyShowcase() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -18, scale: 0.99 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="p-6 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 relative overflow-hidden shadow-xl"
+            className="p-4 sm:p-7 md:p-10 rounded-2xl sm:rounded-3xl bg-[#F8FAFC] border border-slate-200 relative overflow-hidden shadow-xl"
           >
             {/* Ambient Corner Subtle Flare */}
             <div className="absolute -top-24 -right-24 w-72 h-72 bg-[#D2F844]/20 rounded-full blur-3xl pointer-events-none" />

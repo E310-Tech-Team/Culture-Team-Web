@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
 import { Navbar } from "@/components/Navbar";
+import { ScatteredChampionBg } from "@/components/motion/ScatteredChampionBg";
 import { Footer } from "@/components/Footer";
 import { CULTURE_QUESTIONS } from "@/lib/types";
 import { motion, AnimatePresence } from "framer-motion";
@@ -209,8 +210,11 @@ export default function NominatePage() {
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 antialiased selection:bg-[#D2F844] selection:text-[#091420]">
       <Navbar />
 
-      <main className="flex-1 py-12 md:py-16">
-        <div className="max-w-4xl mx-auto px-6 sm:px-8">
+      <main className="flex-1 py-6 sm:py-12 md:py-16 relative overflow-hidden">
+        {/* Interactive scattered CHAMPION architectural letters */}
+        <ScatteredChampionBg />
+
+        <div className="max-w-4xl mx-auto px-3.5 sm:px-6 md:px-8 relative z-10">
           {/* Top Bar: Return link & Draft Status */}
           <div className="mb-8 flex items-center justify-between pb-4 border-b border-slate-200">
             <Link
@@ -312,45 +316,45 @@ export default function NominatePage() {
               {/* Top Accent Bar in Electric Lime */}
               <div className="h-1.5 bg-[#D2F844] w-full" />
 
-              {/* Form Editorial Header in Deep Midnight Navy - Solid Static Background */}
-              <div className="bg-[#091420] text-white p-8 sm:p-10 border-b border-[#1E2D42]">
+              {/* Form Editorial Header in Deep Midnight Navy */}
+              <div className="bg-[#091420] text-white p-5 sm:p-8 md:p-10 border-b border-[#1E2D42]">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                   <div>
-                    <span className="text-xs uppercase tracking-[0.24em] font-bold text-[#D2F844] block mb-2">
+                    <span className="text-[10px] sm:text-xs uppercase tracking-[0.24em] font-bold text-[#D2F844] block mb-1.5 sm:mb-2">
                       Official Nomination Form
                     </span>
-                    <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white tracking-tight">
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-serif font-bold text-white tracking-tight">
                       Culture Champion: Lead by Example
                     </h1>
-                    <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed max-w-xl font-sans">
+                    <p className="text-xs sm:text-sm text-slate-300 mt-1.5 sm:mt-2 leading-relaxed max-w-xl font-sans">
                       Select a colleague whose consistent, observable behavior embodies our core values and inspires others in the workplace.
                     </p>
                   </div>
 
                   {/* Progress Indicator */}
-                  <div className="sm:text-right shrink-0">
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold mb-1">
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start pt-2 sm:pt-0 border-t border-slate-800 sm:border-t-0 shrink-0">
+                    <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-bold sm:mb-1">
                       Progress
                     </div>
-                    <div className="font-mono text-2xl font-black text-[#D2F844]">
+                    <div className="font-mono text-xl sm:text-2xl font-black text-[#D2F844]">
                       {answeredCount}{" "}
                       <span className="text-xs text-slate-400 font-normal font-sans">
-                        / {CULTURE_QUESTIONS.length} Questions
+                        / {CULTURE_QUESTIONS.length}
                       </span>
                     </div>
                   </div>
                 </div>
 
                 {/* Progress Bar Hairline in Electric Lime on Dark Track */}
-                <div className="mt-6 w-full h-2.5 bg-[#122238] rounded-full overflow-hidden border border-[#1E2D42]">
+                <div className="mt-4 sm:mt-6 w-full h-2 sm:h-2.5 bg-[#122238] rounded-full overflow-hidden border border-[#1E2D42]">
                   <motion.div
                     className="h-full bg-[#D2F844] transition-all duration-300 shadow-[0_0_12px_rgba(210,248,68,0.4)]"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
               </div>
-              {/* Segmented Section Stepper */}
-              <div className="bg-[#F8FAFC] border-b border-slate-200 p-3 flex overflow-x-auto gap-2">
+              {/* Segmented Section Stepper with Mobile Scroll */}
+              <div className="bg-[#F8FAFC] border-b border-slate-200 p-2 sm:p-3 flex overflow-x-auto gap-2 scrollbar-none touch-pan-x">
                 {SECTIONS.map((sec, idx) => {
                   const isCurrent = idx === currentSection;
                   const isCompleted = idx < currentSection;
@@ -385,7 +389,7 @@ export default function NominatePage() {
               </div>
 
               {/* Questionnaire Form Area */}
-              <form onSubmit={handleSubmit} className="p-8 sm:p-10">
+              <form onSubmit={handleSubmit} className="p-4 sm:p-7 md:p-10">
                 {errorMessage && (
                   <motion.div
                     initial={{ opacity: 0, y: -6 }}
@@ -421,7 +425,7 @@ export default function NominatePage() {
                       value={formData.nomineeDepartment}
                       onChange={(e) => handleChange("nomineeDepartment", e.target.value)}
                       placeholder="e.g. Operations, Creative Media, Logistics, Finance..."
-                      className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-xs text-[#091420] placeholder-slate-400 focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15 transition-all font-medium"
+                      className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 bg-white text-base sm:text-sm text-[#091420] placeholder-slate-400 focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15 transition-all font-medium"
                     />
                     <p className="text-[11px] text-slate-500 mt-1.5 font-sans">
                       Assists the Culture Team with colleague identification across locations.
@@ -484,7 +488,7 @@ export default function NominatePage() {
                             value={value}
                             onChange={(e) => handleChange(q.id, e.target.value)}
                             placeholder={q.placeholder}
-                            className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm text-[#091420] placeholder-slate-400 focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15 transition-all font-medium"
+                            className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 bg-white text-base sm:text-sm text-[#091420] placeholder-slate-400 focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15 transition-all font-medium"
                           />
                         ) : (
                           <div>
@@ -494,7 +498,7 @@ export default function NominatePage() {
                               value={value}
                               onChange={(e) => handleChange(q.id, e.target.value)}
                               placeholder={q.placeholder}
-                              className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-xs leading-relaxed text-[#091420] placeholder-slate-400 focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15 transition-all font-sans"
+                              className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 bg-white text-base sm:text-sm leading-relaxed text-[#091420] placeholder-slate-400 focus:outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#091420]/15 transition-all font-sans"
                             />
                             <div className="text-right text-[10px] font-mono text-slate-400 mt-1">
                               {value.trim().length} chars
@@ -588,8 +592,8 @@ export default function NominatePage() {
                   </div>
                 )}
 
-                {/* Form Stepper Controls with E310 Styling */}
-                <div className="mt-10 pt-6 border-t border-slate-200 flex items-center justify-between">
+                {/* Responsive Stepper Controls */}
+                <div className="mt-8 sm:mt-10 pt-5 sm:pt-6 border-t border-slate-200 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   {currentSection > 0 ? (
                     <button
                       type="button"
@@ -597,16 +601,16 @@ export default function NominatePage() {
                         setCurrentSection((prev) => Math.max(0, prev - 1));
                         window.scrollTo({ top: 120, behavior: "smooth" });
                       }}
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs transition-all cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs sm:text-sm transition-all cursor-pointer"
                     >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      Previous Part
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>Previous Part</span>
                     </button>
                   ) : (
-                    <div />
+                    <div className="hidden sm:block" />
                   )}
 
-                  <div>
+                  <div className="w-full sm:w-auto">
                     {currentSection < SECTIONS.length - 1 ? (
                       <button
                         type="button"
@@ -619,16 +623,16 @@ export default function NominatePage() {
                           setCurrentSection((prev) => Math.min(SECTIONS.length - 1, prev + 1));
                           window.scrollTo({ top: 120, behavior: "smooth" });
                         }}
-                        className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-[#091420] hover:bg-[#122238] text-white font-bold text-xs tracking-wide transition-all cursor-pointer shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-[#091420] hover:bg-[#122238] text-white font-bold text-xs sm:text-sm tracking-wide transition-all cursor-pointer shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0"
                       >
                         <span>Continue to Part {SECTIONS[currentSection + 1].number}</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#D2F844]" />
+                        <ArrowRight className="w-4 h-4 text-[#D2F844]" />
                       </button>
                     ) : (
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#D2F844] hover:bg-[#C2E834] disabled:opacity-50 text-[#091420] font-bold text-xs tracking-wide transition-all cursor-pointer shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-[#D2F844] hover:bg-[#C2E834] disabled:opacity-50 text-[#091420] font-bold text-xs sm:text-sm tracking-wide transition-all cursor-pointer shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0"
                       >
                         {isSubmitting ? (
                           <>Recording Nomination...</>

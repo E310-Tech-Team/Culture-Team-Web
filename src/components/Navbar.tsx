@@ -17,22 +17,23 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 backdrop-blur-md bg-white/95 border-b border-slate-200/80 shadow-2xs transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
         {/* Brand Logo & Name */}
-        <Link href="/" className="flex items-center gap-3.5 sm:gap-4 group">
+        <Link href="/" className="flex items-center gap-2 sm:gap-4 group shrink-0">
           <div className="relative flex items-center justify-center shrink-0">
             <Image
               src="/logo-official.png"
               alt="Reach All Hub Limited"
-              width={180}
-              height={55}
-              className="h-12 sm:h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+              width={160}
+              height={50}
+              className="h-8 sm:h-12 md:h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
               priority
             />
           </div>
-          <div className="h-9 w-px bg-slate-200 hidden sm:block" />
-          <span className="text-base sm:text-xl font-extrabold tracking-tight text-[#091420] group-hover:text-slate-700 transition-colors font-sans whitespace-nowrap">
-            Culture Team Portal
+          <div className="h-6 sm:h-9 w-px bg-slate-200 hidden sm:block" />
+          <span className="text-xs sm:text-base md:text-xl font-extrabold tracking-tight text-[#091420] group-hover:text-slate-700 transition-colors font-sans whitespace-nowrap">
+            <span className="hidden sm:inline">Culture Team Portal</span>
+            <span className="sm:hidden font-bold">Culture Portal</span>
           </span>
         </Link>
 
@@ -70,29 +71,29 @@ export function Navbar() {
         </nav>
 
         {/* Mobile Navigation */}
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex md:hidden items-center gap-1 sm:gap-2">
           <Link
             href="/"
-            className={`px-3 py-1.5 rounded-full text-xs font-medium ${
-              pathname === "/" ? "bg-slate-100 text-[#091420] font-semibold" : "text-slate-600"
+            className={`px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+              pathname === "/" ? "bg-slate-100 text-[#091420] font-semibold" : "text-slate-600 hover:text-[#091420]"
             }`}
           >
             Home
           </Link>
           <Link
             href="/about"
-            className={`px-3 py-1.5 rounded-full text-xs font-medium ${
-              pathname === "/about" ? "bg-slate-100 text-[#091420] font-semibold" : "text-slate-600"
+            className={`px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+              pathname === "/about" ? "bg-slate-100 text-[#091420] font-semibold" : "text-slate-600 hover:text-[#091420]"
             }`}
           >
             About
           </Link>
           <Link
             href="/nominate"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D2F844] text-[#091420] text-xs font-bold shadow-xs"
+            className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 rounded-full bg-[#D2F844] text-[#091420] text-xs font-bold shadow-xs active:scale-95 transition-transform"
           >
-            <Award className="w-3.5 h-3.5" />
-            Nominate
+            <Award className="w-3 h-3" />
+            <span>Nominate</span>
           </Link>
         </div>
       </div>

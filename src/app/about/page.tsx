@@ -155,14 +155,14 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         {/* ABOUT HERO HEADER - PURE WHITE BACKGROUND                                */}
         {/* ========================================================================= */}
-        <section className="bg-white text-slate-900 pt-16 pb-20 md:pt-24 md:pb-28 border-b border-slate-200 relative overflow-hidden">
+        <section className="bg-white text-slate-900 pt-12 pb-14 sm:pt-20 sm:pb-24 md:pt-24 md:pb-28 border-b border-slate-200 relative overflow-hidden">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
             className="max-w-5xl mx-auto px-6 sm:px-8 text-center relative z-10"
           >
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-black text-[#091420] tracking-tight leading-[1.1] mb-5">
+            <h1 className="text-3xl sm:text-5xl md:text-6xl font-serif font-black text-[#091420] tracking-tight leading-[1.1] mb-4 sm:mb-5">
               About the <br />
               <span className="underline decoration-[#D2F844] decoration-4 underline-offset-8">
                 Culture Initiative
@@ -179,8 +179,8 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         {/* THE GOAL & STRATEGIC OBJECTIVES                                           */}
         {/* ========================================================================= */}
-        <section className="py-20 sm:py-24 bg-white border-b border-slate-200">
-          <div className="max-w-6xl mx-auto px-6 sm:px-8">
+        <section className="py-14 sm:py-20 md:py-24 bg-white border-b border-slate-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8">
             {/* The Goal & Recognition Spotlight - 2 Column Editorial Lockup */}
             <motion.div
               initial={{ opacity: 0, y: 35, scale: 0.985 }}
@@ -189,7 +189,7 @@ export default function AboutPage() {
               transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
               className="max-w-5xl mx-auto rounded-3xl bg-[#F8FAFC] border border-slate-200 mb-16 overflow-hidden shadow-xs hover:shadow-md transition-shadow grid grid-cols-1 lg:grid-cols-12"
             >
-              <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between relative">
+              <div className="lg:col-span-7 p-5 sm:p-8 md:p-10 flex flex-col justify-between relative">
                 <div className="absolute top-0 left-0 bottom-0 w-2 bg-[#D2F844]" />
 
                 <div>
@@ -311,8 +311,8 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         {/* 6 CORE VALUES OVERVIEW                                                   */}
         {/* ========================================================================= */}
-        <section className="py-20 sm:py-24 bg-white border-b border-slate-200">
-          <div className="max-w-6xl mx-auto px-6 sm:px-8">
+        <section className="py-14 sm:py-20 md:py-24 bg-white border-b border-slate-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8">
             <motion.div
               initial={{ opacity: 0, y: 25 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -377,8 +377,8 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         {/* SELECTION CRITERIA: LEAD BY EXAMPLE WITH INTERACTIVE EXPLORER             */}
         {/* ========================================================================= */}
-        <section id="criteria" className="py-20 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
-          <div className="max-w-6xl mx-auto px-6 sm:px-8">
+        <section id="criteria" className="py-14 sm:py-20 md:py-24 bg-[#F8FAFC] border-b border-slate-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8">
             <motion.div
               initial={{ opacity: 0, y: 25 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -419,7 +419,7 @@ export default function AboutPage() {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#091420]/80 via-transparent to-transparent lg:hidden" />
               </div>
 
-              <div className="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-between">
+              <div className="lg:col-span-7 p-5 sm:p-7 md:p-9 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center gap-2 mb-3">
                     <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -500,7 +500,7 @@ export default function AboutPage() {
 
               {/* Right Column: Detailed Criteria Panel */}
               <div className="lg:col-span-7">
-                <div className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200 shadow-sm min-h-[380px] flex flex-col justify-between">
+                <div className="p-5 sm:p-8 md:p-10 rounded-2xl sm:rounded-3xl bg-white border border-slate-200 shadow-sm min-h-0 sm:min-h-[380px] flex flex-col justify-between">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeCriterion}
@@ -568,8 +568,8 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         {/* NOMINATION PROCESS & TIMELINE (SOP)                                       */}
         {/* ========================================================================= */}
-        <section className="py-24 sm:py-32 bg-white border-b border-slate-200">
-          <div className="max-w-6xl mx-auto px-6 sm:px-8">
+        <section className="py-16 sm:py-24 md:py-32 bg-white border-b border-slate-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8">
             <motion.div
               initial={{ opacity: 0, y: 25 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -678,8 +678,8 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         {/* REWARDS & RECOGNITION                                                     */}
         {/* ========================================================================= */}
-        <section className="py-20 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
-          <div className="max-w-6xl mx-auto px-6 sm:px-8">
+        <section className="py-14 sm:py-20 md:py-24 bg-[#F8FAFC] border-b border-slate-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8">
             <motion.div
               initial={{ opacity: 0, y: 25 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -829,7 +829,7 @@ export default function AboutPage() {
         {/* ========================================================================= */}
         {/* CONCLUSION: EXACT TEXT FROM DOCUMENT IN DARK MIDNIGHT HERO               */}
         {/* ========================================================================= */}
-        <section className="py-24 bg-[#091420] text-white text-center border-t border-[#1E2D42] relative overflow-hidden">
+        <section className="py-16 sm:py-24 bg-[#091420] text-white text-center border-t border-[#1E2D42] relative overflow-hidden">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
