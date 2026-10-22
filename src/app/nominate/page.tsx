@@ -211,10 +211,11 @@ export default function NominatePage() {
       <Navbar />
 
       <main className="flex-1 py-6 sm:py-12 md:py-16 relative overflow-hidden">
-        {/* Interactive scattered CHAMPION architectural letters */}
-        <ScatteredChampionBg />
+        {/* Centered bounded wrapper ensuring letters & constellation hug the form */}
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 relative">
+          <ScatteredChampionBg />
 
-        <div className="max-w-4xl mx-auto px-3.5 sm:px-6 md:px-8 relative z-10">
+          <div className="max-w-4xl mx-auto relative z-10">
           {/* Top Bar: Return link & Draft Status */}
           <div className="mb-8 flex items-center justify-between pb-4 border-b border-slate-200">
             <Link
@@ -649,6 +650,7 @@ export default function NominatePage() {
               </form>
             </div>
           )}
+        </div>
         </div>
       </main>
 
