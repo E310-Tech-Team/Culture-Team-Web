@@ -384,22 +384,54 @@ export default function AboutPage() {
               </p>
             </div>
 
-            {/* Important Note from Document */}
-            <div className="max-w-3xl mx-auto mb-14 p-6 sm:p-7 rounded-2xl bg-[#FEFCE8] border border-[#FEF08A] text-[#854D0E] shadow-2xs">
-              <div className="flex items-start gap-3.5">
-                <AlertCircle className="w-5 h-5 text-[#CA8A04] shrink-0 mt-0.5" />
-                <div className="text-xs sm:text-sm leading-relaxed">
-                  <p className="font-bold text-[#854D0E] mb-1 uppercase tracking-wider text-xs">
-                    Important Note
+            {/* Strategic Feature: Observable Workplace Excellence */}
+            <div className="max-w-5xl mx-auto mb-14 rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-5 relative h-64 sm:h-80 w-full overflow-hidden group">
+                <Image
+                  src="/images/culture-values-excellence.jpg"
+                  alt="African Corporate Professional Demonstrating Workplace Excellence"
+                  fill
+                  unoptimized
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#091420]/80 via-transparent to-transparent lg:hidden" />
+                <span className="absolute bottom-3 left-3 lg:hidden px-2.5 py-1 rounded-full bg-[#D2F844] text-[#091420] font-sans font-bold text-[10px] uppercase tracking-wider">
+                  Observable Excellence &middot; Rule #3
+                </span>
+              </div>
+
+              <div className="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="font-mono text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded bg-[#091420] text-[#D2F844]">
+                      SOP Standard #3
+                    </span>
+                    <span className="text-xs font-semibold text-slate-500">
+                      Objective Culture Benchmark
+                    </span>
+                  </div>
+
+                  <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#091420] leading-snug mb-3">
+                    Ground Selection in Observable Action, Not Popularity
+                  </h3>
+
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans mb-3">
+                    The Culture Champion should <strong className="text-[#091420]">not simply be the most popular person in the office</strong> or the colleague with the most social connections.
                   </p>
-                  <p className="mb-2">
-                    The Culture Champion should <strong>not simply be the most popular person in the office</strong> or
-                    the person with the highest number of friends.
+
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans">
+                    Selection is strictly grounded in <strong className="text-[#091420]">consistent, observable behaviour</strong>. The goal is to celebrate someone whose daily actions genuinely reflect our core values and actively uplift team performance.
                   </p>
-                  <p className="text-xs text-[#854D0E]">
-                    The selection should be based on <strong>consistent, observable behaviour</strong>. The goal is to recognise
-                    someone whose actions genuinely reflect the lessons taught during the month and whose example contributes positively to the workplace culture.
-                  </p>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <span className="font-medium text-slate-700">
+                    Evaluated against 8 core operational criteria below &darr;
+                  </span>
+                  <span className="font-mono font-bold text-[#091420]">
+                    100% Peer Assessed
+                  </span>
                 </div>
               </div>
             </div>

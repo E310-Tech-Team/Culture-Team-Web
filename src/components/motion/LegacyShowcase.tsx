@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
@@ -130,38 +131,21 @@ export function LegacyShowcase() {
     <section
       id="legacy"
       aria-label="The LEGACY Framework"
-      className="min-h-screen w-full bg-[#091420] text-white relative overflow-hidden flex flex-col justify-center py-16 lg:py-20 select-none border-y border-[#1E2D42]"
+      className="min-h-screen w-full bg-white text-slate-900 relative overflow-hidden flex flex-col justify-center py-16 lg:py-24 select-none border-y border-slate-200"
     >
-      {/* Dynamic Background Noise Grid */}
-      <div className="absolute inset-0 bg-[radial-gradient(#ffffff08_1px,transparent_1px)] [background-size:32px_32px] opacity-60 pointer-events-none" />
+      {/* Dynamic Light Background Noise Grid */}
+      <div className="absolute inset-0 bg-[radial-gradient(#0914200d_1px,transparent_1px)] [background-size:28px_28px] pointer-events-none" />
 
-      {/* Floating Animated Gradient Orbs in Midnight & Electric Lime */}
-      <motion.div
-        animate={{
-          scale: [1, 1.25, 1],
-          opacity: [0.15, 0.28, 0.15],
-          x: [-30, 30, -30],
-          y: [-20, 20, -20],
-        }}
-        transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute -top-24 left-1/4 w-[600px] h-[600px] bg-[#1E3A8A] rounded-full blur-[150px] pointer-events-none"
-      />
-      <motion.div
-        animate={{
-          scale: [1, 1.3, 1],
-          opacity: [0.08, 0.16, 0.08],
-          x: [20, -20, 20],
-        }}
-        transition={{ duration: 20, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-        className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] bg-[#D2F844] rounded-full blur-[140px] pointer-events-none"
-      />
+      {/* Subtle Ambient Light Glows */}
+      <div className="absolute -top-32 left-1/4 w-[500px] h-[500px] bg-[#D2F844]/15 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] bg-slate-200/60 rounded-full blur-[130px] pointer-events-none" />
 
-      {/* Kinetic Typographic Watermark Background */}
+      {/* Kinetic Typographic Watermark Background in Subtle Architectural Tone */}
       <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
         <motion.span
           animate={{ x: [-15, 15, -15] }}
           transition={{ duration: 24, repeat: Infinity, ease: "easeInOut" }}
-          className="font-serif font-black text-[22vw] tracking-[0.16em] text-white/[0.025] leading-none uppercase"
+          className="font-serif font-black text-[22vw] tracking-[0.16em] text-slate-900/[0.03] leading-none uppercase"
         >
           LEGACY
         </motion.span>
@@ -170,17 +154,20 @@ export function LegacyShowcase() {
       <div className="max-w-7xl mx-auto px-6 sm:px-8 relative z-10 w-full flex flex-col justify-between my-auto">
         {/* Header Block with E310 Theme Styling */}
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
-
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#091420] text-[#D2F844] font-mono text-xs font-bold uppercase tracking-wider mb-4 shadow-xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#D2F844]" />
+            Annual Operating Theme
+          </span>
 
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-3xl sm:text-5xl lg:text-6xl font-serif font-bold text-white tracking-tight leading-[1.1] mb-4"
+            className="text-3xl sm:text-5xl lg:text-6xl font-serif font-black text-[#091420] tracking-tight leading-[1.1] mb-4"
           >
             The{" "}
-            <span className="text-[#D2F844]">
+            <span className="underline decoration-[#D2F844] decoration-4 underline-offset-8">
               LEGACY
             </span>{" "}
             Framework
@@ -191,9 +178,9 @@ export function LegacyShowcase() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans max-w-2xl mx-auto"
+            className="text-xs sm:text-sm md:text-base text-slate-600 leading-relaxed font-sans max-w-2xl mx-auto"
           >
-            This calendar year, our overarching theme is <strong className="text-white">LEGACY</strong>. Every discussion, module, and team action centers around key actionable attributes representing the updated acronym:
+            This calendar year, our overarching theme is <strong className="text-[#091420] font-bold">LEGACY</strong>. Every discussion, module, and team action centers around key actionable attributes representing the updated acronym:
           </motion.p>
         </div>
 
@@ -209,28 +196,28 @@ export function LegacyShowcase() {
                 onClick={() => setActiveIndex(idx)}
                 className={`group relative text-left p-3.5 sm:p-5 rounded-2xl transition-all duration-300 cursor-pointer overflow-hidden border ${
                   isSelected
-                    ? "bg-[#0E1F33] border-[#D2F844] shadow-[0_10px_30px_rgba(210,248,68,0.15)] ring-1 ring-[#D2F844]/50"
-                    : "bg-[#0B1827]/70 border-[#1E2D42] hover:bg-[#122238] hover:border-slate-500 text-slate-400"
+                    ? "bg-white border-[#091420] shadow-[0_12px_28px_rgba(9,20,32,0.1)] ring-2 ring-[#091420]"
+                    : "bg-[#F8FAFC] border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-500"
                 }`}
               >
                 {/* Active Pill Glow Layer */}
                 {isSelected && (
                   <motion.div
                     layoutId="legacy-active-tab"
-                    className="absolute inset-0 bg-gradient-to-b from-[#D2F844]/10 to-transparent pointer-events-none"
+                    className="absolute inset-0 bg-gradient-to-b from-[#D2F844]/25 via-transparent to-transparent pointer-events-none"
                     transition={{ type: "spring", stiffness: 350, damping: 30 }}
                   />
                 )}
 
-                {/* Top Glowing Hairline in Electric Lime */}
+                {/* Top Accent Bar */}
                 {isSelected && (
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-[#D2F844]" />
+                  <div className="absolute top-0 left-0 right-0 h-1.5 bg-[#091420]" />
                 )}
 
                 <div className="flex items-center justify-between mb-2 sm:mb-3">
                   <span
-                    className={`font-serif text-3xl sm:text-4xl font-bold leading-none transition-colors ${
-                      isSelected ? "text-white scale-105" : "text-slate-500 group-hover:text-slate-300"
+                    className={`font-serif text-3xl sm:text-4xl font-black leading-none transition-colors ${
+                      isSelected ? "text-[#091420] scale-105" : "text-slate-400 group-hover:text-slate-700"
                     }`}
                   >
                     {item.letter}
@@ -238,19 +225,19 @@ export function LegacyShowcase() {
                   <span
                     className={`text-[9px] sm:text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full transition-colors ${
                       isSelected
-                        ? "bg-[#D2F844] text-[#091420]"
-                        : "text-slate-400 bg-white/5 group-hover:text-slate-200"
+                        ? "bg-[#D2F844] text-[#091420] border border-[#C2E834]"
+                        : "text-slate-500 bg-slate-200/80 group-hover:text-slate-700"
                     }`}
                   >
                     0{idx + 1}
                   </span>
                 </div>
 
-                <div className="font-serif font-bold text-xs sm:text-sm text-white truncate mb-0.5">
+                <div className={`font-serif font-bold text-xs sm:text-sm truncate mb-0.5 ${isSelected ? "text-[#091420]" : "text-slate-800"}`}>
                   {item.word}
                 </div>
 
-                <div className="text-[10px] sm:text-[11px] text-slate-400 truncate hidden sm:block">
+                <div className="text-[10px] sm:text-[11px] text-slate-500 truncate hidden sm:block">
                   {item.subtitle}
                 </div>
               </button>
@@ -258,7 +245,7 @@ export function LegacyShowcase() {
           })}
         </div>
 
-        {/* Dynamic Deep-Dive Feature Panel for Active Letter */}
+        {/* Dynamic Deep-Dive Feature Panel for Active Letter - Light Editorial Card */}
         <AnimatePresence mode="wait">
           <motion.div
             key={activeItem.letter}
@@ -266,42 +253,42 @@ export function LegacyShowcase() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -18, scale: 0.99 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="p-6 sm:p-10 rounded-3xl bg-[#0D1C2E]/80 border border-[#1E2D42] backdrop-blur-xl relative overflow-hidden shadow-2xl"
+            className="p-6 sm:p-10 rounded-3xl bg-[#F8FAFC] border border-slate-200 relative overflow-hidden shadow-xl"
           >
-            {/* Ambient Corner Flare */}
-            <div className="absolute -top-24 -right-24 w-72 h-72 bg-[#D2F844]/10 rounded-full blur-3xl pointer-events-none" />
+            {/* Ambient Corner Subtle Flare */}
+            <div className="absolute -top-24 -right-24 w-72 h-72 bg-[#D2F844]/20 rounded-full blur-3xl pointer-events-none" />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
               {/* Left Column: Attribute Showcase */}
-              <div className="lg:col-span-8 space-y-5">
+              <div className="lg:col-span-7 space-y-5">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-[#D2F844] text-[#091420] font-serif font-black text-2xl flex items-center justify-center shrink-0 shadow-md">
+                  <div className="w-12 h-12 rounded-2xl bg-[#091420] text-[#D2F844] font-serif font-black text-2xl flex items-center justify-center shrink-0 shadow-md">
                     {activeItem.letter}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] uppercase tracking-widest text-[#D2F844] font-bold">
+                      <span className="text-[10px] uppercase tracking-widest text-[#091420] font-bold">
                         Pillar 0{activeIndex + 1} of 06 &middot; {activeItem.word}
                       </span>
-                      <ActiveIcon className="w-3.5 h-3.5 text-[#D2F844]" />
+                      <ActiveIcon className="w-3.5 h-3.5 text-slate-700" />
                     </div>
-                    <h3 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-white tracking-tight">
+                    <h3 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-[#091420] tracking-tight">
                       {activeItem.title}
                     </h3>
                   </div>
                 </div>
 
-                <p className="text-sm sm:text-base text-slate-200 leading-relaxed font-sans max-w-3xl">
+                <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-sans max-w-2xl">
                   {activeItem.elaboration}
                 </p>
 
                 {/* Operational Application Box */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-[#07111B]/80 border border-[#1E2D42] flex items-start gap-3.5 backdrop-blur-sm">
-                  <div className="p-1.5 rounded-lg bg-[#D2F844] text-[#091420] shrink-0 mt-0.5">
+                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-start gap-3.5">
+                  <div className="p-1.5 rounded-lg bg-[#D2F844] text-[#091420] shrink-0 mt-0.5 border border-[#C2E834]">
                     <CheckCircle2 className="w-4 h-4 text-[#091420]" />
                   </div>
-                  <div className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    <strong className="text-[#D2F844] block mb-1 uppercase tracking-wider text-[11px] font-sans">
+                  <div className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    <strong className="text-[#091420] block mb-1 uppercase tracking-wider text-[11px] font-sans font-bold">
                       Workplace Operational Application:
                     </strong>
                     {activeItem.actionableStep}
@@ -309,15 +296,31 @@ export function LegacyShowcase() {
                 </div>
               </div>
 
-              {/* Right Column: Culture Champion Spotlight Card */}
-              <div className="lg:col-span-4 flex flex-col justify-between p-6 sm:p-7 rounded-2xl bg-[#091420] border border-[#1E2D42] shadow-xl text-center relative overflow-hidden">
-                <div className="relative z-10">
-                  <h4 className="font-serif font-bold text-lg sm:text-xl text-white mb-2 leading-snug">
+              {/* Right Column: Culture Champion Spotlight Card with Strategic Photograph */}
+              <div className="lg:col-span-5 flex flex-col justify-between p-5 sm:p-6 rounded-2xl bg-[#091420] text-white border border-[#1E2D42] shadow-2xl relative overflow-hidden">
+                {/* Strategic Image: African Peer Mentorship in Action */}
+                <div className="relative h-44 sm:h-48 w-full rounded-xl overflow-hidden mb-4 border border-white/10 shadow-inner group">
+                  <Image
+                    src="/images/legacy-mentorship.jpg"
+                    alt="Living Legacy Mentorship in Action"
+                    fill
+                    unoptimized
+                    sizes="(max-width: 768px) 100vw, 400px"
+                    className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#091420] via-transparent to-transparent" />
+                  <span className="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-[#D2F844] text-[#091420] font-sans font-black text-[9px] uppercase tracking-wider shadow-xs">
+                    Living Legacy &middot; In Action
+                  </span>
+                </div>
+
+                <div className="relative z-10 text-center sm:text-left">
+                  <h4 className="font-serif font-bold text-lg sm:text-xl text-white mb-1.5 leading-snug">
                     Appointing the Culture Champion
                   </h4>
 
-                  <p className="text-xs text-slate-300 leading-relaxed mb-6 font-sans">
-                    At the conclusion of each discussion on the culture elements, the team appoints a Culture Champion to acknowledge and reward individual enactment of these values.
+                  <p className="text-xs text-slate-300 leading-relaxed mb-5 font-sans">
+                    At the conclusion of each culture discussion, our team appoints a Culture Champion to acknowledge and reward individual enactment of these values.
                   </p>
 
                   <Link
@@ -332,14 +335,14 @@ export function LegacyShowcase() {
             </div>
 
             {/* Bottom Footer Controls for Pillar Navigation */}
-            <div className="mt-8 pt-5 border-t border-[#1E2D42] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div className="mt-8 pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[#D2F844] font-bold">
+                <span className="font-mono text-[#091420] font-bold">
                   {activeIndex + 1}
                 </span>
                 <span>/</span>
                 <span>{LEGACY_ITEMS.length}</span>
-                <span className="text-slate-500 ml-2 hidden sm:inline">
+                <span className="text-slate-400 ml-2 hidden sm:inline">
                   (Use Left / Right arrow keys to explore)
                 </span>
               </div>
@@ -349,17 +352,17 @@ export function LegacyShowcase() {
                 <button
                   type="button"
                   onClick={() => setIsAutoPlaying(!isAutoPlaying)}
-                  className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-colors flex items-center gap-1.5 text-[11px]"
+                  className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-[#091420] hover:bg-slate-50 transition-colors flex items-center gap-1.5 text-[11px] font-medium shadow-2xs"
                   title={isAutoPlaying ? "Pause auto-rotation" : "Auto-rotate pillars"}
                 >
                   {isAutoPlaying ? (
                     <>
-                      <Pause className="w-3 h-3 text-[#D2F844]" />
+                      <Pause className="w-3 h-3 text-[#091420]" />
                       <span>Pause</span>
                     </>
                   ) : (
                     <>
-                      <Play className="w-3 h-3 text-[#D2F844]" />
+                      <Play className="w-3 h-3 text-[#091420]" />
                       <span>Auto Play</span>
                     </>
                   )}
@@ -370,7 +373,7 @@ export function LegacyShowcase() {
                     type="button"
                     onClick={() => setActiveIndex((prev) => (prev - 1 + LEGACY_ITEMS.length) % LEGACY_ITEMS.length)}
                     aria-label="Previous pillar"
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                    className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#091420] transition-colors cursor-pointer shadow-2xs"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -379,7 +382,7 @@ export function LegacyShowcase() {
                     type="button"
                     onClick={() => setActiveIndex((prev) => (prev + 1) % LEGACY_ITEMS.length)}
                     aria-label="Next pillar"
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                    className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#091420] transition-colors cursor-pointer shadow-2xs"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>

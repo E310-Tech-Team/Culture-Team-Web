@@ -251,6 +251,54 @@ export default function HomePage() {
               </div>
             </div>
 
+            {/* Strategic Feature: Peer Recognition in Action */}
+            <div className="mt-10 rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-6 relative h-64 sm:h-80 w-full overflow-hidden group">
+                <Image
+                  src="/images/team-recognition-celebration.jpg"
+                  alt="African Corporate Team Applauding a Colleague"
+                  fill
+                  unoptimized
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#091420]/70 via-transparent to-transparent lg:hidden" />
+                <span className="absolute bottom-3 left-3 lg:hidden px-2.5 py-1 rounded-full bg-[#D2F844] text-[#091420] font-sans font-bold text-[10px] uppercase tracking-wider">
+                  Company-Wide All-Hands Spotlight
+                </span>
+              </div>
+
+              <div className="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] uppercase tracking-widest font-mono font-bold text-[#091420] px-2.5 py-1 rounded bg-[#D2F844] inline-block mb-3.5">
+                    Peer Recognition In Action
+                  </span>
+                  <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#091420] tracking-tight mb-3">
+                    Values Are Celebrated When They Are Seen
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans mb-6">
+                    Real culture is built through the everyday moments we share. Every month, we come together to celebrate our Culture Champion with the distinguished Desk Plaque, a ₦20,000 cash honorarium, and cross-departmental acclaim in the office reception and company all-hands.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <Link
+                    href="/nominate"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#091420] hover:bg-[#1E2D42] text-white font-bold text-xs tracking-wide transition-all shadow-xs"
+                  >
+                    <span>Nominate a Colleague</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#D2F844]" />
+                  </Link>
+                  <Link
+                    href="/about#criteria"
+                    className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#091420] font-semibold text-xs transition-colors border border-slate-200"
+                  >
+                    Review Selection Criteria
+                  </Link>
+                </div>
+              </div>
+            </div>
+
             {/* Quick Link to About Us */}
             <div className="mt-10 text-center">
               <Link
