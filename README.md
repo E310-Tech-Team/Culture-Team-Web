@@ -118,7 +118,21 @@ For production, provide the variables through your hosting platform or server se
 
 The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. This applies the schema and cleanup migrations; it is safe to rerun. The legacy JSON import is optional and only runs if `data/nominations.json` exists. Demo nominations formerly bundled there are removed by migration 002 and are no longer seeded. The sample Docker password is for local development only.
 
-For a self-hosted Node process, run the migration, then build and start with the production environment already loaded:
+For Docker Compose on a VM, prepare the ignored production environment file and set all required values (including SMTP credentials) directly on the server:
+
+```bash
+cp deploy/production.env.example .env.production
+```
+
+Generate a URL-safe database password with `openssl rand -hex 32`, then edit `.env.production` on the VM. Keep this file private; `.env*` files are excluded from Git and Docker build contexts. Deploy and migrate with:
+
+```bash
+docker compose -f docker-compose.production.yml --env-file .env.production build app
+docker compose -f docker-compose.production.yml --env-file .env.production run --rm app npm run db:migrate:deploy
+docker compose -f docker-compose.production.yml --env-file .env.production up -d
+```
+
+The production Compose file keeps PostgreSQL private to the Compose network and stores its data in a persistent volume. Put a TLS-terminating reverse proxy in front of the app. For a self-hosted Node process instead, run the migration, then build and start with the production environment already loaded:
 
 ```bash
 npm run db:migrate:deploy
@@ -126,7 +140,7 @@ npm run build
 npm start
 ```
 
-For Docker, run `npm run db:migrate:deploy` inside the application container with the same production environment before exposing the app. Do not copy `.env.local` or production database credentials into the repository.
+Do not copy `.env.local` or production database credentials into the repository.
 
 Staff enter a six-digit code sent to their `@r4cglobal.org` email. Codes expire after 10 minutes, allow at most five attempts, and can be requested once per minute and at most three times per hour per email and voting purpose. A successful verification creates an HttpOnly, database-backed session that expires after four hours. The same verified email must be used for the subsequent nomination or finalist ballot.
 
