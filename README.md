@@ -28,31 +28,24 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind
 - **SOP Timeline**: Monthly schedule covering nomination windows, vetting cycles, voting stages, and monthly award presentations.
 - **Reward Package**: Comprehensive outline of tangible rewards, company-wide spotlights, executive dinners, and certificates of distinction.
 
-### 3. 13-Question Nomination System (`/nominate`)
-- **Interactive Scattered CHAMPION Background (`ScatteredChampionBg.tsx`)**:
-  - Floating, draggable letters spelling **C-H-A-M-P-I-O-N** with physics-based drag constraints and gentle sinusoidal floating.
-  - Connected by an ultra-thin, animated constellation hairline SVG with numbered satellite order pills (`01`–`08`).
-  - Spaced using 10+ year senior UI/UX spacing standards inside a bounded `max-w-[1440px]` canvas, preserving generous negative space (60px–170px margins) around the central form card on widescreen displays.
-- **13 Comprehensive Evaluation Questions** partitioned into 4 progressive steps:
-  1. **Candidate Identity & Role**: Nominee selection, department, and foundational leadership traits.
-  2. **Core Behavioral Metrics**: Integrity in action, operational consistency, work ethic, and composure under pressure.
-  3. **Peer Impact & Initiative**: Ownership and accountability, lifting colleagues up, empathy/respect, and proactive initiative.
-  4. **Standout Moment & Final Case**: Concrete monthly evidence, collective workplace impact, and concluding nomination rationale.
-- **Autosave to `localStorage`**: Work is preserved automatically so team members never lose answers during interruptions.
-- **Privacy Controls**: Full support for either disclosed or 100% anonymous nominations.
-- **Mobile-First UX**: Configured with `text-base sm:text-sm` inputs to eliminate intrusive auto-zoom on iOS Safari, responsive step indicators, and full-width touch actions.
-- **Submission Delight**: Interactive canvas confetti explosion upon successful submission.
+### 3. Staff Nominations (`/voting`)
+- Staff enter their `@r4cglobal.org` address and verify it with a six-digit email code before the nomination form is available; no staff password or account is required.
+- Nominations and duplicate checks are stored in PostgreSQL. Anonymous submissions hide submitter details in admin views while retaining the email internally for duplicate prevention.
+- LEGACY Champion nominations are limited to active managers in the admin-maintained roster. Community categories are open to staff using the company email domain.
+- OTP codes expire after ten minutes, allow five attempts, and are rate-limited per email and voting purpose.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
-- **Passcode-Gated Access**: Restricted entry for Culture Team committee members (`culture2026`).
+- **Server-side admin authentication**: Admins sign in with an allowlisted email and password; sessions use an HttpOnly cookie.
 - **Live Participation Analytics**: Summary metric cards tracking total submissions, unique candidates nominated, and completion rates.
 - **Candidate Leaderboard**: Automatic nomination tally per colleague, allowing rapid shortlisting for Phase 2 voting.
 - **Full 13-Question Submission Inspector**: Interactive modal drawer displaying detailed answers, nominator identity (or anonymous flag), and submission timestamps.
 - **One-Click CSV Export**: Instant download of all nomination records formatted with UTF-8 BOM encoding for seamless out-of-the-box compatibility with **Microsoft Excel** and **Google Sheets**.
 - **Responsive Table Layout**: Swipeable table viewport with mobile indicator for seamless review on smartphones and tablets.
 
-### 5. Phase 2 Voting Portal (`/voting`)
-- Pre-configured election interface ready to unlock candidate ballots once the Culture Team finalizes the nomination shortlist.
+### 5. Finalist Voting (`/finalists`, `/admin/ballot`)
+- The finalist ballot remains closed until an admin publishes it. Admins edit finalist categories, descriptions, names, departments, details, and optional photo URLs.
+- Staff verify their company email with an OTP before viewing the live ballot and submit one choice per enabled category. PostgreSQL enforces one ballot per normalized email and category.
+- Admins can view finalist vote totals, close the ballot, and maintain the manager eligibility roster.
 
 ### 6. Global Navigation & Layout
 - **Glassmorphic Sticky Navbar**: Includes brand logo, quick links, and a top-edge spring-damped reading progress bar (`useScroll` + `useSpring`).
@@ -95,7 +88,7 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind
 ## 🚀 Running Locally
 
 ### Prerequisites
-- Node.js 18.18+ or Node.js 20+
+- Node.js 20.9+
 - npm, pnpm, or yarn
 
 ### Installation
@@ -110,6 +103,32 @@ cd Culture-Team-Web
 # Install dependencies
 npm install
 ```
+
+### Database Setup
+
+Copy `.env.example` to `.env.local`, configure `ADMIN_EMAILS`, a strong `ADMIN_BOOTSTRAP_PASSWORD`, and an independent `OTP_SECRET` with at least 32 characters. To enable staff verification, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` using your organization’s SMTP credentials. TLS is required by default; only disable `SMTP_REQUIRE_TLS` when using a local test mail server. The password and secrets belong only in the ignored `.env.local` file or deployment secret manager; they are not shown on the authentication screen.
+
+```bash
+cp .env.example .env.local
+docker compose up -d postgres
+npm run db:migrate
+```
+
+For production, provide the variables through your hosting platform or server secret manager. Set `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, a new strong `ADMIN_BOOTSTRAP_PASSWORD`, an independent `OTP_SECRET` of at least 32 characters, and all SMTP variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`). Use the organization's approved sender address; keep TLS enabled. Never commit production credentials or database URLs. Production cookies are marked secure automatically.
+
+The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. This applies the schema and cleanup migrations; it is safe to rerun. The legacy JSON import is optional and only runs if `data/nominations.json` exists. Demo nominations formerly bundled there are removed by migration 002 and are no longer seeded. The sample Docker password is for local development only.
+
+For a self-hosted Node process, run the migration, then build and start with the production environment already loaded:
+
+```bash
+npm run db:migrate:deploy
+npm run build
+npm start
+```
+
+For Docker, run `npm run db:migrate:deploy` inside the application container with the same production environment before exposing the app. Do not copy `.env.local` or production database credentials into the repository.
+
+Staff enter a six-digit code sent to their `@r4cglobal.org` email. Codes expire after 10 minutes, allow at most five attempts, and can be requested once per minute and at most three times per hour per email and voting purpose. A successful verification creates an HttpOnly, database-backed session that expires after four hours. The same verified email must be used for the subsequent nomination or finalist ballot.
 
 ### Development Server
 
@@ -137,7 +156,9 @@ npm run start
 ```
 Culture-Team-Web/
 ├── data/
-│   └── nominations.json             # Persistent local JSON store for form submissions
+│   └── nominations.json             # Legacy submissions imported during database migration
+├── db/
+│   └── migrations/                  # PostgreSQL schema
 ├── public/
 │   ├── images/                      # Authentic Black African corporate imagery
 │   │   ├── hero-african-team.jpg    # Hero presentation photo
@@ -158,11 +179,14 @@ Culture-Team-Web/
 │   │   ├── about/
 │   │   │   └── page.tsx             # Culture Charter, SOP timeline, and rewards
 │   │   ├── nominate/
-│   │   │   └── page.tsx             # 13-question nomination form with autosave
+│   │   │   └── page.tsx             # Awards overview
 │   │   ├── admin/
-│   │   │   └── page.tsx             # Passcode-protected collation, leaderboard & CSV export
+│   │   │   ├── page.tsx             # Server-authenticated collation, leaderboard & CSV export
+│   │   │   └── ballot/page.tsx      # Finalist and manager roster administration
 │   │   ├── voting/
-│   │   │   └── page.tsx             # Phase 2 company-wide voting portal
+│   │   │   └── page.tsx             # Email-OTP-gated staff nominations
+│   │   ├── finalists/
+│   │   │   └── page.tsx             # Published finalist ballot
 │   │   └── api/
 │   │       └── nominations/
 │   │           ├── route.ts         # REST handler for submissions and stats tally
@@ -179,7 +203,7 @@ Culture-Team-Web/
 │   │       └── TiltCard.tsx         # 3D interactive tilt cards
 │   └── lib/
 │       ├── types.ts                 # TypeScript types for questions, submissions & stats
-│       └── dataStore.ts             # File system data persistence and tallying engine
+│       └── dataStore.ts             # Legacy JSON helpers (not used by the live API)
 ├── package.json                     # Dependencies, scripts, and package metadata
 ├── tsconfig.json                    # TypeScript compiler configuration
 └── README.md                        # Project documentation
@@ -190,7 +214,8 @@ Culture-Team-Web/
 ## 🔒 Security & Data Privacy
 
 - **Anonymous Submissions**: Staff members can submit honest peer appraisals without their identity being recorded.
-- **Admin Authentication**: Access to the nomination tally, leaderboard, and individual submissions is protected behind a Culture Team committee passcode.
+- **Admin Authentication**: Nomination, roster, ballot configuration, and export APIs require a server-validated admin session and allowlisted email.
+- **Staff email verification**: Nomination and finalist APIs require a valid OTP session bound to the verified company email and voting purpose.
 - **Sanitized Export**: Form exports strip insecure characters and include UTF-8 BOM encoding to protect spreadsheet formulas and ensure universal character compatibility.
 
 ---

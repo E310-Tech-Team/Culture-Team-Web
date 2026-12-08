@@ -62,7 +62,7 @@ export default function HomePage() {
             >
               {/* Culture Champion - Crisp White with Subtle Shadow on Cinematic Background */}
               <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-serif font-black text-white tracking-[-0.03em] leading-tight select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)] break-words sm:whitespace-nowrap">
-                Culture Champion
+                End-of-Year Awards
               </h1>
 
               {/* Sophisticated Editorial Lockup */}
@@ -70,10 +70,10 @@ export default function HomePage() {
                 <div className="w-8 sm:w-16 h-px bg-gradient-to-r from-transparent to-[#D2F844]/60" />
                 <div className="flex items-baseline gap-2 sm:gap-2.5">
                   <span className="font-serif italic text-xl sm:text-2xl md:text-3xl text-slate-100 font-light tracking-wide drop-shadow-sm">
-                    of the
+                    Celebrating
                   </span>
                   <span className="text-xs sm:text-sm md:text-base font-sans uppercase tracking-[0.3em] font-extrabold text-[#D2F844] drop-shadow-sm">
-                    Month
+                    Leadership &amp; Community
                   </span>
                 </div>
                 <div className="w-8 sm:w-16 h-px bg-gradient-to-l from-transparent to-[#D2F844]/60" />
@@ -99,9 +99,8 @@ export default function HomePage() {
               transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
               className="text-sm sm:text-base text-slate-100 leading-relaxed font-sans max-w-2xl mx-auto mb-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]"
             >
-              A monthly recognition initiative celebrating colleagues who lead by example
-              and embody our core values in daily work. Values are not just words on a wall—they are
-              the everyday actions we see, feel, and celebrate together.
+              Celebrating the LEGACY Culture Champion and the vibrant personalities,
+              friendships, and moments that make our office community special.
             </motion.p>
 
             {/* Primary Action Buttons */}
@@ -116,7 +115,7 @@ export default function HomePage() {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-[#D2F844] hover:bg-[#C2E834] text-[#091420] font-bold text-sm tracking-wide shadow-[0_0_25px_rgba(210,248,68,0.35)] hover:shadow-[0_0_35px_rgba(210,248,68,0.5)] transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 <Award className="w-4 h-4 text-[#091420]" />
-                <span>Nominate a Champion</span>
+                <span>Explore the Awards</span>
                 <ArrowRight className="w-4 h-4 text-[#091420]" />
               </Link>
 
@@ -124,7 +123,7 @@ export default function HomePage() {
                 href="/about"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md font-bold text-sm transition-all shadow-xs"
               >
-                <span>Read Full About Us</span>
+                <span>Read About</span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </Link>
             </motion.div>
@@ -155,7 +154,7 @@ export default function HomePage() {
                 What This Initiative Achieves
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-2 font-sans">
-                Three core objectives guiding our recognition program every month:
+                Two complementary tracks celebrating leadership and community:
               </p>
             </motion.div>
 
@@ -174,14 +173,14 @@ export default function HomePage() {
                     <Target className="w-5 h-5" />
                   </div>
                   <h3 className="text-lg font-serif font-bold text-[#091420] mb-2">
-                    Spotlight Living Values
+                    Recognize Living Leadership
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans">
-                    Transforming organizational values into observable everyday actions that teams can clearly see, feel, and emulate.
+                    The LEGACY Culture Champion celebrates observable values in everyday leadership and team impact.
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-slate-100 text-xs font-semibold text-slate-500">
-                  Monthly spotlight themes
+                  Six LEGACY pillars
                 </div>
               </motion.div>
 
@@ -199,14 +198,14 @@ export default function HomePage() {
                     <Users2 className="w-5 h-5" />
                   </div>
                   <h3 className="text-lg font-serif font-bold text-[#091420] mb-2">
-                    100% Peer-Nominated
+                    Celebrate Every Personality
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans">
-                    Giving every team member an equal voice to acknowledge, appreciate, and celebrate colleagues across all departments.
+                    Fifteen staff-voted categories give colleagues a respectful, fun way to recognize friendships and office moments.
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-slate-100 text-xs font-semibold text-slate-500">
-                  Open to all employees
+                  Voluntary staff participation
                 </div>
               </motion.div>
 
@@ -224,22 +223,14 @@ export default function HomePage() {
                     <Trophy className="w-5 h-5" />
                   </div>
                   <h3 className="text-lg font-serif font-bold text-[#091420] mb-2">
-                    Meaningful Rewards
+                    Maintain a Fair Process
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-sans">
-                    Celebrating each winner with{" "}
-                    <span className="inline-flex items-center px-2.5 py-0.5 my-0.5 rounded-lg bg-[#D2F844] text-[#091420] font-mono font-black text-sm tracking-tight shadow-xs border border-[#C2E834]">
-                      ₦20,000 cash
-                    </span>
-                    , the{" "}
-                    <span className="font-serif font-bold italic text-[#091420] bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 underline decoration-[#D2F844] decoration-2 underline-offset-2">
-                      distinguished Desk Plaque
-                    </span>
-                    , and company-wide recognition.
+                    Transparent briefings, category-fit reviews, confidentiality, and clear management or voting selection methods.
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-slate-100 text-xs font-semibold text-slate-500">
-                  Honoring true consistency
+                  Separate from HR appraisals
                 </div>
               </motion.div>
             </div>
@@ -267,10 +258,10 @@ export default function HomePage() {
               <div className="lg:col-span-6 p-5 sm:p-8 md:p-10 flex flex-col justify-between">
                 <div>
                   <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#091420] tracking-tight mb-3">
-                    Values Are Celebrated When They Are Seen
+                    Leadership and Community Are Both Worth Celebrating
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans mb-6">
-                    Real culture is built through the everyday moments we share. Every month, we come together to celebrate our Culture Champion with the distinguished Desk Plaque, a ₦20,000 cash honorarium, and cross-departmental acclaim in the office reception and company all-hands.
+                    The end-of-year awards bring both dimensions together: the LEGACY Champion recognized for leadership, and staff-voted community awards that highlight the personalities and friendships that strengthen everyday work.
                   </p>
                 </div>
 
@@ -279,14 +270,14 @@ export default function HomePage() {
                     href="/nominate"
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#091420] hover:bg-[#1E2D42] text-white font-bold text-xs tracking-wide transition-all shadow-xs"
                   >
-                    <span>Nominate a Colleague</span>
+                    <span>Explore the Award Tracks</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#D2F844]" />
                   </Link>
                   <Link
                     href="/about#criteria"
                     className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#091420] font-semibold text-xs transition-colors border border-slate-200"
                   >
-                    Review Selection Criteria
+                    Review the Full Guide
                   </Link>
                 </div>
               </div>
@@ -304,7 +295,7 @@ export default function HomePage() {
                 href="/about"
                 className="inline-flex items-center gap-2 text-xs font-bold text-[#091420] hover:text-slate-600 transition-colors group"
               >
-                <span>Want to see full selection criteria, SOP timelines, and guidelines? Visit the About Us page</span>
+                <span>View the LEGACY process, community categories, and guidelines on the About page</span>
                 <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
               </Link>
             </motion.div>
@@ -344,11 +335,11 @@ export default function HomePage() {
             </span>
 
             <h2 className="text-3xl sm:text-4xl font-serif font-bold text-white mb-4 tracking-tight">
-              Ready to Nominate a Champion?
+              Ready to Explore the Awards?
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto font-sans">
-              Takes just 3–5 minutes to submit your colleague. Your nomination ensures outstanding work and positive culture never go unnoticed.
+              Learn how the LEGACY Champion is selected, review all 15 community categories, and understand the voting and nomination rules.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -356,7 +347,7 @@ export default function HomePage() {
                 href="/nominate"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl bg-[#D2F844] hover:bg-[#C2E834] text-[#091420] font-bold text-sm tracking-wide shadow-xl transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
-                <span>Begin Nomination Form</span>
+                <span>View Awards Information</span>
                 <ArrowRight className="w-4 h-4 text-[#091420]" />
               </Link>
 
@@ -364,7 +355,7 @@ export default function HomePage() {
                 href="/about"
                 className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm transition-colors border border-white/15"
               >
-                Explore About Us
+                Learn More
               </Link>
             </div>
           </motion.div>

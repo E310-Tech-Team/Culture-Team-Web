@@ -1,28 +1,48 @@
 import { NextResponse } from "next/server";
-import { getAllNominations } from "@/lib/dataStore";
+import { requireAdmin } from "@/lib/auth";
+import { getPool } from "@/lib/db";
 
 export async function GET() {
   try {
-    const nominations = getAllNominations();
+    if (!(await requireAdmin())) {
+      return NextResponse.json({ success: false, error: "Admin access required." }, { status: 401 });
+    }
+    const { rows: nominations } = await getPool().query(
+      `SELECT id, created_at AS "createdAt", award_track AS "awardTrack",
+              award_category AS "awardCategory", nominee_name AS "nomineeName",
+              nominee_department AS "nomineeDepartment", nomination_reason AS "nominationReason",
+              friendship_clique_members AS "friendshipCliqueMembers",
+              selected_legacy_pillars AS "selectedLegacyPillars",
+              legacy_responses AS "legacyResponses",
+              nominator_role AS "nominatorRole", nominator_name AS "nominatorName",
+              nominator_email AS "nominatorEmail", nominator_department AS "nominatorDepartment",
+              is_anonymous AS "isAnonymous"
+         FROM nominations ORDER BY created_at DESC`,
+    );
 
     const headers = [
       "Submission ID",
       "Date Submitted",
+      "Award Track",
+      "Award Category",
       "Nominee Name",
       "Nominee Department",
-      "Q1. Who are you nominating?",
-      "Q2. Good Example to Others",
-      "Q3. Workplace Integrity",
-      "Q4. Consistency",
-      "Q5. Strong Work Ethic",
-      "Q6. Pressure & Difficult Situations",
-      "Q7. Ownership & Accountability",
-      "Q8. Helping Others Grow",
-      "Q9. Respect & Consideration",
-      "Q10. Initiative",
-      "Q11. Leadership Moment This Month",
-      "Q12. Workplace Impact if All Behaved Like Them",
-      "Q13. Why Deserves Culture Champion",
+      "Nomination Reason",
+      "Friendship Clique Members",
+      "LEGACY Pillars",
+      "Good Example",
+      "Integrity",
+      "Consistency",
+      "Work Ethic",
+      "Pressure Handling",
+      "Ownership and Accountability",
+      "Helping Others",
+      "Respect and Consideration",
+      "Initiative",
+      "Leadership Moment",
+      "Workplace Impact",
+      "Why Culture Champion",
+      "Submitter Role",
       "Nominator Status",
       "Nominator Name",
       "Nominator Email",
@@ -31,28 +51,28 @@ export async function GET() {
 
     const escapeCsv = (val: string | undefined | null) => {
       if (!val) return '""';
-      const clean = String(val).replace(/"/g, '""');
+      const value = String(val);
+      const spreadsheetSafe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+      const clean = spreadsheetSafe.replace(/"/g, '""');
       return `"${clean}"`;
     };
 
     const rows = nominations.map((item) => [
       escapeCsv(item.id),
       escapeCsv(new Date(item.createdAt).toLocaleString()),
+      escapeCsv(item.awardTrack || "legacy"),
+      escapeCsv(item.awardCategory || "LEGACY Culture Champion"),
       escapeCsv(item.nomineeName),
       escapeCsv(item.nomineeDepartment || "N/A"),
-      escapeCsv(item.nomineeName),
-      escapeCsv(item.goodExample),
-      escapeCsv(item.integrity),
-      escapeCsv(item.consistency),
-      escapeCsv(item.workEthic),
-      escapeCsv(item.pressureHandling),
-      escapeCsv(item.ownershipAccountability),
-      escapeCsv(item.helpingOthers),
-      escapeCsv(item.respectConsideration),
-      escapeCsv(item.initiative),
-      escapeCsv(item.leadershipMoment),
-      escapeCsv(item.workplaceImpact),
-      escapeCsv(item.whyChampion),
+      escapeCsv(item.nominationReason || ""),
+      escapeCsv(item.friendshipCliqueMembers || ""),
+      escapeCsv(item.selectedLegacyPillars?.join("; ") || ""),
+      ...[
+        "goodExample", "integrity", "consistency", "workEthic", "pressureHandling",
+        "ownershipAccountability", "helpingOthers", "respectConsideration", "initiative",
+        "leadershipMoment", "workplaceImpact", "whyChampion",
+      ].map((key) => escapeCsv(item.legacyResponses?.[key])),
+      escapeCsv(item.nominatorRole || "staff"),
       escapeCsv(item.isAnonymous ? "Anonymous" : "Disclosed"),
       escapeCsv(item.isAnonymous ? "Anonymous" : item.nominatorName || "N/A"),
       escapeCsv(item.isAnonymous ? "N/A" : item.nominatorEmail || "N/A"),
