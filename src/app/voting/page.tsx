@@ -1,116 +1,317 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { Award, ArrowRight, Clock, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { Dropdown } from "@/components/Dropdown";
+import { StaffEmailOtp } from "@/components/StaffEmailOtp";
+import { COMMUNITY_AWARD_CATEGORIES, CULTURE_QUESTIONS, LEGACY_PILLARS } from "@/lib/types";
+import { ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
+
+type AwardTrack = "community" | "legacy";
+
+const EMPTY_LEGACY_RESPONSES: Record<string, string> = {
+  goodExample: "",
+  integrity: "",
+  consistency: "",
+  workEthic: "",
+  pressureHandling: "",
+  ownershipAccountability: "",
+  helpingOthers: "",
+  respectConsideration: "",
+  initiative: "",
+  leadershipMoment: "",
+  workplaceImpact: "",
+  whyChampion: "",
+};
 
 export default function VotingPage() {
-  const [stats, setStats] = useState({ totalSubmissions: 3, uniqueNominees: 2 });
+  const [track, setTrack] = useState<AwardTrack>("community");
+  const [category, setCategory] = useState<string>(COMMUNITY_AWARD_CATEGORIES[0]);
+  const [nomineeName, setNomineeName] = useState("");
+  const [nomineeDepartment, setNomineeDepartment] = useState("");
+  const [voterEmail, setVoterEmail] = useState("");
+  const [emailAccessGranted, setEmailAccessGranted] = useState(false);
+  const [nominatorName, setNominatorName] = useState("");
+  const [nominatorDepartment, setNominatorDepartment] = useState("");
+  const [legacyResponses, setLegacyResponses] = useState(EMPTY_LEGACY_RESPONSES);
+  const [reason, setReason] = useState("");
+  const [cliqueMembers, setCliqueMembers] = useState("");
+  const [selectedPillars, setSelectedPillars] = useState<string[]>([]);
+  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [selfNomination, setSelfNomination] = useState(false);
+  const [acceptedRules, setAcceptedRules] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/nominations")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.stats) {
-          setStats({
-            totalSubmissions: data.stats.totalSubmissions,
-            uniqueNominees: data.stats.uniqueNominees,
-          });
-        }
-      })
-      .catch((err) => console.error(err));
+  const switchTrack = (nextTrack: AwardTrack) => {
+    setTrack(nextTrack);
+    setError("");
+    setSuccess(false);
+  };
+
+  const togglePillar = (pillar: string) => {
+    setSelectedPillars((current) =>
+      current.includes(pillar) ? current.filter((item) => item !== pillar) : [...current, pillar]
+    );
+  };
+
+  const handleStaffVerified = useCallback((verifiedEmail: string) => {
+    setVoterEmail(verifiedEmail);
+    setEmailAccessGranted(true);
   }, []);
 
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError("");
+    setSuccess(false);
+
+    if (!nomineeName.trim()) {
+      setError("Enter the nominee's full name.");
+      return;
+    }
+    if (track === "community" && !reason.trim()) {
+      setError("Share a brief, respectful reason for this nomination.");
+      return;
+    }
+    if (track === "legacy" && CULTURE_QUESTIONS.some((question) =>
+      question.id !== "nomineeName" && !legacyResponses[question.id]?.trim(),
+    )) {
+      setError("Answer each LEGACY Champion question before submitting.");
+      return;
+    }
+    if (!isAnonymous && !nominatorName.trim()) {
+      setError("Enter your name or select anonymous submission.");
+      return;
+    }
+    if (track === "community" && category === "Best Friendship Clique" && !cliqueMembers.trim()) {
+      setError("Add the group name and all members for the friendship clique.");
+      return;
+    }
+    if (track === "legacy" && selectedPillars.length === 0) {
+      setError("Select at least one LEGACY pillar that supports this nomination.");
+      return;
+    }
+    if (selfNomination) {
+      setError("Self-nominations are not allowed unless the organisers explicitly permit them.");
+      return;
+    }
+    if (!acceptedRules) {
+      setError("Confirm that you have followed the nomination rules.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/nominations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          awardTrack: track,
+          awardCategory: track === "community" ? category : "LEGACY Culture Champion",
+          nomineeName: nomineeName.trim(),
+          nomineeDepartment: nomineeDepartment.trim(),
+          nominatorName: isAnonymous ? "" : nominatorName.trim(),
+          voterEmail,
+          nominatorDepartment: isAnonymous ? "" : nominatorDepartment.trim(),
+          isAnonymous,
+          selfNomination,
+          nominationReason: track === "community" ? reason.trim() : legacyResponses.whyChampion.trim(),
+          friendshipCliqueMembers: track === "community" && category === "Best Friendship Clique" ? cliqueMembers.trim() : "",
+          selectedLegacyPillars: track === "legacy" ? selectedPillars : [],
+          acceptedRules,
+          ...legacyResponses,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Could not submit your nomination.");
+      }
+      setSuccess(true);
+      setNomineeName("");
+      setNomineeDepartment("");
+      setReason("");
+      setLegacyResponses({ ...EMPTY_LEGACY_RESPONSES });
+      setCliqueMembers("");
+      setSelectedPillars([]);
+      setAcceptedRules(false);
+      setSelfNomination(false);
+    } catch (submissionError) {
+      setError(submissionError instanceof Error ? submissionError.message : "Could not submit your nomination.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
       <Navbar />
-
       <main className="flex-1 py-8 sm:py-14 md:py-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          {/* Phase Notice */}
-          <div className="flex items-center justify-center gap-1.5 text-xs uppercase tracking-widest font-bold text-slate-500 mb-6">
-            <Clock className="w-3.5 h-3.5 text-slate-400" />
-            <span>Phase 2: Coming Soon</span>
-          </div>
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <section className="mb-8 text-center">
+            <span className="text-xs uppercase tracking-[0.24em] font-bold text-slate-500">End-of-Year Awards</span>
+            <h1 className="mt-2 text-3xl sm:text-5xl font-serif font-bold text-[#091420]">Submit an award nomination</h1>
+            <p className="mt-3 max-w-2xl mx-auto text-sm sm:text-base text-slate-600">
+              Choose the LEGACY Culture Champion or one of the 15 community award categories.
+            </p>
+          </section>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-[#091420] mb-3 sm:mb-4">
-            Culture Champion Voting Portal
-          </h1>
-
-          <p className="text-base sm:text-lg text-slate-600 max-w-xl mx-auto mb-10 leading-relaxed">
-            The final voting ballot will open here once the nomination window
-            closes and the Culture Team finishes collating the top candidates.
-          </p>
-
-          {/* Current Status Box */}
-          <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-5 sm:p-8 md:p-10 shadow-sm text-left max-w-2xl mx-auto mb-8 sm:mb-12">
-            <div className="flex items-center gap-3 pb-6 border-b border-slate-200">
-              <div className="w-12 h-12 rounded-2xl bg-[#091420] text-[#D2F844] text-[#091420] flex items-center justify-center shrink-0">
-                <Award className="w-6 h-6" />
-              </div>
+          {!emailAccessGranted ? (
+            <div>
+              <StaffEmailOtp purpose="nominations" onVerified={handleStaffVerified} />
+              <Link href="/finalists" className="inline-flex mt-6 text-xs font-semibold text-slate-600 underline underline-offset-4">Go to finalist voting</Link>
+            </div>
+          ) : (
+            <>
+          {success && (
+            <div className="mb-6 p-5 rounded-2xl border border-emerald-200 bg-emerald-50 flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
               <div>
-                <h3 className="text-lg font-serif font-bold text-[#091420]">
-                  Phase 1 is Currently Live
-                </h3>
-                <p className="text-xs text-slate-600">
-                  Help determine who makes it to the final ballot by submitting your nominations.
-                </p>
+                <h2 className="text-sm font-bold text-emerald-900">Nomination submitted</h2>
+                <p className="mt-1 text-xs text-emerald-800">The response has been recorded and is available in the Culture Team admin portal.</p>
               </div>
             </div>
+          )}
 
-            <div className="py-6 space-y-4">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-600 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Nominations Recorded So Far:
-                </span>
-                <span className="font-bold text-[#091420] font-mono text-sm">
-                  {stats.totalSubmissions} Citations
-                </span>
+          <form onSubmit={handleSubmit} className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="h-1.5 bg-[#D2F844]" />
+            <div className="p-5 sm:p-8 md:p-10">
+              <div className="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200 mb-8">
+                <button type="button" onClick={() => switchTrack("community")} className={`px-4 py-3 rounded-xl text-sm font-bold transition-colors ${track === "community" ? "bg-[#091420] text-white shadow-sm" : "text-slate-600"}`}>
+                  Community awards
+                </button>
+                <button type="button" onClick={() => switchTrack("legacy")} className={`px-4 py-3 rounded-xl text-sm font-bold transition-colors ${track === "legacy" ? "bg-[#091420] text-white shadow-sm" : "text-slate-600"}`}>
+                  LEGACY Champion
+                </button>
               </div>
 
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-600 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Unique Colleagues Nominated:
-                </span>
-                <span className="font-bold text-[#091420] font-mono text-sm">
-                  {stats.uniqueNominees} Colleagues
-                </span>
+              {track === "community" ? (
+                <div className="mb-7">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Award category</label>
+                  <Dropdown
+                    value={category}
+                    onChange={setCategory}
+                    ariaLabel="Award category"
+                    options={COMMUNITY_AWARD_CATEGORIES.map((item) => ({ label: item, value: item }))}
+                  />
+                </div>
+              ) : (
+                <div className="mb-7 p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">LEGACY pillars supported</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {LEGACY_PILLARS.map((pillar) => (
+                      <button key={pillar} type="button" onClick={() => togglePillar(pillar)} className={`px-4 py-3 rounded-xl border text-left text-xs font-semibold transition-colors ${selectedPillars.includes(pillar) ? "bg-[#091420] border-[#091420] text-white" : "bg-white border-slate-200 text-slate-700"}`}>
+                        {selectedPillars.includes(pillar) ? "✓ " : ""}{pillar}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {track === "legacy" && (
+                <div className="mb-7 p-5 rounded-2xl bg-[#091420] text-white">
+                  <p className="text-sm font-bold">LEGACY nominations are manager-only</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    Your email must be listed as an active manager in the admin-managed roster. Complete each response with specific examples.
+                  </p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-[#091420] mb-2">Nominee name *</label>
+                  <input value={nomineeName} onChange={(event) => setNomineeName(event.target.value)} placeholder="Full name" className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#091420] mb-2">Nominee department / unit</label>
+                  <input value={nomineeDepartment} onChange={(event) => setNomineeDepartment(event.target.value)} placeholder="Department or unit" className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" />
+                </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-600 flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-slate-600" />
-                  Voting Ballot Launch:
-                </span>
-                <span className="font-semibold text-slate-600">
-                  Following Nomination Window Close
-                </span>
+              {track === "community" && category === "Best Friendship Clique" && (
+                <div className="mt-5">
+                  <label className="block text-xs font-bold text-[#091420] mb-2">Group name and all members *</label>
+                  <input value={cliqueMembers} onChange={(event) => setCliqueMembers(event.target.value)} placeholder="Group name: Member 1, Member 2, Member 3" className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              )}
+
+              {track === "community" ? (
+                <div className="mt-5">
+                  <label className="block text-xs font-bold text-[#091420] mb-2">Why are you making this nomination? *</label>
+                  <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={5} placeholder="Give a specific, respectful reason for the nomination..." className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm resize-y" />
+                </div>
+              ) : (
+                <div className="mt-6 space-y-5">
+                  <h2 className="text-lg font-serif font-bold text-[#091420]">LEGACY Champion evaluation</h2>
+                  {CULTURE_QUESTIONS.filter((question) => question.id !== "nomineeName").map((question) => (
+                    <div key={question.id}>
+                      <label htmlFor={`legacy-${question.id}`} className="block text-sm font-bold text-[#091420]">{question.title} *</label>
+                      {question.hint && <p className="mt-1 text-xs text-slate-500">{question.hint}</p>}
+                      <textarea
+                        id={`legacy-${question.id}`}
+                        required
+                        value={legacyResponses[question.id] || ""}
+                        onChange={(event) => setLegacyResponses((current) => ({ ...current, [question.id]: event.target.value }))}
+                        rows={3}
+                        placeholder={question.placeholder}
+                        className="mt-2 w-full px-4 py-3 rounded-xl border border-slate-300 text-sm resize-y"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-7 pt-7 border-t border-slate-200">
+                <div className="flex items-center justify-between gap-4 mb-5">
+                  <div>
+                    <h2 className="text-sm font-bold text-[#091420]">Submitter information</h2>
+                    <p className="text-xs text-slate-500 mt-1">Use anonymous submission if your name should not be recorded.</p>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input type="checkbox" checked={isAnonymous} onChange={(event) => setIsAnonymous(event.target.checked)} className="h-4 w-4" />
+                    Anonymous
+                  </label>
+                </div>
+
+                {!isAnonymous && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <input value={nominatorName} onChange={(event) => setNominatorName(event.target.value)} placeholder="Your full name *" className="px-4 py-3 rounded-xl border border-slate-300 text-sm" />
+                    <input value={nominatorDepartment} onChange={(event) => setNominatorDepartment(event.target.value)} placeholder="Your department" className="px-4 py-3 rounded-xl border border-slate-300 text-sm" />
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-6 space-y-3">
+                <label className="flex items-start gap-3 text-xs text-slate-600 cursor-pointer">
+                  <input type="checkbox" checked={acceptedRules} onChange={(event) => setAcceptedRules(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>I have based this nomination on genuine appreciation and not mockery, and I followed the applicable category rules.</span>
+                </label>
+                <label className="flex items-start gap-3 text-xs text-slate-600 cursor-pointer">
+                  <input type="checkbox" checked={selfNomination} onChange={(event) => setSelfNomination(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>This is a self-nomination.</span>
+                </label>
+              </div>
+
+              {error && (
+                <div className="mt-5 p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-700">{error}</div>
+              )}
+
+              <div className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <Link href="/about" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 text-xs font-bold text-[#091420]">
+                  <ShieldCheck className="w-4 h-4" /> Review award rules
+                </Link>
+                <button type="submit" disabled={submitting} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-[#091420] text-white text-sm font-bold disabled:opacity-60">
+                  {submitting ? "Submitting..." : "Submit nomination"} <ArrowRight className="w-4 h-4 text-[#D2F844]" />
+                </button>
               </div>
             </div>
-
-            <div className="pt-6 border-t border-slate-200">
-              <Link
-                href="/nominate"
-                className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-[#091420] hover:bg-[#122238] text-white font-semibold text-sm shadow-md transition-all"
-              >
-                <Award className="w-4 h-4" />
-                Submit a Nomination Now
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="text-xs text-slate-500 flex items-center justify-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#091420]" />
-            Managed by Reach All Hub Limited Culture Team
-          </div>
+          </form>
+            </>
+          )}
         </div>
       </main>
-
       <Footer />
     </div>
   );

@@ -48,7 +48,7 @@ const LEGACY_ITEMS: LegacyItem[] = [
   {
     letter: "E",
     word: "Equip",
-    title: "Equip others",
+    title: "Equipping others",
     subtitle: "Building capacity and sharing knowledge",
     elaboration:
       "Actively sharing knowledge, tools, and technical skills so colleagues are fully empowered to succeed. Generous transfer of expertise eliminates operational bottlenecks and elevates the entire organization.",
@@ -74,7 +74,7 @@ const LEGACY_ITEMS: LegacyItem[] = [
   {
     letter: "A",
     word: "Activate",
-    title: "Activate potentials",
+    title: "Activating potential",
     subtitle: "Nurturing latent talents across teams",
     elaboration:
       "Recognizing latent talents in peers and creating safe opportunities for them to step up and shine. A culture champion spots dormant potential and instills the confidence to take bold ownership.",
@@ -87,7 +87,7 @@ const LEGACY_ITEMS: LegacyItem[] = [
   {
     letter: "C",
     word: "Coach",
-    title: "Coach intentionally",
+    title: "Coaching intentionally",
     subtitle: "Purposeful, patient colleague development",
     elaboration:
       "Fostering continuous learning, open feedback loops, and purposeful professional and personal growth. Intentional coaching turns routine daily work into high-leverage developmental milestones.",
@@ -100,7 +100,7 @@ const LEGACY_ITEMS: LegacyItem[] = [
   {
     letter: "Y",
     word: "Yield",
-    title: "Yield results through others",
+    title: "Yielding results",
     subtitle: "Achieving collective excellence together",
     elaboration:
       "Focusing on team empowerment, collective synergy, and collaborative wins rather than isolated individual glory. Sustainable success is always multiplied through the shared accomplishments of the team.",
@@ -200,7 +200,7 @@ export function LegacyShowcase() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="text-xs sm:text-sm md:text-base text-slate-600 leading-relaxed font-sans max-w-2xl mx-auto"
           >
-            This calendar year, our overarching theme is <strong className="text-[#091420] font-bold">LEGACY</strong>. Every discussion, module, and team action centers around key actionable attributes representing the updated acronym:
+            The LEGACY framework underpins the flagship End-of-Year <strong className="text-[#091420] font-bold">Culture Champion</strong>. These six pillars define the leadership and cultural principles evaluated during final selection:
           </motion.p>
         </div>
 
@@ -303,7 +303,7 @@ export function LegacyShowcase() {
                 </p>
 
                 {/* Operational Application Box */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-start gap-3.5">
+                <div className="hidden p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs items-start gap-3.5 md:flex">
                   <div className="p-1.5 rounded-lg bg-[#D2F844] text-[#091420] shrink-0 mt-0.5 border border-[#C2E834]">
                     <CheckCircle2 className="w-4 h-4 text-[#091420]" />
                   </div>
@@ -334,18 +334,18 @@ export function LegacyShowcase() {
 
                 <div className="relative z-10 text-center sm:text-left">
                   <h4 className="font-serif font-bold text-lg sm:text-xl text-white mb-1.5 leading-snug">
-                    Appointing the Culture Champion
+                    Selecting the LEGACY Culture Champion
                   </h4>
 
                   <p className="text-xs text-slate-300 leading-relaxed mb-5 font-sans">
-                    At the conclusion of each culture discussion, our team appoints a Culture Champion to acknowledge and reward individual enactment of these values.
+                    Department managers submit nominees, senior management reviews the pool and adds eligible managers, then management evaluates everyone against these six pillars.
                   </p>
 
                   <Link
                     href="/nominate"
                     className="inline-flex items-center justify-center gap-2 w-full py-3.5 px-4 rounded-xl bg-[#D2F844] hover:bg-[#C2E834] text-[#091420] font-bold text-xs tracking-wide shadow-md hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
                   >
-                    <span>Nominate for &quot;{activeItem.word}&quot;</span>
+                    <span>View the selection process</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#091420]" />
                   </Link>
                 </div>

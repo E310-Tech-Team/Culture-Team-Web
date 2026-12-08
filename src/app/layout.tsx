@@ -16,8 +16,8 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "Culture Champion: Lead by Example | Reach All Hub",
-  description: "Official nomination and culture recognition portal for Reach All Hub Limited Culture Team.",
+  title: "End-of-Year Awards | Reach All Hub",
+  description: "LEGACY Culture Champion and staff-voted community awards for Reach All Hub Limited.",
   icons: {
     icon: "/logo.png",
   },

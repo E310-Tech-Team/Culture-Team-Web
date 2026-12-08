@@ -35,10 +35,10 @@ export function Footer() {
               Home
             </Link>
             <Link href="/about" className="hover:text-white transition-colors">
-              About Us
+              About
             </Link>
             <Link href="/nominate" className="text-[#D2F844] font-semibold hover:underline transition-colors">
-              Nominate Champion
+              End-of-Year Awards
             </Link>
           </div>
         </div>
