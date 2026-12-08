@@ -60,7 +60,7 @@ export default function AboutPage() {
       <main className="flex-1">
         <section className="bg-white border-b border-slate-200 py-8 sm:py-12 md:py-14">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="max-w-5xl mx-auto px-6 sm:px-8 text-center"
           >
@@ -82,7 +82,7 @@ export default function AboutPage() {
         <section className="py-7 sm:py-10 bg-[#F8FAFC]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8">
             <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              <motion.article initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="p-3 sm:p-5 md:p-6 rounded-2xl bg-[#091420] text-white">
+              <motion.article initial={{ y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="p-3 sm:p-5 md:p-6 rounded-2xl bg-[#091420] text-white">
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#D2F844] text-[#091420] flex items-center justify-center">
                   <Award className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
@@ -93,7 +93,7 @@ export default function AboutPage() {
                 </p>
               </motion.article>
 
-              <motion.article initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="p-3 sm:p-5 md:p-6 rounded-2xl bg-white border border-slate-200">
+              <motion.article initial={{ y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="p-3 sm:p-5 md:p-6 rounded-2xl bg-white border border-slate-200">
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#091420] text-[#D2F844] flex items-center justify-center">
                   <Users2 className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>

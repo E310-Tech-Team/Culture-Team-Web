@@ -27,7 +27,7 @@ export function WordRotator() {
       <AnimatePresence mode="wait">
         <motion.span
           key={WORDS[index]}
-          initial={{ y: 22, opacity: 0, filter: "blur(3px)" }}
+          initial={{ y: 0 }}
           animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
           exit={{ y: -22, opacity: 0, filter: "blur(3px)" }}
           transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}

@@ -3,7 +3,6 @@ import { requireAdmin } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { COMMUNITY_AWARD_CATEGORIES, LEGACY_PILLARS } from "@/lib/types";
 import { isCompanyEmail } from "@/lib/security";
-import { getVerifiedStaffEmail } from "@/lib/staffAuth";
 
 function mapNomination(row: Record<string, unknown>) {
   const legacyResponses = (row.legacyResponses || {}) as Record<string, unknown>;
@@ -78,9 +77,6 @@ export async function POST(request: Request) {
 
     if (!isCompanyEmail(voterEmail)) {
       return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
-    }
-    if ((await getVerifiedStaffEmail("nominations")) !== voterEmail) {
-      return NextResponse.json({ success: false, error: "Verify your company email before submitting a nomination." }, { status: 401 });
     }
     if (!nomineeName || !reason) {
       return NextResponse.json({ success: false, error: "Nominee name and a nomination reason are required." }, { status: 400 });

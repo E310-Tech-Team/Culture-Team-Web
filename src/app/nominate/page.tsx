@@ -44,7 +44,7 @@ export default function AwardsInformationPage() {
             </Link>
 
             <motion.section
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden"
             >

@@ -1,15 +1,18 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Dropdown } from "@/components/Dropdown";
-import { StaffEmailOtp } from "@/components/StaffEmailOtp";
+import { StaffEmailGate } from "@/components/StaffEmailGate";
 import { COMMUNITY_AWARD_CATEGORIES, CULTURE_QUESTIONS, LEGACY_PILLARS } from "@/lib/types";
+import { isCompanyEmail } from "@/lib/companyEmail";
 import { ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
 
 type AwardTrack = "community" | "legacy";
+
+const NOMINATION_DRAFT_KEY = "culture-awards:nomination-draft:v1";
 
 const EMPTY_LEGACY_RESPONSES: Record<string, string> = {
   goodExample: "",
@@ -26,6 +29,91 @@ const EMPTY_LEGACY_RESPONSES: Record<string, string> = {
   whyChampion: "",
 };
 
+type NominationDraft = {
+  track: AwardTrack;
+  category: string;
+  nomineeName: string;
+  nomineeDepartment: string;
+  voterEmail: string;
+  nominatorName: string;
+  nominatorDepartment: string;
+  legacyResponses: Record<string, string>;
+  reason: string;
+  cliqueMembers: string;
+  selectedPillars: string[];
+  isAnonymous: boolean;
+  selfNomination: boolean;
+  acceptedRules: boolean;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readNominationDraft(value: unknown): NominationDraft | null {
+  if (!isRecord(value)) return null;
+
+  const legacyResponses = isRecord(value.legacyResponses) ? value.legacyResponses : {};
+  const stringFields = [
+    value.category,
+    value.nomineeName,
+    value.nomineeDepartment,
+    value.voterEmail,
+    value.nominatorName,
+    value.nominatorDepartment,
+    value.reason,
+    value.cliqueMembers,
+    ...Object.keys(EMPTY_LEGACY_RESPONSES).map((key) => legacyResponses[key]),
+  ];
+
+  if (
+    !stringFields.every((field) => typeof field === "string") ||
+    typeof value.category !== "string" ||
+    typeof value.nomineeName !== "string" ||
+    typeof value.nomineeDepartment !== "string" ||
+    typeof value.voterEmail !== "string" ||
+    typeof value.nominatorName !== "string" ||
+    typeof value.nominatorDepartment !== "string" ||
+    typeof value.reason !== "string" ||
+    typeof value.cliqueMembers !== "string" ||
+    (value.track !== "community" && value.track !== "legacy") ||
+    !COMMUNITY_AWARD_CATEGORIES.some((item) => item === value.category) ||
+    typeof value.isAnonymous !== "boolean" ||
+    typeof value.selfNomination !== "boolean" ||
+    typeof value.acceptedRules !== "boolean" ||
+    !Array.isArray(value.selectedPillars) ||
+    !value.selectedPillars.every(
+      (pillar): pillar is string => typeof pillar === "string" && LEGACY_PILLARS.some((item) => item === pillar),
+    )
+  ) {
+    return null;
+  }
+
+  const savedLegacyResponses: Record<string, string> = {};
+  for (const key of Object.keys(EMPTY_LEGACY_RESPONSES)) {
+    const response = legacyResponses[key];
+    if (typeof response !== "string") return null;
+    savedLegacyResponses[key] = response;
+  }
+
+  return {
+    track: value.track,
+    category: value.category,
+    nomineeName: value.nomineeName,
+    nomineeDepartment: value.nomineeDepartment,
+    voterEmail: value.voterEmail,
+    nominatorName: value.nominatorName,
+    nominatorDepartment: value.nominatorDepartment,
+    legacyResponses: savedLegacyResponses,
+    reason: value.reason,
+    cliqueMembers: value.cliqueMembers,
+    selectedPillars: value.selectedPillars,
+    isAnonymous: value.isAnonymous,
+    selfNomination: value.selfNomination,
+    acceptedRules: value.acceptedRules,
+  };
+}
+
 export default function VotingPage() {
   const [track, setTrack] = useState<AwardTrack>("community");
   const [category, setCategory] = useState<string>(COMMUNITY_AWARD_CATEGORIES[0]);
@@ -33,6 +121,8 @@ export default function VotingPage() {
   const [nomineeDepartment, setNomineeDepartment] = useState("");
   const [voterEmail, setVoterEmail] = useState("");
   const [emailAccessGranted, setEmailAccessGranted] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftStorageError, setDraftStorageError] = useState("");
   const [nominatorName, setNominatorName] = useState("");
   const [nominatorDepartment, setNominatorDepartment] = useState("");
   const [legacyResponses, setLegacyResponses] = useState(EMPTY_LEGACY_RESPONSES);
@@ -45,6 +135,96 @@ export default function VotingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const nominationFormRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const frameId = window.requestAnimationFrame(() => {
+      try {
+        const savedDraft = window.sessionStorage.getItem(NOMINATION_DRAFT_KEY);
+        if (savedDraft) {
+          const draft = readNominationDraft(JSON.parse(savedDraft));
+          if (draft) {
+            setTrack(draft.track);
+            setCategory(draft.category);
+            setNomineeName(draft.nomineeName);
+            setNomineeDepartment(draft.nomineeDepartment);
+            setVoterEmail(draft.voterEmail);
+            setEmailAccessGranted(isCompanyEmail(draft.voterEmail));
+            setNominatorName(draft.nominatorName);
+            setNominatorDepartment(draft.nominatorDepartment);
+            setLegacyResponses(draft.legacyResponses);
+            setReason(draft.reason);
+            setCliqueMembers(draft.cliqueMembers);
+            setSelectedPillars(draft.selectedPillars);
+            setIsAnonymous(draft.isAnonymous);
+            setSelfNomination(draft.selfNomination);
+            setAcceptedRules(draft.acceptedRules);
+          } else {
+            window.sessionStorage.removeItem(NOMINATION_DRAFT_KEY);
+          }
+        }
+      } catch {
+        window.setTimeout(() => {
+          setDraftStorageError("This browser could not restore your saved draft. Your current entries will still be available until you leave this page.");
+        }, 0);
+      } finally {
+        setDraftReady(true);
+      }
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady || !emailAccessGranted) return;
+
+    try {
+      const draft: NominationDraft = {
+        track,
+        category,
+        nomineeName,
+        nomineeDepartment,
+        voterEmail,
+        nominatorName,
+        nominatorDepartment,
+        legacyResponses,
+        reason,
+        cliqueMembers,
+        selectedPillars,
+        isAnonymous,
+        selfNomination,
+        acceptedRules,
+      };
+      window.sessionStorage.setItem(NOMINATION_DRAFT_KEY, JSON.stringify(draft));
+      window.setTimeout(() => setDraftStorageError(""), 0);
+    } catch {
+      window.setTimeout(() => {
+        setDraftStorageError("Your draft could not be saved in this browser session. Keep this page open to avoid losing your entries.");
+      }, 0);
+    }
+  }, [
+    draftReady,
+    emailAccessGranted,
+    track,
+    category,
+    nomineeName,
+    nomineeDepartment,
+    voterEmail,
+    nominatorName,
+    nominatorDepartment,
+    legacyResponses,
+    reason,
+    cliqueMembers,
+    selectedPillars,
+    isAnonymous,
+    selfNomination,
+    acceptedRules,
+  ]);
+
+  useEffect(() => {
+    if (!emailAccessGranted) return;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    nominationFormRef.current?.scrollIntoView({ behavior, block: "start" });
+  }, [emailAccessGranted]);
 
   const switchTrack = (nextTrack: AwardTrack) => {
     setTrack(nextTrack);
@@ -58,8 +238,8 @@ export default function VotingPage() {
     );
   };
 
-  const handleStaffVerified = useCallback((verifiedEmail: string) => {
-    setVoterEmail(verifiedEmail);
+  const handleStaffEmail = useCallback((email: string) => {
+    setVoterEmail(email);
     setEmailAccessGranted(true);
   }, []);
 
@@ -136,6 +316,7 @@ export default function VotingPage() {
       setLegacyResponses({ ...EMPTY_LEGACY_RESPONSES });
       setCliqueMembers("");
       setSelectedPillars([]);
+      setIsAnonymous(false);
       setAcceptedRules(false);
       setSelfNomination(false);
     } catch (submissionError) {
@@ -158,13 +339,31 @@ export default function VotingPage() {
             </p>
           </section>
 
-          {!emailAccessGranted ? (
-            <div>
-              <StaffEmailOtp purpose="nominations" onVerified={handleStaffVerified} />
-              <Link href="/finalists" className="inline-flex mt-6 text-xs font-semibold text-slate-600 underline underline-offset-4">Go to finalist voting</Link>
+          {!draftReady ? (
+            <p role="status" className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 text-center text-sm text-slate-600 shadow-sm">
+              Restoring your nomination draft...
+            </p>
+          ) : !emailAccessGranted ? (
+            <div className="space-y-5">
+              {draftStorageError && <p role="alert" className="mx-auto max-w-2xl text-center text-sm text-rose-700">{draftStorageError}</p>}
+              <StaffEmailGate onContinue={handleStaffEmail} />
+              <div className="max-w-2xl mx-auto flex justify-center">
+                <Link
+                  href="/finalists"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-[#091420] shadow-sm transition-colors hover:border-[#091420] hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2F844] focus-visible:ring-offset-2"
+                >
+                  Go to finalist voting
+                  <ArrowRight className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
           ) : (
             <>
+          {draftStorageError && (
+            <p role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              {draftStorageError}
+            </p>
+          )}
           {success && (
             <div className="mb-6 p-5 rounded-2xl border border-emerald-200 bg-emerald-50 flex items-start gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
@@ -175,9 +374,13 @@ export default function VotingPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <form ref={nominationFormRef} onSubmit={handleSubmit} className="scroll-mt-24 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="h-1.5 bg-[#D2F844]" />
             <div className="p-5 sm:p-8 md:p-10">
+              <div className="mb-6">
+                <h2 className="text-xl font-serif font-bold text-[#091420]">Nomination form</h2>
+                <p className="mt-1 text-sm text-slate-600">Choose an award track and complete the details below.</p>
+              </div>
               <div className="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200 mb-8">
                 <button type="button" onClick={() => switchTrack("community")} className={`px-4 py-3 rounded-xl text-sm font-bold transition-colors ${track === "community" ? "bg-[#091420] text-white shadow-sm" : "text-slate-600"}`}>
                   Community awards

@@ -51,7 +51,7 @@ export function ProcessDraw() {
           return (
             <motion.div
               key={s.step}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: idx * 0.12, duration: 0.4 }}

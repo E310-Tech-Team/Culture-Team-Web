@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool } from "@/lib/db";
 import { isCompanyEmail } from "@/lib/security";
-import { getVerifiedStaffEmail } from "@/lib/staffAuth";
 
 export async function GET(request: Request) {
   try {
@@ -9,10 +8,6 @@ export async function GET(request: Request) {
     if (!isCompanyEmail(email)) {
       return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
     }
-    if ((await getVerifiedStaffEmail("finalists")) !== email) {
-      return NextResponse.json({ success: false, error: "Verify your company email before viewing the finalist ballot." }, { status: 401 });
-    }
-
     const { rows } = await getPool().query(
       `SELECT s.title AS "ballotTitle", s.instructions, s.is_live AS "isLive",
               c.id AS "categoryId", c.title AS "categoryTitle", c.description,

@@ -28,13 +28,6 @@ services:
       SESSION_COOKIE_SECURE: "true"
       ADMIN_EMAILS: ${ADMIN_EMAILS:?Set ADMIN_EMAILS in .env.production}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:?Set ADMIN_BOOTSTRAP_PASSWORD in .env.production}
-      OTP_SECRET: ${OTP_SECRET:?Set OTP_SECRET in .env.production}
-      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env.production}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-true}
-      SMTP_USER: ${SMTP_USER:?Set SMTP_USER in .env.production}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:?Set SMTP_PASSWORD in .env.production}
-      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM in .env.production}
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:
