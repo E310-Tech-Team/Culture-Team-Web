@@ -36,9 +36,13 @@ export default function AdminPortalPage() {
 
   // Check session storage for admin unlock
   useEffect(() => {
-    if (sessionStorage.getItem("culture_team_auth") === "true") {
-      setIsAuthenticated(true);
-    }
+    const timeoutId = window.setTimeout(() => {
+      if (sessionStorage.getItem("culture_team_auth") === "true") {
+        setIsAuthenticated(true);
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
   // Fetch nominations

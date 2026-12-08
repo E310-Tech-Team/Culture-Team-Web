@@ -86,16 +86,20 @@ export default function NominatePage() {
 
   // Restore draft from localStorage on mount
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setFormData((prev) => ({ ...prev, ...parsed }));
-        setLastSaved("Draft restored from browser storage");
+    const timeoutId = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          setFormData((prev) => ({ ...prev, ...parsed }));
+          setLastSaved("Draft restored from browser storage");
+        }
+      } catch (e) {
+        console.warn("Could not load draft:", e);
       }
-    } catch (e) {
-      console.warn("Could not load draft:", e);
-    }
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
   // Autosave to localStorage
