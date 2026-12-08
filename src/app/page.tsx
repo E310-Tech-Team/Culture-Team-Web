@@ -55,7 +55,7 @@ export default function HomePage() {
 
             {/* Headline */}
             <motion.div
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
               className="flex flex-col items-center justify-center mb-6 text-center"
@@ -82,7 +82,7 @@ export default function HomePage() {
 
             {/* Kinetic Rotator Sub-headline */}
             <motion.div
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
               className="text-base sm:text-xl font-serif text-slate-200 mb-6 flex flex-wrap items-center justify-center drop-shadow-sm"
@@ -94,7 +94,7 @@ export default function HomePage() {
 
             {/* Clear, Concise Purpose Statement */}
             <motion.p
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
               className="text-sm sm:text-base text-slate-100 leading-relaxed font-sans max-w-2xl mx-auto mb-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]"
@@ -105,7 +105,7 @@ export default function HomePage() {
 
             {/* Primary Action Buttons */}
             <motion.div
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.4 }}
               className="flex flex-col sm:flex-row items-center justify-center gap-4"
@@ -141,7 +141,7 @@ export default function HomePage() {
         <section className="py-14 sm:py-20 md:py-24 bg-[#F8FAFC] border-b border-slate-200">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8">
             <motion.div
-              initial={{ opacity: 0, y: 28 }}
+              initial={{ y: 28 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
@@ -161,7 +161,7 @@ export default function HomePage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* Pillar 1 */}
               <motion.div
-                initial={{ opacity: 0, y: 32 }}
+                initial={{ y: 32 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{ duration: 0.65, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
@@ -186,7 +186,7 @@ export default function HomePage() {
 
               {/* Pillar 2 */}
               <motion.div
-                initial={{ opacity: 0, y: 32 }}
+                initial={{ y: 32 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{ duration: 0.65, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
@@ -211,7 +211,7 @@ export default function HomePage() {
 
               {/* Pillar 3 */}
               <motion.div
-                initial={{ opacity: 0, y: 32 }}
+                initial={{ y: 32 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{ duration: 0.65, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
@@ -237,7 +237,7 @@ export default function HomePage() {
 
             {/* Strategic Feature: Peer Recognition in Action with Viewport Reveal */}
             <motion.div
-              initial={{ opacity: 0, y: 36, scale: 0.985 }}
+              initial={{ y: 36, scale: 0.985 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
@@ -285,7 +285,6 @@ export default function HomePage() {
 
             {/* Quick Link to About Us */}
             <motion.div
-              initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.2 }}
@@ -324,7 +323,7 @@ export default function HomePage() {
           </div>
 
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}

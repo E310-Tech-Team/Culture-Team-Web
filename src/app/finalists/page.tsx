@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { StaffEmailOtp } from "@/components/StaffEmailOtp";
-import { CheckCircle2, LockKeyhole, ShieldCheck } from "lucide-react";
+import { StaffEmailGate } from "@/components/StaffEmailGate";
+import { ArrowLeft, CheckCircle2, LockKeyhole, RefreshCw, ShieldCheck } from "lucide-react";
 
 type Finalist = {
   id: string;
@@ -35,17 +35,53 @@ export default function FinalistsPage() {
   const [ballot, setBallot] = useState<Ballot | null>(null);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
+  const [statusError, setStatusError] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleStaffVerified = useCallback(async (verifiedEmail: string) => {
+  const refreshBallotStatus = useCallback(async () => {
+    try {
+      const response = await fetch("/api/finalists/status", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.success || typeof data.isLive !== "boolean") {
+        throw new Error(data.error || "Unable to check finalist voting status.");
+      }
+      setIsLive(data.isLive);
+      setStatusError("");
+      if (!data.isLive) {
+        setEmail("");
+        setHasAccess(false);
+        setBallot(null);
+      }
+    } catch (requestError) {
+      setStatusError(requestError instanceof Error ? requestError.message : "Unable to check finalist voting status.");
+    }
+  }, []);
+
+  useEffect(() => {
+    const initialCheck = window.setTimeout(() => void refreshBallotStatus(), 0);
+    const intervalId = window.setInterval(() => void refreshBallotStatus(), 15_000);
+    return () => {
+      window.clearTimeout(initialCheck);
+      window.clearInterval(intervalId);
+    };
+  }, [refreshBallotStatus]);
+
+  const handleStaffEmail = useCallback(async (staffEmail: string) => {
     setError("");
     setLoading(true);
     try {
-      const response = await fetch(`/api/finalists?email=${encodeURIComponent(verifiedEmail)}`);
+      const response = await fetch(`/api/finalists?email=${encodeURIComponent(staffEmail)}`);
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Unable to load finalist voting.");
-      setEmail(verifiedEmail);
+      if (!data.isLive || !data.ballot) {
+        setIsLive(false);
+        setEmail("");
+        setHasAccess(false);
+        setBallot(null);
+        return;
+      }
+      setEmail(staffEmail);
       setIsLive(data.isLive);
       setBallot(data.ballot);
       setHasAccess(true);
@@ -95,9 +131,34 @@ export default function FinalistsPage() {
             <p className="mt-3 text-sm text-slate-600">This ballot is available only while the Culture Team has opened finalist voting.</p>
           </header>
 
-          {!hasAccess ? (
+          {!hasAccess && isLive !== true ? (
+            <section aria-live="polite" className="max-w-xl mx-auto p-8 sm:p-10 rounded-3xl bg-white border border-slate-200 text-center shadow-sm">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100">
+                <LockKeyhole className="w-7 h-7 text-slate-500" aria-hidden="true" />
+              </span>
+              <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
+                {statusError ? "Voting status unavailable" : "Voting locked"}
+              </p>
+              <h2 className="mt-2 text-xl font-serif font-bold text-[#091420]">
+                {statusError ? "Unable to confirm finalist voting" : "Finalist voting is closed"}
+              </h2>
+              <p role={statusError ? "alert" : undefined} className="mt-2 text-sm text-slate-600">
+                {statusError || "HR will unlock the ballot when finalist voting opens. Check back then."}
+              </p>
+              {statusError && (
+                <button
+                  type="button"
+                  onClick={() => void refreshBallotStatus()}
+                  className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#091420] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2F844] focus-visible:ring-offset-2"
+                >
+                  <RefreshCw className="h-4 w-4 text-[#D2F844]" aria-hidden="true" />
+                  Try again
+                </button>
+              )}
+            </section>
+          ) : !hasAccess ? (
             <div>
-              <StaffEmailOtp purpose="finalists" onVerified={handleStaffVerified} />
+              <StaffEmailGate onContinue={handleStaffEmail} />
               {error && <p role="alert" className="mt-3 text-center text-xs text-rose-700">{error}</p>}
             </div>
           ) : isLive && ballot ? (
@@ -160,8 +221,14 @@ export default function FinalistsPage() {
             </section>
           )}
 
-          <div className="mt-8 text-center">
-            <Link href="/voting" className="text-xs font-semibold text-slate-600 underline underline-offset-4">Back to nominations</Link>
+          <div className="mt-8 flex justify-center">
+            <Link
+              href="/voting"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-[#091420] shadow-sm transition-colors hover:border-[#091420] hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2F844] focus-visible:ring-offset-2"
+            >
+              <ArrowLeft className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              Back to nominations
+            </Link>
           </div>
         </div>
       </main>

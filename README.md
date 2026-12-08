@@ -29,10 +29,9 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind
 - **Reward Package**: Comprehensive outline of tangible rewards, company-wide spotlights, executive dinners, and certificates of distinction.
 
 ### 3. Staff Nominations (`/voting`)
-- Staff enter their `@r4cglobal.org` address and verify it with a six-digit email code before the nomination form is available; no staff password or account is required.
-- Nominations and duplicate checks are stored in PostgreSQL. Anonymous submissions hide submitter details in admin views while retaining the email internally for duplicate prevention.
+- Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.
+- Nominations and duplicate checks are stored in PostgreSQL. Duplicate checks rely on the entered address, which is not independently verified. Anonymous submissions hide submitter details in admin views while retaining the email internally for duplicate prevention.
 - LEGACY Champion nominations are limited to active managers in the admin-maintained roster. Community categories are open to staff using the company email domain.
-- OTP codes expire after ten minutes, allow five attempts, and are rate-limited per email and voting purpose.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
 - **Server-side admin authentication**: Admins sign in with an allowlisted email and password; sessions use an HttpOnly cookie.
@@ -106,7 +105,7 @@ npm install
 
 ### Database Setup
 
-Copy `.env.example` to `.env.local`, configure `ADMIN_EMAILS`, a strong `ADMIN_BOOTSTRAP_PASSWORD`, and an independent `OTP_SECRET` with at least 32 characters. To enable staff verification, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` using your organization’s SMTP credentials. TLS is required by default; only disable `SMTP_REQUIRE_TLS` when using a local test mail server. The password and secrets belong only in the ignored `.env.local` file or deployment secret manager; they are not shown on the authentication screen.
+Copy `.env.example` to `.env.local` and configure `ADMIN_EMAILS` and a strong `ADMIN_BOOTSTRAP_PASSWORD`. Staff can continue by entering an address at `@r4cglobal.org`; no email code is sent and the entered identity is not independently verified.
 
 ```bash
 cp .env.example .env.local
@@ -114,11 +113,11 @@ docker compose up -d postgres
 npm run db:migrate
 ```
 
-For production, provide the variables through your hosting platform or server secret manager. Set `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, a new strong `ADMIN_BOOTSTRAP_PASSWORD`, an independent `OTP_SECRET` of at least 32 characters, and all SMTP variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`). Use the organization's approved sender address; keep TLS enabled. Never commit production credentials or database URLs. Production cookies are marked secure automatically.
+For production, provide `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, and a new strong `ADMIN_BOOTSTRAP_PASSWORD` through your hosting platform or server secret manager. Never commit production credentials or database URLs. Production cookies are marked secure automatically.
 
 The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. This applies the schema and cleanup migrations; it is safe to rerun. The legacy JSON import is optional and only runs if `data/nominations.json` exists. Demo nominations formerly bundled there are removed by migration 002 and are no longer seeded. The sample Docker password is for local development only.
 
-For Docker Compose on a VM, prepare the ignored production environment file and set all required values (including SMTP credentials) directly on the server:
+For Docker Compose on a VM, prepare the ignored production environment file and set all required values directly on the server:
 
 ```bash
 cp deploy/production.env.example .env.production
@@ -229,7 +228,7 @@ Culture-Team-Web/
 
 - **Anonymous Submissions**: Staff members can submit honest peer appraisals without their identity being recorded.
 - **Admin Authentication**: Nomination, roster, ballot configuration, and export APIs require a server-validated admin session and allowlisted email.
-- **Staff email verification**: Nomination and finalist APIs require a valid OTP session bound to the verified company email and voting purpose.
+- **Staff email domain gate**: Nomination and finalist forms require an address at `@r4cglobal.org`. Because no verification code is sent, the address is not proven to belong to the person entering it; duplicate-vote limits apply to the supplied address.
 - **Sanitized Export**: Form exports strip insecure characters and include UTF-8 BOM encoding to protect spreadsheet formulas and ensure universal character compatibility.
 
 ---

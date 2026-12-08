@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool } from "@/lib/db";
 import { isCompanyEmail } from "@/lib/security";
-import { getVerifiedStaffEmail } from "@/lib/staffAuth";
 
 export async function POST(request: Request) {
   try {
@@ -10,9 +9,6 @@ export async function POST(request: Request) {
     const votes = body.votes;
     if (!isCompanyEmail(voterEmail)) {
       return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
-    }
-    if ((await getVerifiedStaffEmail("finalists")) !== voterEmail) {
-      return NextResponse.json({ success: false, error: "Verify your company email before voting." }, { status: 401 });
     }
     if (!Array.isArray(votes) || votes.length === 0 || votes.length > 30) {
       return NextResponse.json({ success: false, error: "Submit one finalist choice for each category." }, { status: 400 });
