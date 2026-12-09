@@ -50,13 +50,13 @@ The `docs/` folder holds the six core documents, each verified against the code.
 - **Server-side admin authentication**: Admins sign in with an allowlisted email and password; sessions use an HttpOnly cookie.
 - **Live Participation Analytics**: Summary metric cards tracking total submissions, unique candidates nominated, and completion rates.
 - **Candidate Leaderboard**: Automatic nomination tally per colleague, allowing rapid shortlisting for Phase 2 voting.
-- **Full 13-Question Submission Inspector**: Interactive modal drawer displaying detailed answers, nominator identity (or anonymous flag), and submission timestamps.
+- **Submission Inspector**: A dialog showing the full nomination: track, category, nominee, nominator identity (or the anonymous flag), LEGACY pillars and the written responses, with the submission timestamp.
 - **One-Click CSV Export**: Instant download of all nomination records formatted with UTF-8 BOM encoding for seamless out-of-the-box compatibility with **Microsoft Excel** and **Google Sheets**.
 - **Responsive Table Layout**: Swipeable table viewport with mobile indicator for seamless review on smartphones and tablets.
 
 ### 5. Finalist Voting (`/finalists`, `/admin/ballot`)
 - The finalist ballot remains closed until an admin publishes it. Admins edit finalist categories, descriptions, names, departments, details, and optional photo URLs.
-- Staff verify their company email with an OTP before viewing the live ballot and submit one choice per enabled category. PostgreSQL enforces one ballot per normalized email and category.
+- Staff enter their `@r4cglobal.org` address to view the live ballot and submit one choice per enabled category. PostgreSQL enforces one ballot per normalised address and category; as with nominations, the address is not independently verified.
 - Admins can view finalist vote totals, close the ballot, and maintain the manager eligibility roster.
 
 ### 6. Global Navigation & Layout
@@ -92,16 +92,19 @@ The `docs/` folder holds the six core documents, each verified against the code.
 - **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
 - **Animation & Physics**: [Framer Motion 14](https://www.framer.com/motion/)
 - **Icons**: [Lucide React](https://lucide.dev/)
-- **Celebration Effects**: [Canvas Confetti](https://www.npmjs.com/package/canvas-confetti)
 - **Language**: [TypeScript 5](https://www.typescriptlang.org/)
+- **Database**: [PostgreSQL](https://www.postgresql.org/) 15+ via [`pg`](https://node-postgres.com/)
+- **Tests**: Node's built-in test runner against a disposable PostgreSQL schema (`npm test`)
+- **CI**: GitHub Actions (`.github/workflows/ci.yml`)
 
 ---
 
 ## 🚀 Running Locally
 
 ### Prerequisites
-- Node.js 20.9+
-- npm, pnpm, or yarn
+- Node.js 22.18 or newer (the test runner relies on Node's built-in TypeScript type stripping)
+- npm (the lockfile is `package-lock.json`)
+- PostgreSQL 15 or newer, local or via `docker compose up -d postgres`
 
 ### Installation
 
@@ -128,7 +131,7 @@ npm run db:migrate
 
 For production, provide `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, and a new strong `ADMIN_BOOTSTRAP_PASSWORD` through your hosting platform or server secret manager. Never commit production credentials or database URLs. Production cookies are marked secure automatically.
 
-The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. This applies the schema and cleanup migrations; it is safe to rerun. The legacy JSON import is optional and only runs if `data/nominations.json` exists. Demo nominations formerly bundled there are removed by migration 002 and are no longer seeded. The sample Docker password is for local development only.
+The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. The script is idempotent and safe to rerun: it applies `db/migrations/001_awards.sql`, seeds the 15 community categories, removes a handful of early demo nominations by id (`002`) and drops the tables of the retired email-code flow (`003`). If a `data/nominations.json` export from the pre-database version is placed next to the script it is imported once; the repository does not ship one. The sample Docker password is for local development only.
 
 For Docker Compose on a VM, prepare the ignored production environment file and set all required values directly on the server:
 
@@ -154,7 +157,7 @@ npm start
 
 Do not copy `.env.local` or production database credentials into the repository.
 
-Staff enter a six-digit code sent to their `@r4cglobal.org` email. Codes expire after 10 minutes, allow at most five attempts, and can be requested once per minute and at most three times per hour per email and voting purpose. A successful verification creates an HttpOnly, database-backed session that expires after four hours. The same verified email must be used for the subsequent nomination or finalist ballot.
+Staff never sign in. The nomination and finalist pages ask for an `@r4cglobal.org` address, check its shape in the browser and again in the API, and use it to prevent duplicate submissions. No code or link is sent, so the address is asserted rather than verified; see [PRD §9](docs/01-PRD.md#9-known-gaps-and-open-questions) for the accepted risk. Only admins have accounts and sessions (HttpOnly cookie, 8 hours).
 
 ### Development Server
 
@@ -177,62 +180,76 @@ npm run start
 
 ---
 
+## ✅ Testing
+
+```bash
+npm test
+```
+
+`npm test` runs the API integration tests in `tests/api/` against a real PostgreSQL database and the real production build:
+
+1. It drops and recreates a `culture_test` schema in the database behind `TEST_DATABASE_URL`, falling back to `DATABASE_URL` from `.env.local`. Your development tables in the default `public` schema are untouched.
+2. It runs `scripts/migrate.mjs` against that schema, so the tests see exactly the tables, indexes and seed data production gets.
+3. It builds the app (skip with `SKIP_BUILD=1` when a fresh build exists), starts the standalone server on `TEST_PORT` (default `3177`) with test-only admin credentials, and runs every `*.test.mts` file with Node's test runner.
+
+The suite covers the rules in [PRD §7](docs/01-PRD.md#7-functional-rules-the-system-enforces): the company-email gate, manager-only LEGACY nominations, duplicate nominations and votes, anonymous blanking, ballot publish readiness, edit locking while live, vote completeness, admin 401s and the rate limits. Type-check with `npx tsc --noEmit` and lint with `npm run lint`.
+
+Every push to `main` and every pull request runs lint, type-check, build and the tests in GitHub Actions against a `postgres:17-alpine` service.
+
+---
+
 ## 📁 Project Structure
 
 ```
 Culture-Team-Web/
-├── data/
-│   └── nominations.json             # Legacy submissions imported during database migration
-├── db/
-│   └── migrations/                  # PostgreSQL schema
+├── .github/workflows/ci.yml         # Lint, type-check, build and tests on push and PR
+├── db/migrations/
+│   ├── 001_awards.sql               # Schema (idempotent)
+│   ├── 002_remove_demo_nominations.sql
+│   └── 003_remove_staff_email_otp.sql
+├── deploy/production.env.example    # Template for .env.production on the VM
+├── docs/                            # The six core documents (see top of this file)
 ├── public/
-│   ├── images/                      # Authentic Black African corporate imagery
-│   │   ├── hero-african-team.jpg    # Hero presentation photo
-│   │   ├── legacy-l-lead.jpg        # L - Lead by Example
-│   │   ├── legacy-e-equip.jpg       # E - Equip Others
-│   │   ├── legacy-g-guide.jpg       # G - Guide with Integrity
-│   │   ├── legacy-a-activate.jpg    # A - Activate Potential
-│   │   ├── legacy-c-coach.jpg       # C - Coach with Empathy
-│   │   ├── legacy-y-yield.jpg       # Y - Yield Results
-│   │   └── ...                      # Additional value and culture graphics
-│   ├── logo-official.png            # High-res official Reach All Hub logo
-│   └── logo-transparent.png         # Transparent logo variant
+│   ├── images/                      # Hero and L-E-G-A-C-Y photography
+│   └── logo*.png                    # Reach All Hub logo variants
+├── scripts/
+│   ├── migrate.mjs                  # Applies migrations and seeds the 15 categories
+│   └── test.mjs                     # Integration test runner (schema, migrate, build, serve, test)
 ├── src/
 │   ├── app/
-│   │   ├── layout.tsx               # Root layout with metadata and fonts
-│   │   ├── globals.css              # Global styles, Tailwind v4 tokens & smooth scrolling
-│   │   ├── page.tsx                 # Interactive landing page with L-E-G-A-C-Y showcase
-│   │   ├── about/
-│   │   │   └── page.tsx             # Culture Charter, SOP timeline, and rewards
-│   │   ├── nominate/
-│   │   │   └── page.tsx             # Awards overview
+│   │   ├── layout.tsx               # Root layout, metadata and fonts
+│   │   ├── globals.css              # Tailwind v4 tokens and global styles
+│   │   ├── page.tsx                 # Landing page with the L-E-G-A-C-Y showcase
+│   │   ├── about/page.tsx           # Culture charter
+│   │   ├── nominate/page.tsx        # Awards overview
+│   │   ├── voting/page.tsx          # Staff nomination form (company-email gate)
+│   │   ├── finalists/page.tsx       # Public finalist ballot
 │   │   ├── admin/
-│   │   │   ├── page.tsx             # Server-authenticated collation, leaderboard & CSV export
-│   │   │   └── ballot/page.tsx      # Finalist and manager roster administration
-│   │   ├── voting/
-│   │   │   └── page.tsx             # Email-OTP-gated staff nominations
-│   │   ├── finalists/
-│   │   │   └── page.tsx             # Published finalist ballot
+│   │   │   ├── page.tsx             # Sign-in, nominations dashboard, inspector, CSV export
+│   │   │   └── ballot/page.tsx      # Ballot editor, publish/close, manager roster
 │   │   └── api/
-│   │       └── nominations/
-│   │           ├── route.ts         # REST handler for submissions and stats tally
-│   │           └── export/
-│   │               └── route.ts     # Endpoint generating Excel/Sheets-compatible CSV
+│   │       ├── auth/{login,logout,me}/route.ts
+│   │       ├── nominations/route.ts          # GET (admin) and POST (staff)
+│   │       ├── nominations/export/route.ts   # CSV export (admin)
+│   │       ├── admin/ballot/route.ts         # GET, PUT, PATCH (admin)
+│   │       ├── admin/roster/route.ts         # GET, POST, PATCH (admin)
+│   │       └── finalists/{route,status/route,vote/route}.ts
 │   ├── components/
-│   │   ├── Navbar.tsx               # Sticky header with logo and spring scroll progress bar
-│   │   ├── Footer.tsx               # Footer with social links, sitemap, and copyright
-│   │   └── motion/
-│   │       ├── ScatteredChampionBg.tsx # Interactive draggable constellation letters & SVG
-│   │       ├── LegacyShowcase.tsx   # Interactive 6-letter leadership card showcase
-│   │       ├── HeroVisual.tsx       # Kinetic hero imagery lockup
-│   │       ├── ValuesBento.tsx      # Cultural tenets bento grid
-│   │       └── TiltCard.tsx         # 3D interactive tilt cards
+│   │   ├── Navbar.tsx, Footer.tsx, Dropdown.tsx, StaffEmailGate.tsx
+│   │   └── motion/                  # LegacyShowcase, WordRotator, ScatteredChampionBg
 │   └── lib/
-│       ├── types.ts                 # TypeScript types for questions, submissions & stats
-│       └── dataStore.ts             # Legacy JSON helpers (not used by the live API)
-├── package.json                     # Dependencies, scripts, and package metadata
-├── tsconfig.json                    # TypeScript compiler configuration
-└── README.md                        # Project documentation
+│       ├── auth.ts                  # Admin sessions (HttpOnly cookie, 8 h)
+│       ├── companyEmail.ts          # The @r4cglobal.org pattern
+│       ├── db.ts                    # pg Pool singleton
+│       ├── rateLimit.ts             # In-memory limits for login, nominations and votes
+│       ├── security.ts              # scrypt hashing, tokens, admin allowlist
+│       └── types.ts                 # Categories, pillars, the 13 questions, submission type
+├── tests/api/                       # Integration tests (*.test.mts) and helpers
+├── Dockerfile                       # Two-stage standalone image
+├── docker-compose.yml               # Local PostgreSQL only
+├── docker-compose.production.yml    # PostgreSQL + app for a single VM
+├── eslint.config.mjs, next.config.ts, postcss.config.mjs, tsconfig.json
+└── package.json
 ```
 
 ---
@@ -243,6 +260,7 @@ Culture-Team-Web/
 - **Admin Authentication**: Nomination, roster, ballot configuration, and export APIs require a server-validated admin session and allowlisted email.
 - **Staff email domain gate**: Nomination and finalist forms require an address at `@r4cglobal.org`. Because no verification code is sent, the address is not proven to belong to the person entering it; duplicate-vote limits apply to the supplied address.
 - **Sanitized Export**: Form exports strip insecure characters and include UTF-8 BOM encoding to protect spreadsheet formulas and ensure universal character compatibility.
+- **Rate limiting**: `POST /api/auth/login` allows 10 attempts per client address per 15 minutes; `POST /api/nominations` 30 and `POST /api/finalists/vote` 20 per minute. Excess requests get `429` with a `Retry-After` header. The client address is read from `X-Forwarded-For` (`RATE_LIMIT_TRUSTED_PROXIES` hops from the right, default 1) or `X-Real-IP`, so the reverse proxy must set one of them. Counters are in-process: they reset on restart and are not shared between replicas, which is acceptable for the single-container deployment.
 
 ---
 
