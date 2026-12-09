@@ -30,8 +30,9 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind
 
 ### 3. Staff Nominations (`/voting`)
 - Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.
-- Nominations and duplicate checks are stored in PostgreSQL. Duplicate checks rely on the entered address, which is not independently verified. Anonymous submissions hide submitter details in admin views while retaining the email internally for duplicate prevention.
-- LEGACY Champion nominations are limited to active managers in the admin-maintained roster. Community categories are open to staff using the company email domain.
+- Community nominations use a 15-step flow: staff nominate exactly one colleague in every category, then submit all 15 together at the final step. The batch is stored in one database transaction, and draft progress is restored after a refresh in the same browser tab.
+- Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and entered work email; the email is not independently verified. Existing anonymous records retain their original status.
+- LEGACY Champion nominations remain a separate flow limited to active managers in the admin-maintained roster.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
 - **Server-side admin authentication**: Admins sign in with an allowlisted email and password; sessions use an HttpOnly cookie.
@@ -226,7 +227,7 @@ Culture-Team-Web/
 
 ## 🔒 Security & Data Privacy
 
-- **Anonymous Submissions**: Staff members can submit honest peer appraisals without their identity being recorded.
+- **Nominator identity**: New nominations record the submitter's name and entered work email.
 - **Admin Authentication**: Nomination, roster, ballot configuration, and export APIs require a server-validated admin session and allowlisted email.
 - **Staff email domain gate**: Nomination and finalist forms require an address at `@r4cglobal.org`. Because no verification code is sent, the address is not proven to belong to the person entering it; duplicate-vote limits apply to the supplied address.
 - **Sanitized Export**: Form exports strip insecure characters and include UTF-8 BOM encoding to protect spreadsheet formulas and ensure universal character compatibility.

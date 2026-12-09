@@ -4,6 +4,120 @@ import { getPool } from "@/lib/db";
 import { COMMUNITY_AWARD_CATEGORIES, LEGACY_PILLARS } from "@/lib/types";
 import { isCompanyEmail } from "@/lib/security";
 
+type CommunityNominationInput = {
+  awardCategory: (typeof COMMUNITY_AWARD_CATEGORIES)[number];
+  nomineeName: string;
+  nomineeDepartment: string;
+  nominationReason: string;
+  friendshipCliqueMembers: string;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function postCommunityNominations(body: Record<string, unknown>) {
+  const voterEmail = typeof body.voterEmail === "string" ? body.voterEmail.trim().toLowerCase() : "";
+  const nominatorName = typeof body.nominatorName === "string" ? body.nominatorName.trim() : "";
+  const nominatorDepartment = typeof body.nominatorDepartment === "string" ? body.nominatorDepartment.trim() : "";
+  const rawNominations = body.nominations;
+
+  if (!isCompanyEmail(voterEmail)) {
+    return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
+  }
+  if (!nominatorName || nominatorName.length > 160 || nominatorDepartment.length > 160) {
+    return NextResponse.json({ success: false, error: "Enter your full name and a valid department." }, { status: 400 });
+  }
+  if (body.acceptedRules !== true || body.confirmedNoSelfNominations !== true) {
+    return NextResponse.json({ success: false, error: "Confirm the nomination rules and that none of these are self-nominations." }, { status: 400 });
+  }
+  if (body.isAnonymous === true || body.selfNomination === true) {
+    return NextResponse.json({ success: false, error: "Anonymous and self-nominations are not accepted." }, { status: 400 });
+  }
+  if (!Array.isArray(rawNominations) || rawNominations.length !== COMMUNITY_AWARD_CATEGORIES.length) {
+    return NextResponse.json({ success: false, error: "Complete one nomination in every community category before submitting." }, { status: 400 });
+  }
+
+  const seenCategories = new Set<string>();
+  const nominations: CommunityNominationInput[] = [];
+  for (const rawNomination of rawNominations) {
+    if (!isRecord(rawNomination)) {
+      return NextResponse.json({ success: false, error: "Each community nomination must be a valid object." }, { status: 400 });
+    }
+
+    const awardCategory = COMMUNITY_AWARD_CATEGORIES.find((category) => category === rawNomination.awardCategory);
+    const nomineeName = typeof rawNomination.nomineeName === "string" ? rawNomination.nomineeName.trim() : "";
+    const nomineeDepartment = typeof rawNomination.nomineeDepartment === "string" ? rawNomination.nomineeDepartment.trim() : "";
+    const nominationReason = typeof rawNomination.nominationReason === "string" ? rawNomination.nominationReason.trim() : "";
+    const friendshipCliqueMembers = typeof rawNomination.friendshipCliqueMembers === "string"
+      ? rawNomination.friendshipCliqueMembers.trim()
+      : "";
+
+    if (!awardCategory || seenCategories.has(awardCategory)) {
+      return NextResponse.json({ success: false, error: "Include each community category exactly once." }, { status: 400 });
+    }
+    if (!nomineeName || nomineeName.length > 200 || nomineeDepartment.length > 160) {
+      return NextResponse.json({ success: false, error: `Enter a valid nominee name and department for ${awardCategory}.` }, { status: 400 });
+    }
+    if (!nominationReason || nominationReason.length > 5000) {
+      return NextResponse.json({ success: false, error: `Enter a valid nomination reason for ${awardCategory}.` }, { status: 400 });
+    }
+    if (friendshipCliqueMembers.length > 1000) {
+      return NextResponse.json({ success: false, error: `Nomination details exceed the allowed length for ${awardCategory}.` }, { status: 400 });
+    }
+    if (awardCategory === "Best Friendship Clique" && !friendshipCliqueMembers) {
+      return NextResponse.json({ success: false, error: "Friendship Clique nominations require the group name and all members." }, { status: 400 });
+    }
+
+    seenCategories.add(awardCategory);
+    nominations.push({
+      awardCategory,
+      nomineeName,
+      nomineeDepartment,
+      nominationReason,
+      friendshipCliqueMembers,
+    });
+  }
+
+  if (seenCategories.size !== COMMUNITY_AWARD_CATEGORIES.length) {
+    return NextResponse.json({ success: false, error: "Include every community award category before submitting." }, { status: 400 });
+  }
+
+  const client = await getPool().connect();
+  let transactionStarted = false;
+  try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+    for (const nomination of nominations) {
+      await client.query(
+        `INSERT INTO nominations(
+           award_track, award_category, nominee_name, nominee_department,
+           nomination_reason, friendship_clique_members, selected_legacy_pillars,
+           nominator_role, nominator_name, nominator_email, nominator_department,
+           is_anonymous, voter_email, legacy_responses
+         ) VALUES ('community', $1, $2, $3, $4, $5, '[]'::jsonb, 'staff', $6, $7, $8, FALSE, $7, '{}'::jsonb)`,
+        [
+          nomination.awardCategory,
+          nomination.nomineeName,
+          nomination.nomineeDepartment,
+          nomination.nominationReason,
+          nomination.friendshipCliqueMembers,
+          nominatorName,
+          voterEmail,
+          nominatorDepartment,
+        ],
+      );
+    }
+    await client.query("COMMIT");
+    return NextResponse.json({ success: true, submittedCount: nominations.length }, { status: 201 });
+  } catch (error) {
+    if (transactionStarted) await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 function mapNomination(row: Record<string, unknown>) {
   const legacyResponses = (row.legacyResponses || {}) as Record<string, unknown>;
   return {
@@ -66,6 +180,13 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    if (!isRecord(body)) {
+      return NextResponse.json({ success: false, error: "A valid nomination request is required." }, { status: 400 });
+    }
+    if (Array.isArray(body.nominations)) return await postCommunityNominations(body);
+    if (body.awardTrack === "community") {
+      return NextResponse.json({ success: false, error: "Submit all community categories together at the final step." }, { status: 400 });
+    }
     const track = body.awardTrack;
     const category = typeof body.awardCategory === "string" ? body.awardCategory.trim() : "";
     const nomineeName = typeof body.nomineeName === "string" ? body.nomineeName.trim() : "";
@@ -73,10 +194,12 @@ export async function POST(request: Request) {
       ? body.nominationReason.trim()
       : track === "legacy" && typeof body.whyChampion === "string" ? body.whyChampion.trim() : "";
     const voterEmail = typeof body.voterEmail === "string" ? body.voterEmail.trim().toLowerCase() : "";
-    const anonymous = body.isAnonymous === true;
 
     if (!isCompanyEmail(voterEmail)) {
       return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
+    }
+    if (body.isAnonymous === true) {
+      return NextResponse.json({ success: false, error: "Anonymous nominations are no longer accepted." }, { status: 400 });
     }
     if (!nomineeName || !reason) {
       return NextResponse.json({ success: false, error: "Nominee name and a nomination reason are required." }, { status: 400 });
@@ -84,8 +207,8 @@ export async function POST(request: Request) {
     if (nomineeName.length > 200 || reason.length > 5000) {
       return NextResponse.json({ success: false, error: "The nominee name or nomination reason exceeds the allowed length." }, { status: 400 });
     }
-    if (!anonymous && (typeof body.nominatorName !== "string" || !body.nominatorName.trim() || body.nominatorName.trim().length > 160)) {
-      return NextResponse.json({ success: false, error: "Enter your name or choose anonymous submission." }, { status: 400 });
+    if (typeof body.nominatorName !== "string" || !body.nominatorName.trim() || body.nominatorName.trim().length > 160) {
+      return NextResponse.json({ success: false, error: "Enter your full name." }, { status: 400 });
     }
     if (body.selfNomination === true) {
       return NextResponse.json({ success: false, error: "Self-nominations are not allowed." }, { status: 400 });
@@ -122,7 +245,11 @@ export async function POST(request: Request) {
           typeof pillar === "string" && LEGACY_PILLARS.includes(pillar as (typeof LEGACY_PILLARS)[number]),
         )
       : [];
-    if (track === "legacy" && (pillars.length === 0 || pillars.length !== body.selectedLegacyPillars.length)) {
+    if (track === "legacy" && (
+      !Array.isArray(body.selectedLegacyPillars) ||
+      pillars.length === 0 ||
+      pillars.length !== body.selectedLegacyPillars.length
+    )) {
       return NextResponse.json({ success: false, error: "Choose one or more valid LEGACY pillars." }, { status: 400 });
     }
 
@@ -159,10 +286,10 @@ export async function POST(request: Request) {
         typeof body.friendshipCliqueMembers === "string" ? body.friendshipCliqueMembers.trim() : "",
         JSON.stringify(pillars),
         rosterEntry?.role || "staff",
-        anonymous ? "" : (typeof body.nominatorName === "string" ? body.nominatorName.trim() : submitterInfo.display_name),
-        anonymous ? "" : voterEmail,
-        anonymous ? "" : (typeof body.nominatorDepartment === "string" ? body.nominatorDepartment.trim() : submitterInfo.department),
-        anonymous,
+        body.nominatorName.trim(),
+        voterEmail,
+        typeof body.nominatorDepartment === "string" ? body.nominatorDepartment.trim() : submitterInfo.department,
+        false,
         voterEmail,
         JSON.stringify(legacyResponses),
       ],
