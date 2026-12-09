@@ -6,6 +6,19 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind
 
 ---
 
+## 📚 Project documentation
+
+The `docs/` folder holds the six core documents, each verified against the code. Where this README and those docs disagree, the docs are current.
+
+1. [Product Requirements](docs/01-PRD.md) — goals, users, features and the rules the system enforces
+2. [Technical Requirements](docs/02-TRD.md) — stack, configuration, deployment, security posture, known debt
+3. [App Flow](docs/03-App-Flow.md) — every screen, navigation map and the key user flows
+4. [UI/UX Design Brief](docs/04-UI-UX-Design-Brief.md) — colour, type, layout, components, motion, accessibility
+5. [Backend Schema and API](docs/05-Backend-Schema.md) — tables, indexes, ER diagram and every endpoint
+6. [Implementation Plan](docs/06-Implementation-Plan.md) — phases, status, and the awards-cycle runbook
+
+---
+
 ## 🌟 Key Features & Architecture
 
 ### 1. Interactive Landing Page (`/`)

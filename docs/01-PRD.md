@@ -1,0 +1,148 @@
+# 01 · Product Requirements Document
+
+**Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
+**Repository:** `E310-Tech-Team/Culture-Team-Web`
+**Verified against:** `main` @ `a3975d6`, 2026-12-09
+**Companion docs:** [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
+
+> Everything in this document describes what the code does today unless it is marked **Planned** or **Proposed**. Where the README disagrees with the code, the code wins (see "Known gaps").
+
+---
+
+## 1. Overview
+
+The Culture Team Portal is the public website and voting system for Reach All Hub Limited's end-of-year staff awards. It replaces paper or chat-based nominations with a single place where staff can:
+
+- read how the awards work (the LEGACY framework, 15 community categories, selection stages and conduct rules),
+- submit nominations, and
+- vote on the finalist ballot once the Culture Team publishes it.
+
+Behind the public pages sits a password-protected admin portal where the Culture Team collates nominations, exports them to a spreadsheet, maintains the manager roster, configures the finalist ballot and opens or closes voting.
+
+### 1.1 The two award tracks
+
+| Track | Who nominates | What is collected | How a winner is chosen |
+|---|---|---|---|
+| **LEGACY Culture Champion** | Active **managers** only (checked against the admin-maintained staff roster) | Nominee name and department, one or more LEGACY pillars, and 12 written evaluation responses | Senior management review (off-platform). The portal collates and exports. |
+| **Staff-Voted Community Awards** (15 categories) | Any staff member with an `@r4cglobal.org` address | Nominee name and department, a short reason, and for "Best Friendship Clique" the group name and members | Nominations are collated, then the Culture Team publishes a finalist ballot and staff vote once per category |
+
+The six LEGACY pillars are **L**ead by Example, **E**quipping Others, **G**uide with Wisdom, **A**ctivating Potential, **C**oaching Intentionally and **Y**ielding Results.
+
+The 15 community categories are: Best Dressed Male, Best Dressed Female, Most Fashionable Male, Most Fashionable Female, Most Social Person, Best Friendship Clique, Most Punctual Person, Most Reserved Person, Mr./Mrs./Miss Eloquent, Rising Star, Office Celebrity, Ultimate Team Player, Social Media Personality, Best Catchphrase and Foodie of the Year.
+
+## 2. Goals
+
+1. **One source of truth for the awards.** Every staff member can read the same rules, categories and timeline.
+2. **Low-friction participation.** A nomination or ballot takes one screen, no account creation, and drafts survive a page reload.
+3. **Fair and auditable collation.** Every submission is stored with its track, category, timestamps and submitter role, exportable to CSV for the Culture Team.
+4. **Controlled finalist voting.** The ballot is invisible until an admin publishes it, each address votes once per category, and voting can be closed again.
+5. **Respectful by design.** Nominators must confirm the nomination is appreciative rather than mocking; self-nominations are rejected; nominators can stay anonymous to colleagues reviewing the admin views.
+
+## 3. Non-goals (as of this version)
+
+- No HR integration. The awards are explicitly separate from appraisals, promotions or salary.
+- No identity verification of staff. The staff gate is a domain check on the typed address, not a login (see §7).
+- No email sending of any kind. The OTP flow that once existed was removed in migration 003.
+- No public results page. Winners are announced at the end-of-year party, not on the portal.
+- No multi-tenant or multi-year support. One ballot, one awards cycle, one organisation.
+
+## 4. Target users
+
+| Persona | Needs | Where they go |
+|---|---|---|
+| **Staff member** | Understand the awards, nominate colleagues, vote on finalists | `/`, `/about`, `/nominate`, `/voting`, `/finalists` |
+| **Department manager** | Submit LEGACY Champion nominations with full evaluations | `/voting` (LEGACY track, gated by roster role `manager`) |
+| **Culture Team admin** | Collate nominations, export CSV, manage roster, build and publish the ballot, read vote totals | `/admin`, `/admin/ballot` |
+| **Senior management** | Review the collated LEGACY nominations and choose the Champion | Off-platform, using the CSV export |
+
+## 5. Core features and current status
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| F1 | Landing page with hero, LEGACY showcase, purpose cards and calls to action | ✅ Built | `/` |
+| F2 | Awards charter page: pillars, selection process, 15 categories, selection stages, guidelines | ✅ Built | `/about`, collapsible sections |
+| F3 | Awards overview page listing both tracks and all 15 categories | ✅ Built | `/nominate` |
+| F4 | Staff email gate (`@r4cglobal.org` pattern) before nominating or voting | ✅ Built | Client and server both validate the pattern |
+| F5 | Community nomination form with category picker, reason, clique members, anonymity, rules acknowledgement | ✅ Built | `/voting` |
+| F6 | LEGACY nomination form with pillar selection and 12 evaluation questions, manager-only | ✅ Built | Server checks roster role `manager` and active |
+| F7 | Nomination draft autosave in the browser session | ✅ Built | `sessionStorage`, restored on reload, validated before use |
+| F8 | Duplicate-nomination prevention per voter, track, category and nominee | ✅ Built | Database unique index; API returns 409 |
+| F9 | Admin sign-in with allowlisted email and password; first sign-in bootstraps the admin | ✅ Built | HttpOnly cookie, 8-hour database session |
+| F10 | Admin collation: stats cards, nominee leaderboard, filterable submissions table, inspection modal | ✅ Built | Modal shows the summary fields, not all 12 LEGACY responses (see gaps) |
+| F11 | CSV export of all nominations, spreadsheet-safe | ✅ Built | UTF-8 BOM, formula-injection guard |
+| F12 | Staff roster management (add or update, deactivate, reactivate) | ✅ Built | `/admin/ballot` |
+| F13 | Finalist ballot editor: title, instructions, categories, finalists with photo URL, enable or disable | ✅ Built | Locked while the ballot is live |
+| F14 | Publish or close the finalist ballot with readiness check | ✅ Built | Every enabled category needs 2+ active finalists |
+| F15 | Public finalist voting, one choice per enabled category, one ballot per address | ✅ Built | Database unique index; polls live status every 15 s |
+| F16 | Admin view of finalist vote totals | ✅ Built | Shown inline in the ballot editor |
+| F17 | Production container deployment (Postgres + app) | ✅ Built | `docker-compose.production.yml` |
+| F18 | Automated tests and CI | ❌ Not built | No test files, no workflows |
+| F19 | Rate limiting on sign-in and submissions | ❌ Not built | **Proposed** for hardening |
+| F20 | Winner or results publication page | ❌ Not built | Non-goal for this cycle |
+
+## 6. User stories
+
+**Staff**
+
+- As a staff member, I can read the LEGACY pillars, the 15 categories, the selection stages and the conduct rules in one place so I know how to participate.
+- As a staff member, I can enter my work email and nominate a colleague for a community category with a short, respectful reason.
+- As a staff member, I can choose to submit anonymously so my name is not shown to Culture Team reviewers.
+- As a staff member, I can leave the page and come back without losing my half-written nomination.
+- As a staff member, once voting opens I can pick one finalist in each category and submit a single ballot.
+- As a staff member, if I try to vote twice I am told my ballot was already recorded.
+
+**Manager**
+
+- As a department manager on the roster, I can submit a LEGACY Champion nomination with the pillars I observed and a written answer to each evaluation question.
+- As a manager who is not on the roster, I am told clearly that only eligible managers can submit LEGACY nominations.
+
+**Culture Team admin**
+
+- As an admin, I sign in with my allowlisted email and password and stay signed in for the working day.
+- As an admin, I see totals, the top nominee and a leaderboard, and can filter submissions by track, category, nominee or free text.
+- As an admin, I can download every nomination as a CSV that opens cleanly in Excel or Google Sheets.
+- As an admin, I can add managers to the roster so they can submit LEGACY nominations, and deactivate anyone who leaves.
+- As an admin, I can build the finalist ballot from the collated nominations, publish it when ready, watch vote totals, and close it.
+- As an admin, I cannot accidentally edit finalists while voting is live; I must close the ballot first.
+
+## 7. Functional rules the system enforces
+
+| Rule | Enforced where |
+|---|---|
+| Staff addresses must match `^[a-z0-9._%+-]+@r4cglobal\.org$` (case-insensitive) | Client (`StaffEmailGate`) and every public API |
+| Nominee name ≤ 200 chars; reason ≤ 5000 chars; nominator name ≤ 160 chars | `POST /api/nominations` |
+| Self-nominations are rejected | Client and API |
+| Rules acknowledgement checkbox is mandatory | Client and API |
+| LEGACY track: all 12 evaluation responses required, 1+ valid pillars, submitter must be an **active manager** in `staff_roster`, category must be `LEGACY Culture Champion` | API (403 if not a manager) |
+| Community track: category must be one of the 15; "Best Friendship Clique" requires group members | API |
+| One nomination per (voter email, track, category, nominee name), case- and whitespace-insensitive | Database unique index → 409 |
+| Anonymous nominations blank the nominator's name, email and department in admin views and export, but keep `voter_email` for duplicate prevention | API insert + read mapping |
+| Admin sign-in only for addresses in `ADMIN_EMAILS` (403 otherwise); first sign-in with `ADMIN_BOOTSTRAP_PASSWORD` creates the admin row | `POST /api/auth/login` |
+| Admin sessions expire after 8 hours; cookie is HttpOnly, SameSite=Lax, Secure in production | `src/lib/auth.ts` |
+| Ballot can only go live when there is 1+ enabled category and every enabled category has 2+ active finalists | `PATCH /api/admin/ballot` |
+| Ballot categories and finalists cannot be edited while live | `PUT /api/admin/ballot` → 409 |
+| Max 30 categories, 100 finalists per category; photo URLs must be `https://` or a root-relative path | `PUT /api/admin/ballot` |
+| A vote must cover every enabled category, exactly once each, with finalists that are active on the ballot | `POST /api/finalists/vote` |
+| One vote per (voter email, category) | Database unique index → 409 |
+
+## 8. Success metrics
+
+None of these are instrumented in the code today; they are **Proposed** measures the Culture Team can read from the admin portal and CSV export.
+
+| Metric | Proposed target | Source |
+|---|---|---|
+| Nomination participation | ≥ 60% of staff submit at least one community nomination | Distinct `voter_email` in `nominations` |
+| LEGACY coverage | Every department has ≥ 2 LEGACY nominations | `nominations` where `award_track = 'legacy'`, grouped by `nominator_department` |
+| Ballot turnout | ≥ 70% of staff submit a finalist ballot while it is live | Distinct `voter_email` in `finalist_votes` |
+| Rejected submissions | < 5% of POSTs return 4xx | Server logs (no aggregation exists yet) |
+| Admin time to export | Under one minute from sign-in to CSV download | Qualitative |
+
+## 9. Known gaps and open questions
+
+1. **README is stale.** It still describes a six-digit email OTP, a four-hour staff session and a `data/nominations.json` file. The code has no OTP, no staff session, and the `data/` directory does not exist. Treat this PRD and the TRD as current.
+2. **Identity is asserted, not verified.** Duplicate-vote protection keys on whatever address the person types. Anyone who knows a colleague's address could vote as them. Accept this for an internal, low-stakes awards cycle, or add verification (**Proposed**: magic link or OTP via a transactional email provider).
+3. **Admin inspector shows a summary only.** The "Inspect Response" modal shows the nomination reason, pillars and metadata but not the 12 individual LEGACY answers. The CSV export has all of them. **Proposed**: render all 12 answers in the modal.
+4. **Hard-coded stage copy.** The admin dashboard's "Current Stage: Collation Phase" card is static text, not derived from ballot state.
+5. **Finalist copy mentions HR.** `/finalists` says "HR will unlock the ballot", while the rest of the product attributes that to the Culture Team.
+6. **No tests, no CI, no rate limiting.** See [06-Implementation-Plan](06-Implementation-Plan.md) Phase 5.
+7. **Selection method is decided off-platform.** The About page says management picks either staff-wide voting or direct selection by nomination count. The portal supports both (export for direct selection; ballot for voting) but does not record which was chosen.
