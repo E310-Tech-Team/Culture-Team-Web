@@ -244,11 +244,13 @@ All handlers live under `src/app/api/**/route.ts` and return JSON in one envelop
 
 Authentication column: **Public** = no cookie needed, but the body or query must carry a valid `@r4cglobal.org` address where noted. **Admin** = `requireAdmin()` must find a live `culture_session` cookie whose user is active, role `admin`, and still in `ADMIN_EMAILS`; otherwise **401**.
 
+Rate limits (`src/lib/rateLimit.ts`) apply per client address to the three public `POST` handlers and are checked before the body is read. An exhausted client gets `429 { success: false, error }` with a `Retry-After` header in seconds.
+
 ### 4.1 Auth
 
 | Method & path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `POST /api/auth/login` | Public | `{ email, password }` | `200 { success, role: "admin" }` + `Set-Cookie: culture_session` (HttpOnly, SameSite=Lax, 8 h) | `400` missing fields · `403` email not allowlisted · `401` bad password · `500` |
+| `POST /api/auth/login` | Public | `{ email, password }` | `200 { success, role: "admin" }` + `Set-Cookie: culture_session` (HttpOnly, SameSite=Lax, 8 h) | `429` more than 10 attempts per address in 15 min · `400` missing fields · `403` email not allowlisted · `401` bad password · `500` |
 | `POST /api/auth/logout` | Public (acts on cookie) | — | `200 { success }`; deletes the session row and clears the cookie | `500` |
 | `GET /api/auth/me` | Public | — | `200 { success, user: { id, email, role, displayName } \| null }` | `500` |
 
@@ -259,7 +261,7 @@ Bootstrap rule: if the allowlisted email has no `users` row and `password === AD
 | Method & path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
 | `GET /api/nominations` | Admin | — | `200 { nominations: [...], stats: { totalSubmissions, uniqueNominees, legacySubmissions, communitySubmissions } }`; anonymous rows have nominator fields blanked; `legacy_responses` keys are spread onto each item | `401` · `500` |
-| `POST /api/nominations` | Public (company email) | `{ awardTrack, awardCategory, nomineeName, nomineeDepartment?, nominationReason?, friendshipCliqueMembers?, selectedLegacyPillars[], nominatorName?, nominatorDepartment?, voterEmail, isAnonymous, selfNomination, acceptedRules, goodExample… whyChampion }` | `201 { nomination: { id, createdAt } }` | `400` validation (see PRD §7) · `403` LEGACY by non-manager · `409` duplicate · `500` |
+| `POST /api/nominations` | Public (company email) | `{ awardTrack, awardCategory, nomineeName, nomineeDepartment?, nominationReason?, friendshipCliqueMembers?, selectedLegacyPillars[], nominatorName?, nominatorDepartment?, voterEmail, isAnonymous, selfNomination, acceptedRules, goodExample… whyChampion }` | `201 { nomination: { id, createdAt } }` | `429` more than 30 per address per minute · `400` validation (see PRD §7) · `403` LEGACY by non-manager · `409` duplicate · `500` |
 | `GET /api/nominations/export` | Admin | — | `200 text/csv; charset=utf-8`, attachment `Reach_All_Hub_Culture_Champion_Nominations_YYYY-MM-DD.csv`, 26 columns, UTF-8 BOM, CRLF rows | `401` · `500` |
 
 `uniqueNominees` counts distinct `track:category:lower(nominee)` keys, so the same person nominated in two categories counts twice.
@@ -286,7 +288,7 @@ Bootstrap rule: if the allowlisted email has no `users` row and `password === AD
 |---|---|---|---|---|
 | `GET /api/finalists/status` | Public | — | `200 { isLive: boolean }` | `500` |
 | `GET /api/finalists?email=` | Public (company email) | query `email` | `200 { isLive: false, ballot: null }` or `200 { isLive: true, ballot: { title, instructions, categories: [{ id, title, description, finalists: [{ id, displayName, department, details, photoUrl }] }] } }` (enabled categories, active finalists only) | `400` bad email · `500` |
-| `POST /api/finalists/vote` | Public (company email) | `{ email, votes: [{ categoryId, finalistId }] }` | `200 { success }` after a single transaction | `400` shape, duplicate category, incomplete coverage, inactive finalist · `403` ballot not live · `409` already voted · `500` |
+| `POST /api/finalists/vote` | Public (company email) | `{ email, votes: [{ categoryId, finalistId }] }` | `200 { success }` after a single transaction | `429` more than 20 per address per minute · `400` shape, duplicate category, incomplete coverage, inactive finalist · `403` ballot not live · `409` already voted · `500` |
 
 ## 5. Business rules: database versus application
 

@@ -19,7 +19,7 @@
 | 3 | Nomination and voting flow improvements: OTP removed, draft autosave, custom Dropdown, status polling, accessibility passes | ✅ | PR #4 `106bcd4` |
 | 4 | Run locally on the maintainer's Mac and document the system (this `docs/` set) | 🟡 | Local run verified 2026-12-09; docs on branch `docs/core-docs` |
 | 5 | Deploy to a server behind TLS | ⬜ | Awaiting choice of server |
-| 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | ⬜ | — |
+| 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 on branch `chore/hardening` (2026-12-09, not yet pushed); 6.7–6.12 open |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -100,24 +100,24 @@ Depends on: Phase 2 (done), a chosen host, a DNS name, and the three production 
 
 Acceptance: `https://<host>/` renders; `/api/finalists/status` returns `{ "success": true, "isLive": false }`; admin can sign in; a test community nomination appears in the dashboard and in the CSV.
 
-### Phase 6 — Hardening ⬜
+### Phase 6 — Hardening 🟡
 
-Independent of Phase 5; can run in parallel. Ordered by value:
+Independent of Phase 5; can run in parallel. Ordered by value. Items 6.1–6.6 landed on branch `chore/hardening` on 2026-12-09; the rest are open.
 
-| # | Task | Why | Touches |
-|---|---|---|---|
-| 6.1 | Rate-limit `POST /api/auth/login`, `POST /api/nominations`, `POST /api/finalists/vote` | No brute-force or flood protection today | New middleware or per-route limiter; may need a store if multi-instance |
-| 6.2 | Integration tests for the API rules in [PRD §7](01-PRD.md#7-functional-rules-the-system-enforces) against a disposable Postgres | Zero tests; every rule is manually verified | Add a test runner (Vitest or Node test runner), `npm test`, Compose service for CI |
-| 6.3 | GitHub Actions: lint, type-check, build, tests | No CI | `.github/workflows/ci.yml` |
-| 6.4 | Rewrite `README.md` sections that still describe OTP, 4-hour staff sessions and `data/`; refresh the structure tree | Misleads new contributors | `README.md` |
-| 6.5 | Remove dead code: `src/lib/dataStore.ts`, `CitationStack`, `HeroVisual`, `ProcessDraw`, `ValuesBento` (+`TiltCard` if still unused), `canvas-confetti` dependency; strip the OTP tables from `001` once all environments ran `003` | Smaller surface | `src/`, `package.json`, `db/migrations/001_awards.sql` |
-| 6.6 | Admin inspection modal: render all 12 LEGACY responses, add `role="dialog"`, focus trap, Escape to close | Reviewers currently need the CSV to read full evaluations | `src/app/admin/page.tsx` |
-| 6.7 | Form accessibility: associate every label, make leaderboard cards buttons, table caption and `scope` | [Design Brief §7](04-UI-UX-Design-Brief.md#7-accessibility) gaps | `/voting`, `/admin` |
-| 6.8 | Replace hex literals with `@theme` token classes; add `MotionConfig reducedMotion="user"` | One-edit palette changes; honour reduced-motion for JS animation | All pages, `layout.tsx` |
-| 6.9 | Derive the admin "Current Stage" card from ballot state; fix "HR will unlock" copy | Static or inconsistent copy | `/admin`, `/finalists` |
-| 6.10 | Security headers (CSP, HSTS, frame-ancestors) and a `GET /api/health` endpoint | Proxy hardening and container health check | `next.config.ts` or proxy config; new route |
-| 6.11 | Purge expired `auth_sessions` on login or via a scheduled job | Table grows forever | `src/lib/auth.ts` or `scripts/` |
-| 6.12 | Decide on staff identity verification (magic link via a mail provider) or formally accept the risk in the PRD | [PRD §9.2](01-PRD.md#9-known-gaps-and-open-questions) | New provider integration if adopted |
+| # | Status | Task | Why | Touches |
+|---|---|---|---|---|
+| 6.1 | ✅ | Rate-limit `POST /api/auth/login`, `POST /api/nominations`, `POST /api/finalists/vote` | No brute-force or flood protection | `src/lib/rateLimit.ts`: fixed-window, in-memory, per client address (10 / 15 min, 30 / min, 20 / min); `429` + `Retry-After`. Counters are per process, so a multi-instance deploy still needs a shared store |
+| 6.2 | ✅ | Integration tests for the API rules in [PRD §7](01-PRD.md#7-functional-rules-the-system-enforces) against a disposable Postgres | Zero tests; every rule was manually verified | `tests/api/*.test.mts` (45 tests, Node test runner) + `scripts/test.mjs` (recreates a `culture_test` schema, runs the real migration, starts the standalone server); `npm test` |
+| 6.3 | ✅ | GitHub Actions: lint, type-check, build, tests | No CI | `.github/workflows/ci.yml` with a `postgres:17-alpine` service; also ignores `.next-dev/` in ESLint, which had been producing 717 lint errors |
+| 6.4 | ✅ | Rewrite `README.md` sections that still described OTP, 4-hour staff sessions and `data/`; refresh the structure tree | Misled new contributors | `README.md` (also documents `npm test`, CI and the rate limits) |
+| 6.5 | ✅ | Remove dead code: `src/lib/dataStore.ts`, `CitationStack`, `HeroVisual`, `ProcessDraw`, `ValuesBento`, `TiltCard`, `canvas-confetti` dependency | Smaller surface | Files and dependency removed. **Still open:** strip the OTP tables from `001` once every environment has run `003` (`db/migrations/001_awards.sql`) |
+| 6.6 | ✅ | Admin inspection modal: render all 12 LEGACY responses, add `role="dialog"`, focus trap, Escape to close | Reviewers needed the CSV to read full evaluations | Extracted to `src/components/NominationInspectionDialog.tsx`: `role="dialog"`, `aria-modal`, `aria-labelledby`/`describedby`, focus trap, Escape and backdrop close, focus returned to the opener |
+| 6.7 | ⬜ | Form accessibility: associate every label, make leaderboard cards buttons, table caption and `scope` | [Design Brief §7](04-UI-UX-Design-Brief.md#7-accessibility) gaps | `/voting`, `/admin` |
+| 6.8 | ⬜ | Replace hex literals with `@theme` token classes; add `MotionConfig reducedMotion="user"` | One-edit palette changes; honour reduced-motion for JS animation | All pages, `layout.tsx` |
+| 6.9 | ⬜ | Derive the admin "Current Stage" card from ballot state; fix "HR will unlock" copy | Static or inconsistent copy | `/admin`, `/finalists` |
+| 6.10 | ⬜ | Security headers (CSP, HSTS, frame-ancestors) and a `GET /api/health` endpoint | Proxy hardening and container health check | `next.config.ts` or proxy config; new route |
+| 6.11 | ⬜ | Purge expired `auth_sessions` on login or via a scheduled job | Table grows forever | `src/lib/auth.ts` or `scripts/` |
+| 6.12 | ⬜ | Decide on staff identity verification (magic link via a mail provider) or formally accept the risk in the PRD | [PRD §9.2](01-PRD.md#9-known-gaps-and-open-questions) | New provider integration if adopted |
 
 ### Phase 7 — Awards-cycle operations runbook ⬜
 
@@ -157,3 +157,4 @@ flowchart LR
 | Local dev | Running on the maintainer's Mac, `http://localhost:3000`, Homebrew Postgres 15, database `culture_awards`, 15 categories seeded, ballot closed, no nominations |
 | Production | Not deployed |
 | Docs | This set, on branch `docs/core-docs` |
+| Hardening | Branch `chore/hardening` off `docs/core-docs`: Phase 6 items 6.1–6.6, eight commits, not pushed; `npm run lint`, `npx tsc --noEmit`, `npm run build` and `npm test` all pass |

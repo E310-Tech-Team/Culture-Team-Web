@@ -166,7 +166,7 @@ sequenceDiagram
   Nom-->>Page: nominations + stats
   Page->>Admin: Stat cards, leaderboard, table
   Admin->>Page: Filter by track / category / search, click a leaderboard card
-  Admin->>Page: "Inspect Response" → modal with reason, pillars, metadata
+  Admin->>Page: "Inspect Response" → dialog with metadata, pillars, reason and all 12 LEGACY responses
   Admin->>Page: "Export CSV / Excel Sheet"
   Page->>Nom: GET /export (cookie sent) → CSV download
   Admin->>Page: Sign out → POST /logout deletes session row and cookie

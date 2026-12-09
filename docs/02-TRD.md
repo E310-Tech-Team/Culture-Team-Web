@@ -36,7 +36,8 @@ flowchart LR
 | Database | PostgreSQL | 17-alpine in Compose; Homebrew 15 works locally | Requires `pgcrypto` for `gen_random_uuid()` |
 | Lint | ESLint 9 flat config with `eslint-config-next` core-web-vitals + typescript | `^9` | `npm run lint` |
 | Node runtime | Node 22 (Alpine) in the Dockerfile; README asks for 20.9+ | — | |
-| Declared but unused | `canvas-confetti` + `@types/canvas-confetti` | `^1.9.4` | Not imported anywhere in `src/` |
+| Tests | Node's built-in test runner (`node --test`) over HTTP against the standalone build and a disposable Postgres schema | — | `npm test` → `scripts/test.mjs`; specs in `tests/api/*.test.mts`; needs Node 22.18+ for type stripping |
+| CI | GitHub Actions | — | `.github/workflows/ci.yml`: lint, `tsc --noEmit`, build, tests with a `postgres:17-alpine` service |
 
 ## 3. Repository layout
 
@@ -47,7 +48,10 @@ Culture-Team-Web/
 │   ├── 002_remove_demo_nominations.sql # deletes seven legacy demo rows by source_id
 │   └── 003_remove_staff_email_otp.sql  # drops the two OTP tables created in 001
 ├── deploy/production.env.example       # template for .env.production on the VM
-├── scripts/migrate.mjs                 # runs 001, seeds 15 categories, optional JSON import, 002, 003
+├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
+├── scripts/
+│   ├── migrate.mjs                     # runs 001, seeds 15 categories, optional JSON import, 002, 003
+│   └── test.mjs                        # integration test runner: schema reset, migrate, build, serve, node --test
 ├── public/                             # logos, hero and LEGACY photography
 ├── src/
 │   ├── app/
@@ -67,15 +71,16 @@ Culture-Team-Web/
 │   │       └── finalists/route.ts, finalists/status/route.ts, finalists/vote/route.ts
 │   ├── components/
 │   │   ├── Navbar.tsx, Footer.tsx, Dropdown.tsx, StaffEmailGate.tsx
-│   │   └── motion/                     # LegacyShowcase, WordRotator, ScatteredChampionBg, TiltCard (used);
-│   │                                   # CitationStack, HeroVisual, ProcessDraw, ValuesBento (unused)
+│   │   ├── NominationInspectionDialog.tsx  # accessible modal used by /admin
+│   │   └── motion/                     # LegacyShowcase, WordRotator, ScatteredChampionBg
 │   └── lib/
 │       ├── db.ts            # getPool()
 │       ├── auth.ts          # createSession, destroySession, getCurrentUser, requireAdmin
 │       ├── security.ts      # scrypt password hashing, opaque tokens, isAdminEmail
 │       ├── companyEmail.ts  # isCompanyEmail regex (shared client/server)
-│       ├── types.ts         # NominationSubmission, CULTURE_QUESTIONS, categories, pillars
-│       └── dataStore.ts     # legacy JSON store, no longer imported
+│       ├── rateLimit.ts     # in-memory fixed-window limiter for the three public POST routes
+│       └── types.ts         # NominationSubmission, CULTURE_QUESTIONS, categories, pillars
+├── tests/api/                          # helpers.mts + auth, nominations, ballot, votes, rate-limit specs
 ├── Dockerfile                          # two-stage node:22-alpine, standalone output
 ├── docker-compose.yml                  # local Postgres only
 ├── docker-compose.production.yml       # db + app
@@ -94,6 +99,8 @@ All configuration is by environment variable. Nothing is read from files at runt
 | `ADMIN_EMAILS` | Yes for admin | `isAdminEmail` | Comma-separated allowlist, compared lower-cased |
 | `ADMIN_BOOTSTRAP_PASSWORD` | Yes for first admin | `POST /api/auth/login` | Accepted only when the allowlisted email has no `users` row yet; the hash of that password becomes the admin's stored password |
 | `SESSION_COOKIE_SECURE` | No | `createSession` | `"true"` forces the Secure flag; it is also forced when `NODE_ENV=production` |
+| `RATE_LIMIT_TRUSTED_PROXIES` | No (default `1`) | `clientIdentifier` | How many reverse proxies append to `X-Forwarded-For`; the client is that many addresses from the right. Passed through by `docker-compose.production.yml` |
+| `TEST_DATABASE_URL`, `TEST_PORT`, `SKIP_BUILD` | Tests only | `scripts/test.mjs` | Database to create the `culture_test` schema in (falls back to `DATABASE_URL`), port for the test server (default `3177`), and `1` to reuse an existing build |
 | `NODE_ENV`, `PORT`, `HOSTNAME` | Set by Docker | Next standalone server | `production`, `3000`, `0.0.0.0` in the image |
 | `NEXT_TELEMETRY_DISABLED` | Set by Docker | Next | `1` |
 
@@ -159,10 +166,11 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 - Finalist photo URLs are restricted to `https://` or root-relative paths.
 - Length caps on every free-text field; category and pillar values are validated against fixed lists.
 - Secrets are never committed: `.env*` is ignored by git and by `.dockerignore`.
+- Rate limiting on `POST /api/auth/login` (10 per 15 min), `POST /api/nominations` (30 per min) and `POST /api/finalists/vote` (20 per min) per client address, enforced before the body is read; excess requests get `429` with `Retry-After`. The limiter is in-process memory: it resets on restart and is not shared between replicas, which the single-container deployment accepts. It identifies clients from `X-Forwarded-For` / `X-Real-IP`, so the reverse proxy must set one of them or every client shares one bucket.
 
 **Not in place (Proposed hardening)**
 
-- No rate limiting on `/api/auth/login` or on public POST endpoints.
+- No per-account lockout on sign-in (limits are per address only) and no shared rate-limit store for multi-instance deployments.
 - No CSRF token. Mitigated partly by SameSite=Lax and JSON bodies, but state-changing admin routes rely on that alone.
 - No audit log of admin actions (publish/close, roster changes).
 - No security headers configured (CSP, HSTS, X-Frame-Options). Add at the reverse proxy or in `next.config.ts`.
@@ -189,16 +197,19 @@ docker compose up -d postgres  # or use a local Postgres and point DATABASE_URL 
 npm run db:migrate           # reads .env.local
 npm run dev                  # http://localhost:3000, Turbopack, distDir .next-dev
 npm run lint                 # ESLint
+npx tsc --noEmit             # type-check (includes tests/)
 npm run build && npm start   # production build check
+npm test                     # integration tests: builds, then serves the build against a culture_test schema
+SKIP_BUILD=1 npm test        # reuse the last build (what CI does after its build step)
 ```
 
-There is no `test` script. `npx tsc --noEmit` type-checks the project.
+CI (`.github/workflows/ci.yml`) runs the same four gates on every push to `main` and every pull request.
 
 ## 10. Constraints and technical debt
 
-1. **No automated tests or CI.** Every change is verified manually.
-2. **Dead code:** `src/lib/dataStore.ts`, `components/motion/{CitationStack,HeroVisual,ProcessDraw,ValuesBento}.tsx`, and the `canvas-confetti` dependency are unused.
-3. **README drift:** OTP flow, four-hour staff sessions, `data/` directory and an outdated structure tree are still described.
+1. **Tests cover the API only.** The 45 integration tests exercise every rule in PRD §7 over HTTP, but there are no component or browser tests for the pages.
+2. **In-memory rate limiter.** Counters are per process; a second replica or a restart resets them (see §7).
+3. **OTP tables still created by `001`.** Migration `003` drops them in the same run; remove them from `001` once every environment has run `003`.
 4. **Hard-coded colours:** pages use literal hex classes (`bg-[#091420]`, `text-[#D2F844]`) rather than the `@theme` tokens that `globals.css` defines.
 5. **Client-only pages:** every route is a client component, so there is no server rendering of content and no `generateMetadata` per page.
 6. **Single admin role:** `users.role` only allows `'admin'`; there is no read-only reviewer role.

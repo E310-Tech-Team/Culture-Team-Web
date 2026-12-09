@@ -76,8 +76,8 @@ The 15 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F15 | Public finalist voting, one choice per enabled category, one ballot per address | ✅ Built | Database unique index; polls live status every 15 s |
 | F16 | Admin view of finalist vote totals | ✅ Built | Shown inline in the ballot editor |
 | F17 | Production container deployment (Postgres + app) | ✅ Built | `docker-compose.production.yml` |
-| F18 | Automated tests and CI | ❌ Not built | No test files, no workflows |
-| F19 | Rate limiting on sign-in and submissions | ❌ Not built | **Proposed** for hardening |
+| F18 | Automated tests and CI | ✅ Built | 45 API integration tests (`npm test`) against a disposable Postgres schema; GitHub Actions runs lint, type-check, build and tests |
+| F19 | Rate limiting on sign-in and submissions | ✅ Built | Per client address, in-memory: 10 sign-ins / 15 min, 30 nominations / min, 20 ballots / min → `429` with `Retry-After` |
 | F20 | Winner or results publication page | ❌ Not built | Non-goal for this cycle |
 
 ## 6. User stories
@@ -124,6 +124,7 @@ The 15 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | Max 30 categories, 100 finalists per category; photo URLs must be `https://` or a root-relative path | `PUT /api/admin/ballot` |
 | A vote must cover every enabled category, exactly once each, with finalists that are active on the ballot | `POST /api/finalists/vote` |
 | One vote per (voter email, category) | Database unique index → 409 |
+| Per client address: 10 sign-in attempts per 15 min, 30 nominations and 20 ballots per minute; excess → 429 with `Retry-After` | `src/lib/rateLimit.ts`, called first in the three `POST` handlers |
 
 ## 8. Success metrics
 
@@ -139,10 +140,8 @@ None of these are instrumented in the code today; they are **Proposed** measures
 
 ## 9. Known gaps and open questions
 
-1. **README is stale.** It still describes a six-digit email OTP, a four-hour staff session and a `data/nominations.json` file. The code has no OTP, no staff session, and the `data/` directory does not exist. Treat this PRD and the TRD as current.
-2. **Identity is asserted, not verified.** Duplicate-vote protection keys on whatever address the person types. Anyone who knows a colleague's address could vote as them. Accept this for an internal, low-stakes awards cycle, or add verification (**Proposed**: magic link or OTP via a transactional email provider).
-3. **Admin inspector shows a summary only.** The "Inspect Response" modal shows the nomination reason, pillars and metadata but not the 12 individual LEGACY answers. The CSV export has all of them. **Proposed**: render all 12 answers in the modal.
-4. **Hard-coded stage copy.** The admin dashboard's "Current Stage: Collation Phase" card is static text, not derived from ballot state.
-5. **Finalist copy mentions HR.** `/finalists` says "HR will unlock the ballot", while the rest of the product attributes that to the Culture Team.
-6. **No tests, no CI, no rate limiting.** See [06-Implementation-Plan](06-Implementation-Plan.md) Phase 5.
-7. **Selection method is decided off-platform.** The About page says management picks either staff-wide voting or direct selection by nomination count. The portal supports both (export for direct selection; ballot for voting) but does not record which was chosen.
+1. **Identity is asserted, not verified.** Duplicate-vote protection keys on whatever address the person types. Anyone who knows a colleague's address could vote as them. Accept this for an internal, low-stakes awards cycle, or add verification (**Proposed**: magic link or OTP via a transactional email provider).
+2. **Hard-coded stage copy.** The admin dashboard's "Current Stage: Collation Phase" card is static text, not derived from ballot state.
+3. **Finalist copy mentions HR.** `/finalists` says "HR will unlock the ballot", while the rest of the product attributes that to the Culture Team.
+4. **Rate limits are per address and in-process.** An office NAT counts as one client, counters reset on restart, and a multi-instance deployment would need a shared store. See [02-TRD §7](02-TRD.md#7-security-posture).
+5. **Selection method is decided off-platform.** The About page says management picks either staff-wide voting or direct selection by nomination count. The portal supports both (export for direct selection; ballot for voting) but does not record which was chosen.
