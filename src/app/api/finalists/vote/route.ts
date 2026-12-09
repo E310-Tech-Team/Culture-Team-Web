@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { getPool } from "@/lib/db";
+import { enforceRateLimit } from "@/lib/rateLimit";
 import { isCompanyEmail } from "@/lib/security";
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit("vote", request);
+  if (limited) return limited;
+
   try {
     const body = await request.json();
     const voterEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
