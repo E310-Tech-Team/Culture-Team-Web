@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
-import { COMMUNITY_AWARD_CATEGORIES, LEGACY_GUIDING_QUESTION, LEGACY_PILLARS } from "@/lib/types";
+import { COMMUNITY_AWARD_CATEGORIES, LEGACY_GUIDING_QUESTION } from "@/lib/types";
 import { isCompanyEmail } from "@/lib/companyEmail";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
@@ -730,16 +730,9 @@ export default function VotingPage() {
                     <blockquote className="mt-4 border-l-4 border-[#D2F844] pl-4 text-base font-semibold leading-relaxed text-[#091420]">
                       “{LEGACY_GUIDING_QUESTION}”
                     </blockquote>
-                    <div className="mt-5 border-t border-slate-200 pt-4">
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Management reviews nominees against the LEGACY pillars</p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {LEGACY_PILLARS.map((pillar) => (
-                          <span key={pillar} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700">
-                            {pillar}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+                    <p className="mt-4 border-t border-slate-200 pt-4 text-sm leading-relaxed text-slate-600">
+                      Management evaluates each nominee across the complete LEGACY framework. No single pillar is selected for a nomination.
+                    </p>
                   </section>
 
                   <div className="space-y-5">

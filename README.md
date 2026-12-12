@@ -32,7 +32,7 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind
 - Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.
 - Community nominations use a 15-step flow: staff nominate exactly one colleague in every category, then submit all 15 together at the final step. The batch is stored in one database transaction, and draft progress is restored after a refresh in the same browser tab.
 - Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and entered work email; the email is not independently verified. Existing anonymous records retain their original status.
-- LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two distinct nominees with an evidence-based response for each, and submits the group in one transaction.
+- LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two distinct nominees with an evidence-based response for each, and submits the group in one transaction. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
 - **Server-side admin authentication**: Admins sign in with an allowlisted email and password; sessions use an HttpOnly cookie.
