@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
-import { COMMUNITY_AWARD_CATEGORIES, CULTURE_QUESTIONS, LEGACY_PILLARS } from "@/lib/types";
+import { COMMUNITY_AWARD_CATEGORIES, LEGACY_GUIDING_QUESTION, LEGACY_PILLARS } from "@/lib/types";
 import { isCompanyEmail } from "@/lib/companyEmail";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
@@ -17,23 +17,12 @@ type CommunityNomination = {
   reason: string;
   cliqueMembers: string;
 };
+type LegacyNominee = {
+  nomineeName: string;
+  response: string;
+};
 
 const NOMINATION_DRAFT_KEY = "culture-awards:nomination-draft:v1";
-
-const EMPTY_LEGACY_RESPONSES: Record<string, string> = {
-  goodExample: "",
-  integrity: "",
-  consistency: "",
-  workEthic: "",
-  pressureHandling: "",
-  ownershipAccountability: "",
-  helpingOthers: "",
-  respectConsideration: "",
-  initiative: "",
-  leadershipMoment: "",
-  workplaceImpact: "",
-  whyChampion: "",
-};
 
 function createEmptyCommunityNominations(): Record<string, CommunityNomination> {
   return COMMUNITY_AWARD_CATEGORIES.reduce<Record<string, CommunityNomination>>((nominations, category) => {
@@ -42,21 +31,22 @@ function createEmptyCommunityNominations(): Record<string, CommunityNomination> 
   }, {});
 }
 
+function createEmptyLegacyNominees(): LegacyNominee[] {
+  return [
+    { nomineeName: "", response: "" },
+    { nomineeName: "", response: "" },
+  ];
+}
+
 type NominationDraft = {
   track: AwardTrack;
   currentCategoryIndex: number;
   communityNominations: Record<string, CommunityNomination>;
-  nomineeName: string;
-  nomineeDepartment: string;
+  legacyNominees: LegacyNominee[];
   voterEmail: string;
   nominatorName: string;
   nominatorDepartment: string;
-  legacyResponses: Record<string, string>;
-  reason: string;
-  cliqueMembers: string;
-  selectedPillars: string[];
   confirmedNoSelfNominations: boolean;
-  selfNomination: boolean;
   acceptedRules: boolean;
 };
 
@@ -67,37 +57,35 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function readNominationDraft(value: unknown): NominationDraft | null {
   if (!isRecord(value)) return null;
 
-  const legacyResponses = isRecord(value.legacyResponses) ? value.legacyResponses : {};
-  const stringFields = [
-    value.nomineeName,
-    value.nomineeDepartment,
-    value.voterEmail,
-    value.nominatorName,
-    value.nominatorDepartment,
-    value.reason,
-    value.cliqueMembers,
-    ...Object.keys(EMPTY_LEGACY_RESPONSES).map((key) => legacyResponses[key]),
-  ];
-
   if (
-    !stringFields.every((field) => typeof field === "string") ||
-    (value.category !== undefined && typeof value.category !== "string") ||
-    typeof value.nomineeName !== "string" ||
-    typeof value.nomineeDepartment !== "string" ||
-    typeof value.voterEmail !== "string" ||
-    typeof value.nominatorName !== "string" ||
-    typeof value.nominatorDepartment !== "string" ||
-    typeof value.reason !== "string" ||
-    typeof value.cliqueMembers !== "string" ||
     (value.track !== "community" && value.track !== "legacy") ||
-    typeof value.selfNomination !== "boolean" ||
-    typeof value.acceptedRules !== "boolean" ||
-    !Array.isArray(value.selectedPillars) ||
-    !value.selectedPillars.every(
-      (pillar): pillar is string => typeof pillar === "string" && LEGACY_PILLARS.some((item) => item === pillar),
-    )
+    (value.voterEmail !== undefined && typeof value.voterEmail !== "string") ||
+    (value.nominatorName !== undefined && typeof value.nominatorName !== "string") ||
+    (value.nominatorDepartment !== undefined && typeof value.nominatorDepartment !== "string") ||
+    (value.category !== undefined && typeof value.category !== "string")
   ) {
     return null;
+  }
+
+  const legacyResponses = isRecord(value.legacyResponses) ? value.legacyResponses : {};
+  const savedLegacyNominees = Array.isArray(value.legacyNominees)
+    ? value.legacyNominees
+    : value.track === "legacy" && typeof value.nomineeName === "string"
+      ? [{
+          nomineeName: value.nomineeName,
+          response: typeof legacyResponses.whyChampion === "string" ? legacyResponses.whyChampion : "",
+        }]
+      : [];
+  const legacyNominees: LegacyNominee[] = [];
+  for (const nominee of savedLegacyNominees) {
+    if (
+      !isRecord(nominee) ||
+      typeof nominee.nomineeName !== "string" ||
+      typeof nominee.response !== "string"
+    ) {
+      return null;
+    }
+    legacyNominees.push({ nomineeName: nominee.nomineeName, response: nominee.response });
   }
 
   const communityNominations = createEmptyCommunityNominations();
@@ -127,18 +115,11 @@ function readNominationDraft(value: unknown): NominationDraft | null {
     COMMUNITY_AWARD_CATEGORIES.some((item) => item === value.category)
   ) {
     communityNominations[value.category] = {
-      nomineeName: value.nomineeName,
-      nomineeDepartment: value.nomineeDepartment,
-      reason: value.reason,
-      cliqueMembers: value.cliqueMembers,
+      nomineeName: typeof value.nomineeName === "string" ? value.nomineeName : "",
+      nomineeDepartment: typeof value.nomineeDepartment === "string" ? value.nomineeDepartment : "",
+      reason: typeof value.reason === "string" ? value.reason : "",
+      cliqueMembers: typeof value.cliqueMembers === "string" ? value.cliqueMembers : "",
     };
-  }
-
-  const savedLegacyResponses: Record<string, string> = {};
-  for (const key of Object.keys(EMPTY_LEGACY_RESPONSES)) {
-    const response = legacyResponses[key];
-    if (typeof response !== "string") return null;
-    savedLegacyResponses[key] = response;
   }
 
   return {
@@ -150,20 +131,14 @@ function readNominationDraft(value: unknown): NominationDraft | null {
       ? value.currentCategoryIndex
       : 0,
     communityNominations,
-    nomineeName: value.nomineeName,
-    nomineeDepartment: value.nomineeDepartment,
-    voterEmail: value.voterEmail,
-    nominatorName: value.nominatorName,
-    nominatorDepartment: value.nominatorDepartment,
-    legacyResponses: savedLegacyResponses,
-    reason: value.reason,
-    cliqueMembers: value.cliqueMembers,
-    selectedPillars: value.selectedPillars,
+    legacyNominees,
+    voterEmail: typeof value.voterEmail === "string" ? value.voterEmail : "",
+    nominatorName: typeof value.nominatorName === "string" ? value.nominatorName : "",
+    nominatorDepartment: typeof value.nominatorDepartment === "string" ? value.nominatorDepartment : "",
     confirmedNoSelfNominations: typeof value.confirmedNoSelfNominations === "boolean"
       ? value.confirmedNoSelfNominations
       : value.selfNomination === false,
-    selfNomination: value.selfNomination,
-    acceptedRules: value.acceptedRules,
+    acceptedRules: value.acceptedRules === true,
   };
 }
 
@@ -171,21 +146,15 @@ export default function VotingPage() {
   const [track, setTrack] = useState<AwardTrack>("community");
   const [currentCategoryIndex, setCurrentCategoryIndex] = useState(0);
   const [communityNominations, setCommunityNominations] = useState(createEmptyCommunityNominations);
+  const [legacyNominees, setLegacyNominees] = useState(createEmptyLegacyNominees);
   const [transitionDirection, setTransitionDirection] = useState<"forward" | "backward">("forward");
-  const [nomineeName, setNomineeName] = useState("");
-  const [nomineeDepartment, setNomineeDepartment] = useState("");
   const [voterEmail, setVoterEmail] = useState("");
   const [emailAccessGranted, setEmailAccessGranted] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [draftStorageError, setDraftStorageError] = useState("");
   const [nominatorName, setNominatorName] = useState("");
   const [nominatorDepartment, setNominatorDepartment] = useState("");
-  const [legacyResponses, setLegacyResponses] = useState(EMPTY_LEGACY_RESPONSES);
-  const [reason, setReason] = useState("");
-  const [cliqueMembers, setCliqueMembers] = useState("");
-  const [selectedPillars, setSelectedPillars] = useState<string[]>([]);
   const [confirmedNoSelfNominations, setConfirmedNoSelfNominations] = useState(false);
-  const [selfNomination, setSelfNomination] = useState(false);
   const [acceptedRules, setAcceptedRules] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -211,18 +180,12 @@ export default function VotingPage() {
             setTrack(draft.track);
             setCurrentCategoryIndex(draft.currentCategoryIndex);
             setCommunityNominations(draft.communityNominations);
-            setNomineeName(draft.nomineeName);
-            setNomineeDepartment(draft.nomineeDepartment);
+            setLegacyNominees(draft.legacyNominees.length >= 2 ? draft.legacyNominees : [...draft.legacyNominees, ...createEmptyLegacyNominees()].slice(0, 2));
             setVoterEmail(draft.voterEmail);
             setEmailAccessGranted(isCompanyEmail(draft.voterEmail));
             setNominatorName(draft.nominatorName);
             setNominatorDepartment(draft.nominatorDepartment);
-            setLegacyResponses(draft.legacyResponses);
-            setReason(draft.reason);
-            setCliqueMembers(draft.cliqueMembers);
-            setSelectedPillars(draft.selectedPillars);
             setConfirmedNoSelfNominations(draft.confirmedNoSelfNominations);
-            setSelfNomination(draft.selfNomination);
             setAcceptedRules(draft.acceptedRules);
           } else {
             window.sessionStorage.removeItem(NOMINATION_DRAFT_KEY);
@@ -247,17 +210,11 @@ export default function VotingPage() {
         track,
         currentCategoryIndex,
         communityNominations,
-        nomineeName,
-        nomineeDepartment,
+        legacyNominees,
         voterEmail,
         nominatorName,
         nominatorDepartment,
-        legacyResponses,
-        reason,
-        cliqueMembers,
-        selectedPillars,
         confirmedNoSelfNominations,
-        selfNomination,
         acceptedRules,
       };
       window.sessionStorage.setItem(NOMINATION_DRAFT_KEY, JSON.stringify(draft));
@@ -273,17 +230,11 @@ export default function VotingPage() {
     track,
     currentCategoryIndex,
     communityNominations,
-    nomineeName,
-    nomineeDepartment,
+    legacyNominees,
     voterEmail,
     nominatorName,
     nominatorDepartment,
-    legacyResponses,
-    reason,
-    cliqueMembers,
-    selectedPillars,
     confirmedNoSelfNominations,
-    selfNomination,
     acceptedRules,
     success,
   ]);
@@ -306,12 +257,6 @@ export default function VotingPage() {
     setSuccess(false);
   };
 
-  const togglePillar = (pillar: string) => {
-    setSelectedPillars((current) =>
-      current.includes(pillar) ? current.filter((item) => item !== pillar) : [...current, pillar]
-    );
-  };
-
   const handleStaffEmail = useCallback((email: string) => {
     setVoterEmail(email);
     setEmailAccessGranted(true);
@@ -325,6 +270,23 @@ export default function VotingPage() {
         [field]: value,
       },
     }));
+  };
+
+  const updateLegacyNominee = (index: number, field: keyof LegacyNominee, value: string) => {
+    setLegacyNominees((current) => current.map((nominee, nomineeIndex) =>
+      nomineeIndex === index ? { ...nominee, [field]: value } : nominee,
+    ));
+  };
+
+  const addLegacyNominee = () => {
+    setLegacyNominees((current) => [...current, { nomineeName: "", response: "" }]);
+  };
+
+  const removeLegacyNominee = (index: number) => {
+    setLegacyNominees((current) => current.length > 2
+      ? current.filter((_, nomineeIndex) => nomineeIndex !== index)
+      : current,
+    );
   };
 
   const validateCommunityNomination = (communityCategory: string, nomination: CommunityNomination) => {
@@ -431,26 +393,15 @@ export default function VotingPage() {
     setError("");
     setSuccess(false);
 
-    if (!nomineeName.trim()) {
-      setError("Enter the nominee's full name.");
+    if (legacyNominees.length < 2) {
+      setError("Submit at least two LEGACY nominees.");
       return;
     }
-    if (CULTURE_QUESTIONS.some((question) =>
-      question.id !== "nomineeName" && !legacyResponses[question.id]?.trim(),
-    )) {
-      setError("Answer each LEGACY Champion question before submitting.");
-      return;
-    }
-    if (!nominatorName.trim()) {
-      setError("Enter your full name.");
-      return;
-    }
-    if (selectedPillars.length === 0) {
-      setError("Select at least one LEGACY pillar that supports this nomination.");
-      return;
-    }
-    if (selfNomination) {
-      setError("Self-nominations are not allowed unless the organisers explicitly permit them.");
+    const incompleteNominee = legacyNominees.findIndex((nominee) =>
+      !nominee.nomineeName.trim() || !nominee.response.trim(),
+    );
+    if (incompleteNominee >= 0) {
+      setError(`Complete the nominee name and detailed response for nominee ${incompleteNominee + 1}.`);
       return;
     }
     if (!acceptedRules) {
@@ -466,16 +417,12 @@ export default function VotingPage() {
         body: JSON.stringify({
           awardTrack: "legacy",
           awardCategory: "LEGACY Culture Champion",
-          nomineeName: nomineeName.trim(),
-          nomineeDepartment: nomineeDepartment.trim(),
-          nominatorName: nominatorName.trim(),
           voterEmail,
-          nominatorDepartment: nominatorDepartment.trim(),
-          selfNomination,
-          nominationReason: legacyResponses.whyChampion.trim(),
-          selectedLegacyPillars: selectedPillars,
           acceptedRules,
-          ...legacyResponses,
+          nominations: legacyNominees.map((nominee) => ({
+            nomineeName: nominee.nomineeName.trim(),
+            response: nominee.response.trim(),
+          })),
         }),
       });
       const data = await response.json();
@@ -484,14 +431,8 @@ export default function VotingPage() {
       }
       setSuccess(true);
       window.sessionStorage.removeItem(NOMINATION_DRAFT_KEY);
-      setNomineeName("");
-      setNomineeDepartment("");
-      setReason("");
-      setLegacyResponses({ ...EMPTY_LEGACY_RESPONSES });
-      setCliqueMembers("");
-      setSelectedPillars([]);
+      setLegacyNominees(createEmptyLegacyNominees());
       setAcceptedRules(false);
-      setSelfNomination(false);
     } catch (submissionError) {
       setError(submissionError instanceof Error ? submissionError.message : "Could not submit your nomination.");
     } finally {
@@ -542,7 +483,7 @@ export default function VotingPage() {
                 <p className="mt-1 text-xs text-emerald-800">
                   {track === "community"
                     ? "All 15 community nominations have been recorded and are available in the Culture Team admin portal."
-                    : "Your LEGACY nomination has been recorded and is available in the Culture Team admin portal."}
+                    : "Your LEGACY nominees have been recorded and are available in the Culture Team admin portal."}
                 </p>
               </div>
             </div>
@@ -781,73 +722,84 @@ export default function VotingPage() {
                 </>
               ) : (
                 <>
-                  <div className="mb-7 rounded-2xl bg-slate-50 p-5">
-                    <label className="mb-3 block text-xs font-bold uppercase tracking-wider text-slate-600">LEGACY pillars supported</label>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {LEGACY_PILLARS.map((pillar) => (
-                        <button key={pillar} type="button" onClick={() => togglePillar(pillar)} className={`rounded-xl border px-4 py-3 text-left text-xs font-semibold transition-colors ${selectedPillars.includes(pillar) ? "border-[#091420] bg-[#091420] text-white" : "border-slate-200 bg-white text-slate-700"}`}>
-                          {selectedPillars.includes(pillar) ? "✓ " : ""}{pillar}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mb-7 rounded-2xl bg-[#091420] p-5 text-white">
-                    <p className="text-sm font-bold">LEGACY nominations are manager-only</p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                      Your email must be listed as an active manager in the admin-managed roster. Complete each response with specific examples.
+                  <section className="mb-7 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">For Managers &amp; Management</p>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                      Submit at least two nominees from your department. Your name, department, and work email are recorded from the active manager roster.
                     </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-2 block text-xs font-bold text-[#091420]">Nominee name *</label>
-                      <input required value={nomineeName} onChange={(event) => setNomineeName(event.target.value)} placeholder="Full name" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm" />
-                    </div>
-                    <div>
-                      <label className="mb-2 block text-xs font-bold text-[#091420]">Nominee department / unit</label>
-                      <input value={nomineeDepartment} onChange={(event) => setNomineeDepartment(event.target.value)} placeholder="Department or unit" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm" />
-                    </div>
-                  </div>
-
-                  <div className="mt-6 space-y-5">
-                    <h3 className="text-lg font-serif font-bold text-[#091420]">LEGACY Champion evaluation</h3>
-                    {CULTURE_QUESTIONS.filter((question) => question.id !== "nomineeName").map((question) => (
-                      <div key={question.id}>
-                        <label htmlFor={`legacy-${question.id}`} className="block text-sm font-bold text-[#091420]">{question.title} *</label>
-                        {question.hint && <p className="mt-1 text-xs text-slate-500">{question.hint}</p>}
-                        <textarea
-                          id={`legacy-${question.id}`}
-                          required
-                          value={legacyResponses[question.id] || ""}
-                          onChange={(event) => setLegacyResponses((current) => ({ ...current, [question.id]: event.target.value }))}
-                          rows={3}
-                          placeholder={question.placeholder}
-                          className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 text-sm"
-                        />
+                    <blockquote className="mt-4 border-l-4 border-[#D2F844] pl-4 text-base font-semibold leading-relaxed text-[#091420]">
+                      “{LEGACY_GUIDING_QUESTION}”
+                    </blockquote>
+                    <div className="mt-5 border-t border-slate-200 pt-4">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Management reviews nominees against the LEGACY pillars</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {LEGACY_PILLARS.map((pillar) => (
+                          <span key={pillar} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700">
+                            {pillar}
+                          </span>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-7 border-t border-slate-200 pt-7">
-                    <h3 className="text-sm font-bold text-[#091420]">Submitter information</h3>
-                    <p className="mt-1 text-xs text-slate-500">Your name and work email will be recorded with this nomination.</p>
-                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <input required value={nominatorName} onChange={(event) => setNominatorName(event.target.value)} placeholder="Your full name *" className="rounded-xl border border-slate-300 px-4 py-3 text-sm" />
-                      <input value={nominatorDepartment} onChange={(event) => setNominatorDepartment(event.target.value)} placeholder="Your department" className="rounded-xl border border-slate-300 px-4 py-3 text-sm" />
                     </div>
+                  </section>
+
+                  <div className="space-y-5">
+                    {legacyNominees.map((nominee, index) => (
+                      <section key={index} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                        <div className="mb-5 flex items-center justify-between gap-3">
+                          <h3 className="text-lg font-serif font-bold text-[#091420]">Nominee {index + 1}</h3>
+                          {legacyNominees.length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() => removeLegacyNominee(index)}
+                              className="text-xs font-semibold text-slate-500 underline decoration-slate-300 underline-offset-4 hover:text-rose-700"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                        <div>
+                          <label htmlFor={`legacy-nominee-name-${index}`} className="mb-2 block text-xs font-bold text-[#091420]">Full name *</label>
+                          <input
+                            id={`legacy-nominee-name-${index}`}
+                            required
+                            maxLength={200}
+                            value={nominee.nomineeName}
+                            onChange={(event) => updateLegacyNominee(index, "nomineeName", event.target.value)}
+                            placeholder="Nominee full name"
+                            className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                          />
+                        </div>
+                        <div className="mt-4">
+                          <label htmlFor={`legacy-nominee-response-${index}`} className="mb-2 block text-xs font-bold text-[#091420]">Detailed response *</label>
+                          <p className="mb-2 text-xs leading-relaxed text-slate-500">
+                            Describe specific examples of this nominee&apos;s punctuality, work rate, independent leadership, and growth over time.
+                          </p>
+                          <textarea
+                            id={`legacy-nominee-response-${index}`}
+                            required
+                            maxLength={5000}
+                            rows={4}
+                            value={nominee.response}
+                            onChange={(event) => updateLegacyNominee(index, "response", event.target.value)}
+                            placeholder="Give a detailed, evidence-based response..."
+                            className="w-full resize-y rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                          />
+                        </div>
+                      </section>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={addLegacyNominee}
+                      className="inline-flex min-h-11 items-center justify-center rounded-xl border border-dashed border-slate-300 px-4 py-3 text-sm font-semibold text-[#091420] transition hover:border-[#091420] hover:bg-slate-50"
+                    >
+                      Add another nominee
+                    </button>
                   </div>
 
-                  <div className="mt-6 space-y-3">
-                    <label className="flex cursor-pointer items-start gap-3 text-xs text-slate-600">
-                      <input type="checkbox" required checked={acceptedRules} onChange={(event) => setAcceptedRules(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
-                      <span>I have based this nomination on genuine appreciation and not mockery, and I followed the applicable category rules.</span>
-                    </label>
-                    <label className="flex cursor-pointer items-start gap-3 text-xs text-slate-600">
-                      <input type="checkbox" checked={selfNomination} onChange={(event) => setSelfNomination(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
-                      <span>This is a self-nomination.</span>
-                    </label>
-                  </div>
+                  <label className="mt-6 flex cursor-pointer items-start gap-3 text-xs text-slate-600">
+                    <input type="checkbox" required checked={acceptedRules} onChange={(event) => setAcceptedRules(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>I have based these nominations on genuine appreciation and not mockery, and followed the nomination rules.</span>
+                  </label>
 
                   {error && <div role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
 
@@ -856,7 +808,7 @@ export default function VotingPage() {
                       <ShieldCheck className="h-4 w-4" /> Review award rules
                     </Link>
                     <button type="submit" disabled={submitting} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#091420] px-7 py-3.5 text-sm font-bold text-white disabled:opacity-60">
-                      {submitting ? "Submitting..." : "Submit LEGACY nomination"} <ArrowRight className="h-4 w-4 text-[#D2F844]" />
+                      {submitting ? "Submitting..." : "Submit LEGACY nominees"} <ArrowRight className="h-4 w-4 text-[#D2F844]" />
                     </button>
                   </div>
                 </>
