@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ArrowRight, Award, CheckCircle2, ChevronDown, Users2 } from "lucide-react";
+import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS } from "@/lib/types";
 
 const LEGACY_PILLARS = [
   ["L", "Lead by Example", "Models integrity, punctuality, strong work ethic, and positive standards for others."],
@@ -15,27 +16,15 @@ const LEGACY_PILLARS = [
   ["Y", "Yielding Results", "Delivers consistent, high-quality outcomes and drives measurable team progress."],
 ];
 
-const COMMUNITY_AWARDS = [
-  ["1", "Best Dressed Male of the Year", "Male colleague who consistently wears great outfits and stands out for overall appearance."],
-  ["2", "Best Dressed Female of the Year", "Female colleague whose outfits consistently stand out for style, presentation, and appearance."],
-  ["3", "Most Fashionable Male of the Year", "Male colleague with a distinctive fashion sense who expresses strong personal style across looks."],
-  ["4", "Most Fashionable Female of the Year", "Female colleague with a distinctive fashion sense who expresses strong personal style across looks."],
-  ["5", "Most Social Person of the Year", "Easily connects with others, sparks conversations, and keeps the office lively and friendly."],
-  ["6", "Best Friendship Clique", "A group of colleagues known for their close bond and shared moments (group nomination)."],
-  ["7", "Most Punctual Person of the Year", "Consistently shows up on time for office activities, meetings, and agreed gatherings; determined by attendance data."],
-  ["8", "Most Reserved Person of the Year", "Naturally quiet, calm, or private in group settings, celebrating understated presence respectfully."],
-  ["9", "Mr./Mrs./Miss Eloquent", "Expresses ideas clearly, chooses words thoughtfully, and communicates with ease and confidence."],
-  ["10", "Rising Star of the Year", "Newer hires who make a noticeable, positive impression and stand out company-wide."],
-  ["11", "Office Celebrity", "Unmissable presence; widely known around the office and consistently spoken of positively."],
-  ["12", "Ultimate Team Player", "Makes others feel welcome and fosters belonging during group activities (interpersonal focus)."],
-  ["13", "Social Media Personality of the Year", "Engaging, entertaining, or memorable online presence, respecting personal privacy and comfort."],
-  ["14", "Best Catchphrase of the Year", "Colleague whose signature saying or repeated expression is fondly known across the office."],
-  ["15", "Foodie of the Year", "Loves food, knows the best places to eat, and is always ready to explore new food spots."],
-];
+const COMMUNITY_AWARDS = COMMUNITY_AWARD_CATEGORIES.map((category, index) => [
+  String(index + 1),
+  category,
+  COMMUNITY_AWARD_DESCRIPTIONS[category],
+] as const);
 
 const SELECTION_STAGES = [
   ["1", "Brief & Share Categories", "Brief staff on the LEGACY Champion process and the 15 staff-voted categories."],
-  ["2", "Open Nominations", "Staff submit entries through the voting channel. Include the group name and all members for Best Friendship Clique."],
+  ["2", "Open Nominations", "Staff submit entries through the voting channel. List each member's name and department for Best Friendship Clique; a group name is not required."],
   ["3", "Set Clear Rules", "Base nominations on genuine appreciation, never jokes or ridicule at anyone's expense."],
   ["4", "Review Submissions", "The Culture Team verifies category fit, removes duplicates, and filters inappropriate entries."],
   ["5", "Select Winners", "Management chooses one method upfront: final staff-wide voting or direct selection by highest valid nominations."],

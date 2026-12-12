@@ -30,7 +30,7 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind
 
 ### 3. Staff Nominations (`/voting`)
 - Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.
-- Community nominations use a 15-step flow: staff nominate exactly one colleague in every category, then submit all 15 together at the final step. The batch is stored in one database transaction, and draft progress is restored after a refresh in the same browser tab.
+- Community nominations use a 15-step flow: staff nominate in every category, then submit the full batch at the final step. Each category displays its recognition criteria during nominations and finalist voting. Best Friendship Clique is a group nomination: staff enter each member's full name and department plus one reason, without a separate nominee or group name. Best Catchphrase requires the exact phrase, the colleague who says it, and their department. The batch is stored in one database transaction, and draft progress is restored after a refresh in the same browser tab.
 - Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and entered work email; the email is not independently verified. Existing anonymous records retain their original status.
 - LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two distinct nominees with an evidence-based response for each, and submits the group in one transaction. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
 
@@ -117,6 +117,8 @@ npm run db:migrate
 For production, provide `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, and a new strong `ADMIN_BOOTSTRAP_PASSWORD` through your hosting platform or server secret manager. Never commit production credentials or database URLs. Production cookies are marked secure automatically.
 
 The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. This applies the schema and cleanup migrations; it is safe to rerun. The legacy JSON import is optional and only runs if `data/nominations.json` exists. Demo nominations formerly bundled there are removed by migration 002 and are no longer seeded. The sample Docker password is for local development only.
+
+Community nominations are not controlled by the finalist ballot's open/closed setting. If a submission returns a server error, verify the production PostgreSQL service and `DATABASE_URL`, then ensure migrations have been applied; that error does not mean nominations are closed.
 
 For Docker Compose on a VM, prepare the ignored production environment file and set all required values directly on the server:
 
