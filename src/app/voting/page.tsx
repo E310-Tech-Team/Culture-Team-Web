@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
-import { COMMUNITY_AWARD_CATEGORIES, LEGACY_GUIDING_QUESTION } from "@/lib/types";
+import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS, LEGACY_GUIDING_QUESTION } from "@/lib/types";
 import { isCompanyEmail } from "@/lib/companyEmail";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
@@ -15,7 +15,11 @@ type CommunityNomination = {
   nomineeName: string;
   nomineeDepartment: string;
   reason: string;
-  cliqueMembers: string;
+  cliqueMembers: CliqueMember[];
+};
+type CliqueMember = {
+  name: string;
+  department: string;
 };
 type LegacyNominee = {
   nomineeName: string;
@@ -26,9 +30,38 @@ const NOMINATION_DRAFT_KEY = "culture-awards:nomination-draft:v1";
 
 function createEmptyCommunityNominations(): Record<string, CommunityNomination> {
   return COMMUNITY_AWARD_CATEGORIES.reduce<Record<string, CommunityNomination>>((nominations, category) => {
-    nominations[category] = { nomineeName: "", nomineeDepartment: "", reason: "", cliqueMembers: "" };
+    nominations[category] = {
+      nomineeName: "",
+      nomineeDepartment: "",
+      reason: "",
+      cliqueMembers: category === "Best Friendship Clique" ? [{ name: "", department: "" }, { name: "", department: "" }] : [],
+    };
     return nominations;
   }, {});
+}
+
+function parseLegacyCliqueMembers(value: string): CliqueMember[] {
+  const memberList = value.includes(":") ? value.slice(value.indexOf(":") + 1) : value;
+  const members = memberList.split(/[,\n;]/).map((name) => name.trim()).filter(Boolean);
+  return members.map((name) => ({ name, department: "" }));
+}
+
+function readCliqueMembers(value: unknown): CliqueMember[] | null {
+  if (typeof value === "string") return parseLegacyCliqueMembers(value);
+  if (!Array.isArray(value)) return null;
+
+  const members: CliqueMember[] = [];
+  for (const member of value) {
+    if (
+      !isRecord(member) ||
+      typeof member.name !== "string" ||
+      typeof member.department !== "string"
+    ) {
+      return null;
+    }
+    members.push({ name: member.name, department: member.department });
+  }
+  return members;
 }
 
 function createEmptyLegacyNominees(): LegacyNominee[] {
@@ -97,16 +130,19 @@ function readNominationDraft(value: unknown): NominationDraft | null {
         !isRecord(nomination) ||
         typeof nomination.nomineeName !== "string" ||
         typeof nomination.nomineeDepartment !== "string" ||
-        typeof nomination.reason !== "string" ||
-        typeof nomination.cliqueMembers !== "string"
+        typeof nomination.reason !== "string"
       ) {
         return null;
       }
+      const cliqueMembers = readCliqueMembers(nomination.cliqueMembers);
+      if (!cliqueMembers) return null;
       communityNominations[communityCategory] = {
         nomineeName: nomination.nomineeName,
         nomineeDepartment: nomination.nomineeDepartment,
         reason: nomination.reason,
-        cliqueMembers: nomination.cliqueMembers,
+        cliqueMembers: communityCategory === "Best Friendship Clique" && cliqueMembers.length < 2
+          ? [...cliqueMembers, ...createEmptyCommunityNominations()[communityCategory].cliqueMembers].slice(0, 2)
+          : cliqueMembers,
       };
     }
   } else if (
@@ -118,7 +154,7 @@ function readNominationDraft(value: unknown): NominationDraft | null {
       nomineeName: typeof value.nomineeName === "string" ? value.nomineeName : "",
       nomineeDepartment: typeof value.nomineeDepartment === "string" ? value.nomineeDepartment : "",
       reason: typeof value.reason === "string" ? value.reason : "",
-      cliqueMembers: typeof value.cliqueMembers === "string" ? value.cliqueMembers : "",
+      cliqueMembers: readCliqueMembers(value.cliqueMembers) || [],
     };
   }
 
@@ -166,8 +202,14 @@ export default function VotingPage() {
   const currentCommunityNomination = communityNominations[currentCommunityCategory];
   const completedCommunityCategories = COMMUNITY_AWARD_CATEGORIES.filter((communityCategory) => {
     const nomination = communityNominations[communityCategory];
-    return nomination.nomineeName.trim() && nomination.reason.trim() &&
-      (communityCategory !== "Best Friendship Clique" || nomination.cliqueMembers.trim());
+    const hasValidCliqueMembers = communityCategory !== "Best Friendship Clique" ||
+      (
+        nomination.cliqueMembers.length >= 2 &&
+        nomination.cliqueMembers.every((member) => member.name.trim() && member.department.trim()) &&
+        new Set(nomination.cliqueMembers.map((member) => member.name.trim().toLowerCase())).size === nomination.cliqueMembers.length
+      );
+    return nomination.reason.trim() && hasValidCliqueMembers &&
+      (communityCategory === "Best Friendship Clique" || nomination.nomineeName.trim());
   }).length;
 
   useEffect(() => {
@@ -262,12 +304,49 @@ export default function VotingPage() {
     setEmailAccessGranted(true);
   }, []);
 
-  const updateCommunityNomination = (field: keyof CommunityNomination, value: string) => {
+  const updateCommunityNomination = (
+    field: "nomineeName" | "nomineeDepartment" | "reason",
+    value: string,
+  ) => {
     setCommunityNominations((current) => ({
       ...current,
       [currentCommunityCategory]: {
         ...current[currentCommunityCategory],
         [field]: value,
+      },
+    }));
+  };
+
+  const updateCliqueMember = (index: number, field: keyof CliqueMember, value: string) => {
+    setCommunityNominations((current) => ({
+      ...current,
+      [currentCommunityCategory]: {
+        ...current[currentCommunityCategory],
+        cliqueMembers: current[currentCommunityCategory].cliqueMembers.map((member, memberIndex) =>
+          memberIndex === index ? { ...member, [field]: value } : member,
+        ),
+      },
+    }));
+  };
+
+  const addCliqueMember = () => {
+    setCommunityNominations((current) => ({
+      ...current,
+      [currentCommunityCategory]: {
+        ...current[currentCommunityCategory],
+        cliqueMembers: [...current[currentCommunityCategory].cliqueMembers, { name: "", department: "" }],
+      },
+    }));
+  };
+
+  const removeCliqueMember = (index: number) => {
+    setCommunityNominations((current) => ({
+      ...current,
+      [currentCommunityCategory]: {
+        ...current[currentCommunityCategory],
+        cliqueMembers: current[currentCommunityCategory].cliqueMembers.length > 2
+          ? current[currentCommunityCategory].cliqueMembers.filter((_, memberIndex) => memberIndex !== index)
+          : current[currentCommunityCategory].cliqueMembers,
       },
     }));
   };
@@ -290,10 +369,25 @@ export default function VotingPage() {
   };
 
   const validateCommunityNomination = (communityCategory: string, nomination: CommunityNomination) => {
-    if (!nomination.nomineeName.trim()) return `Enter a nominee for ${communityCategory}.`;
-    if (!nomination.reason.trim()) return `Add a reason for nominating someone in ${communityCategory}.`;
-    if (communityCategory === "Best Friendship Clique" && !nomination.cliqueMembers.trim()) {
-      return "Add the group name and all members for the Friendship Clique nomination.";
+    if (communityCategory === "Best Friendship Clique") {
+      if (nomination.cliqueMembers.length < 2) {
+        return "Add at least two people to the Friendship Clique nomination.";
+      }
+      if (nomination.cliqueMembers.some((member) => !member.name.trim() || !member.department.trim())) {
+        return "Enter each clique member's full name and department.";
+      }
+      if (new Set(nomination.cliqueMembers.map((member) => member.name.trim().toLowerCase())).size !== nomination.cliqueMembers.length) {
+        return "Each Friendship Clique member must be a different person.";
+      }
+    } else if (communityCategory === "Best Catchphrase of the Year") {
+      if (!nomination.reason.trim()) return "Enter the exact catchphrase.";
+      if (!nomination.nomineeName.trim()) return "Enter the name of the colleague who says this catchphrase.";
+      if (!nomination.nomineeDepartment.trim()) return "Enter the catchphrase speaker's department.";
+    } else if (!nomination.nomineeName.trim()) {
+      return `Enter a nominee for ${communityCategory}.`;
+    }
+    if (communityCategory !== "Best Catchphrase of the Year" && !nomination.reason.trim()) {
+      return `Add a reason for nominating someone in ${communityCategory}.`;
     }
     return "";
   };
@@ -357,10 +451,19 @@ export default function VotingPage() {
         body: JSON.stringify({
           nominations: COMMUNITY_AWARD_CATEGORIES.map((awardCategory) => ({
             awardCategory,
-            nomineeName: communityNominations[awardCategory].nomineeName.trim(),
-            nomineeDepartment: communityNominations[awardCategory].nomineeDepartment.trim(),
+            nomineeName: awardCategory === "Best Friendship Clique"
+              ? communityNominations[awardCategory].cliqueMembers.map((member) => member.name.trim()).join(", ")
+              : communityNominations[awardCategory].nomineeName.trim(),
+            nomineeDepartment: awardCategory === "Best Friendship Clique"
+              ? communityNominations[awardCategory].cliqueMembers.map((member) => member.department.trim()).join(", ")
+              : communityNominations[awardCategory].nomineeDepartment.trim(),
             nominationReason: communityNominations[awardCategory].reason.trim(),
-            friendshipCliqueMembers: communityNominations[awardCategory].cliqueMembers.trim(),
+            friendshipCliqueMembers: awardCategory === "Best Friendship Clique"
+              ? communityNominations[awardCategory].cliqueMembers.map((member) => ({
+                  name: member.name.trim(),
+                  department: member.department.trim(),
+                }))
+              : [],
           })),
           voterEmail,
           nominatorName: nominatorName.trim(),
@@ -573,72 +676,185 @@ export default function VotingPage() {
                           <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Community award</p>
                         </div>
                         <h3 className="text-xl font-serif font-bold leading-tight text-[#091420] sm:text-2xl">{currentCommunityCategory}</h3>
+                        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                          {COMMUNITY_AWARD_DESCRIPTIONS[currentCommunityCategory]}
+                        </p>
                       </div>
 
                       <div className="space-y-5">
-                        <div>
-                          <label htmlFor={`community-nominee-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
-                            Nominee full name *
-                          </label>
-                          <input
-                            id={`community-nominee-${currentCategoryIndex}`}
-                            required
-                            maxLength={200}
-                            autoComplete="off"
-                            value={currentCommunityNomination.nomineeName}
-                            onChange={(event) => updateCommunityNomination("nomineeName", event.target.value)}
-                            placeholder="Enter one colleague's full name"
-                            className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
-                          />
-                        </div>
-
-                        <div>
-                          <label htmlFor={`community-department-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
-                            Nominee department / unit
-                          </label>
-                          <input
-                            id={`community-department-${currentCategoryIndex}`}
-                            maxLength={160}
-                            autoComplete="off"
-                            value={currentCommunityNomination.nomineeDepartment}
-                            onChange={(event) => updateCommunityNomination("nomineeDepartment", event.target.value)}
-                            placeholder="Department or unit (optional)"
-                            className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
-                          />
-                        </div>
-
-                        {currentCommunityCategory === "Best Friendship Clique" && (
-                          <div>
-                            <label htmlFor={`community-clique-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
-                              Group name and all members *
-                            </label>
-                            <input
-                              id={`community-clique-${currentCategoryIndex}`}
-                              required
-                              maxLength={1000}
-                              value={currentCommunityNomination.cliqueMembers}
-                              onChange={(event) => updateCommunityNomination("cliqueMembers", event.target.value)}
-                              placeholder="Group name: Member 1, Member 2, Member 3"
-                              className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
-                            />
+                        {currentCommunityCategory === "Best Friendship Clique" ? (
+                          <div className="space-y-4">
+                            <p className="text-sm leading-relaxed text-slate-600">
+                              Add each person in the clique with their department. A group name is not required.
+                            </p>
+                            {currentCommunityNomination.cliqueMembers.map((member, index) => (
+                              <div key={index} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                                <div className="mb-3 flex items-center justify-between gap-3">
+                                  <h4 className="text-sm font-bold text-[#091420]">Clique member {index + 1}</h4>
+                                  {currentCommunityNomination.cliqueMembers.length > 2 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => removeCliqueMember(index)}
+                                      className="text-xs font-semibold text-slate-500 underline decoration-slate-300 underline-offset-4 hover:text-rose-700"
+                                    >
+                                      Remove
+                                    </button>
+                                  )}
+                                </div>
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                  <div>
+                                    <label htmlFor={`clique-member-name-${currentCategoryIndex}-${index}`} className="mb-2 block text-xs font-bold text-[#091420]">
+                                      Full name *
+                                    </label>
+                                    <input
+                                      id={`clique-member-name-${currentCategoryIndex}-${index}`}
+                                      required
+                                      maxLength={200}
+                                      autoComplete="off"
+                                      value={member.name}
+                                      onChange={(event) => updateCliqueMember(index, "name", event.target.value)}
+                                      placeholder="Member full name"
+                                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label htmlFor={`clique-member-department-${currentCategoryIndex}-${index}`} className="mb-2 block text-xs font-bold text-[#091420]">
+                                      Department / unit *
+                                    </label>
+                                    <input
+                                      id={`clique-member-department-${currentCategoryIndex}-${index}`}
+                                      required
+                                      maxLength={160}
+                                      autoComplete="organization"
+                                      value={member.department}
+                                      onChange={(event) => updateCliqueMember(index, "department", event.target.value)}
+                                      placeholder="Member department"
+                                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={addCliqueMember}
+                              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-dashed border-slate-300 px-4 py-3 text-sm font-semibold text-[#091420] transition hover:border-[#091420] hover:bg-slate-50"
+                            >
+                              Add another clique member
+                            </button>
+                            <div>
+                              <label htmlFor={`community-reason-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
+                                Why are you making this nomination? *
+                              </label>
+                              <textarea
+                                id={`community-reason-${currentCategoryIndex}`}
+                                required
+                                maxLength={5000}
+                                rows={4}
+                                value={currentCommunityNomination.reason}
+                                onChange={(event) => updateCommunityNomination("reason", event.target.value)}
+                                placeholder="Share a specific, respectful example..."
+                                className="w-full resize-y rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                              />
+                            </div>
                           </div>
-                        )}
+                        ) : currentCommunityCategory === "Best Catchphrase of the Year" ? (
+                          <>
+                            <div>
+                              <label htmlFor={`community-reason-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
+                                What is the catchphrase? *
+                              </label>
+                              <textarea
+                                id={`community-reason-${currentCategoryIndex}`}
+                                required
+                                maxLength={5000}
+                                rows={2}
+                                value={currentCommunityNomination.reason}
+                                onChange={(event) => updateCommunityNomination("reason", event.target.value)}
+                                placeholder="For example: “We rise by lifting others”"
+                                className="w-full resize-y rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor={`community-nominee-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
+                                Who says this catchphrase? *
+                              </label>
+                              <input
+                                id={`community-nominee-${currentCategoryIndex}`}
+                                required
+                                maxLength={200}
+                                autoComplete="off"
+                                value={currentCommunityNomination.nomineeName}
+                                onChange={(event) => updateCommunityNomination("nomineeName", event.target.value)}
+                                placeholder="Colleague's full name"
+                                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor={`community-department-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
+                                Department / unit *
+                              </label>
+                              <input
+                                id={`community-department-${currentCategoryIndex}`}
+                                required
+                                maxLength={160}
+                                autoComplete="organization"
+                                value={currentCommunityNomination.nomineeDepartment}
+                                onChange={(event) => updateCommunityNomination("nomineeDepartment", event.target.value)}
+                                placeholder="Speaker's department"
+                                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                              />
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div>
+                              <label htmlFor={`community-nominee-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
+                                Nominee full name *
+                              </label>
+                              <input
+                                id={`community-nominee-${currentCategoryIndex}`}
+                                required
+                                maxLength={200}
+                                autoComplete="off"
+                                value={currentCommunityNomination.nomineeName}
+                                onChange={(event) => updateCommunityNomination("nomineeName", event.target.value)}
+                                placeholder="Enter one colleague's full name"
+                                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                              />
+                            </div>
 
-                        <div>
-                          <label htmlFor={`community-reason-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
-                            Why are you making this nomination? *
-                          </label>
-                          <textarea
-                            id={`community-reason-${currentCategoryIndex}`}
-                            required
-                            maxLength={5000}
-                            rows={4}
-                            value={currentCommunityNomination.reason}
-                            onChange={(event) => updateCommunityNomination("reason", event.target.value)}
-                            placeholder="Share a specific, respectful example..."
-                            className="w-full resize-y rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
-                          />
-                        </div>
+                            <div>
+                              <label htmlFor={`community-department-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
+                                Nominee department / unit
+                              </label>
+                              <input
+                                id={`community-department-${currentCategoryIndex}`}
+                                maxLength={160}
+                                autoComplete="off"
+                                value={currentCommunityNomination.nomineeDepartment}
+                                onChange={(event) => updateCommunityNomination("nomineeDepartment", event.target.value)}
+                                placeholder="Department or unit (optional)"
+                                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor={`community-reason-${currentCategoryIndex}`} className="mb-2 block text-xs font-bold text-[#091420]">
+                                Why are you making this nomination? *
+                              </label>
+                              <textarea
+                                id={`community-reason-${currentCategoryIndex}`}
+                                required
+                                maxLength={5000}
+                                rows={4}
+                                value={currentCommunityNomination.reason}
+                                onChange={(event) => updateCommunityNomination("reason", event.target.value)}
+                                placeholder="Share a specific, respectful example..."
+                                className="w-full resize-y rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                              />
+                            </div>
+                          </>
+                        )}
                       </div>
                     </motion.section>
                   </AnimatePresence>

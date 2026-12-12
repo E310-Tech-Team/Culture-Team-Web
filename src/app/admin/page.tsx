@@ -433,13 +433,13 @@ export default function AdminPortalPage() {
                     <table className="w-full text-left text-xs">
                       <thead className="bg-[#F8FAFC] text-slate-600 uppercase font-bold tracking-wider border-b border-slate-200">
                         <tr>
-                          <th className="px-6 py-4">Nominee</th>
+                          <th className="px-6 py-4">Nominee / Catchphrase Speaker</th>
                           <th className="px-6 py-4">Award</th>
                           <th className="px-6 py-4">Track</th>
                           <th className="px-6 py-4">Department</th>
                           <th className="px-6 py-4">Submitted By</th>
                           <th className="px-6 py-4">Date</th>
-                          <th className="px-6 py-4">Nomination Reason</th>
+                          <th className="px-6 py-4">Nomination Reason / Catchphrase</th>
                           <th className="px-6 py-4 text-right">Actions</th>
                         </tr>
                       </thead>
@@ -512,7 +512,8 @@ export default function AdminPortalPage() {
                   Full Nomination Citation
                 </span>
                 <h3 className="text-2xl font-serif font-bold text-white">
-                  Nominee: {activeModalSubmission.nomineeName}
+                  {activeModalSubmission.awardCategory === "Best Catchphrase of the Year" ? "Said by:" : "Nominee:"}{" "}
+                  {activeModalSubmission.nomineeName}
                 </h3>
                 <p className="text-xs text-white/80 mt-0.5">
                   Dept: {activeModalSubmission.nomineeDepartment || "N/A"} &middot; Submitted on{" "}
@@ -561,14 +562,16 @@ export default function AdminPortalPage() {
                   <p className="mt-1 text-sm font-bold text-[#091420]">{activeModalSubmission.nominatorRole || "Staff"}</p>
                 </div>
                 <div className="p-4 rounded-xl bg-white border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Nominee department</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    {activeModalSubmission.awardCategory === "Best Catchphrase of the Year" ? "Speaker's department" : "Nominee department"}
+                  </span>
                   <p className="mt-1 text-sm font-bold text-[#091420]">{activeModalSubmission.nomineeDepartment || "Not provided"}</p>
                 </div>
               </div>
 
               {activeModalSubmission.friendshipCliqueMembers && (
                 <div className="p-5 rounded-2xl bg-white border border-slate-200">
-                  <h4 className="text-sm font-bold text-[#091420]">Friendship clique group and members</h4>
+                  <h4 className="text-sm font-bold text-[#091420]">Friendship clique members and departments</h4>
                   <p className="mt-2 text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">{activeModalSubmission.friendshipCliqueMembers}</p>
                 </div>
               )}
@@ -586,7 +589,11 @@ export default function AdminPortalPage() {
 
               <div className="p-5 rounded-2xl bg-white border border-slate-200">
                 <h4 className="text-sm font-bold text-[#091420] mb-2">
-                  {activeModalSubmission.awardTrack === "legacy" ? "Response to the guiding question" : "Nomination reason"}
+                  {activeModalSubmission.awardTrack === "legacy"
+                    ? "Response to the guiding question"
+                    : activeModalSubmission.awardCategory === "Best Catchphrase of the Year"
+                      ? "Catchphrase"
+                      : "Nomination reason"}
                 </h4>
                 <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
                   {activeModalSubmission.guidingQuestionResponse || activeModalSubmission.nominationReason || activeModalSubmission.whyChampion || activeModalSubmission.goodExample || "No response provided"}

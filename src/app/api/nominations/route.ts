@@ -11,6 +11,10 @@ type CommunityNominationInput = {
   nominationReason: string;
   friendshipCliqueMembers: string;
 };
+type FriendshipCliqueMemberInput = {
+  name: string;
+  department: string;
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -49,31 +53,58 @@ async function postCommunityNominations(body: Record<string, unknown>) {
     const nomineeName = typeof rawNomination.nomineeName === "string" ? rawNomination.nomineeName.trim() : "";
     const nomineeDepartment = typeof rawNomination.nomineeDepartment === "string" ? rawNomination.nomineeDepartment.trim() : "";
     const nominationReason = typeof rawNomination.nominationReason === "string" ? rawNomination.nominationReason.trim() : "";
-    const friendshipCliqueMembers = typeof rawNomination.friendshipCliqueMembers === "string"
-      ? rawNomination.friendshipCliqueMembers.trim()
-      : "";
 
     if (!awardCategory || seenCategories.has(awardCategory)) {
       return NextResponse.json({ success: false, error: "Include each community category exactly once." }, { status: 400 });
     }
-    if (!nomineeName || nomineeName.length > 200 || nomineeDepartment.length > 160) {
-      return NextResponse.json({ success: false, error: `Enter a valid nominee name and department for ${awardCategory}.` }, { status: 400 });
+    if (nomineeDepartment.length > 160) {
+      return NextResponse.json({ success: false, error: `The department is too long for ${awardCategory}.` }, { status: 400 });
+    }
+    if (awardCategory === "Best Catchphrase of the Year" && !nomineeDepartment) {
+      return NextResponse.json({ success: false, error: "Enter the catchphrase speaker's department." }, { status: 400 });
     }
     if (!nominationReason || nominationReason.length > 5000) {
       return NextResponse.json({ success: false, error: `Enter a valid nomination reason for ${awardCategory}.` }, { status: 400 });
     }
-    if (friendshipCliqueMembers.length > 1000) {
-      return NextResponse.json({ success: false, error: `Nomination details exceed the allowed length for ${awardCategory}.` }, { status: 400 });
-    }
-    if (awardCategory === "Best Friendship Clique" && !friendshipCliqueMembers) {
-      return NextResponse.json({ success: false, error: "Friendship Clique nominations require the group name and all members." }, { status: 400 });
+
+    let resolvedNomineeName = nomineeName;
+    let resolvedNomineeDepartment = nomineeDepartment;
+    let friendshipCliqueMembers = "";
+    if (awardCategory === "Best Friendship Clique") {
+      if (!Array.isArray(rawNomination.friendshipCliqueMembers) || rawNomination.friendshipCliqueMembers.length < 2) {
+        return NextResponse.json({ success: false, error: "Add at least two clique members with their names and departments." }, { status: 400 });
+      }
+
+      const members: FriendshipCliqueMemberInput[] = [];
+      const memberNames = new Set<string>();
+      for (const rawMember of rawNomination.friendshipCliqueMembers) {
+        if (!isRecord(rawMember)) {
+          return NextResponse.json({ success: false, error: "Each clique member must include a name and department." }, { status: 400 });
+        }
+        const name = typeof rawMember.name === "string" ? rawMember.name.trim() : "";
+        const department = typeof rawMember.department === "string" ? rawMember.department.trim() : "";
+        if (!name || name.length > 200 || !department || department.length > 160) {
+          return NextResponse.json({ success: false, error: "Enter a valid full name and department for every clique member." }, { status: 400 });
+        }
+        const normalizedName = name.replace(/\s+/g, " ").toLowerCase();
+        if (memberNames.has(normalizedName)) {
+          return NextResponse.json({ success: false, error: "Each clique member must be a different person." }, { status: 400 });
+        }
+        memberNames.add(normalizedName);
+        members.push({ name, department });
+      }
+      resolvedNomineeName = members.map((member) => member.name).join(", ");
+      resolvedNomineeDepartment = members.map((member) => member.department).join(", ");
+      friendshipCliqueMembers = members.map((member) => `${member.name} — ${member.department}`).join("\n");
+    } else if (!nomineeName || nomineeName.length > 200) {
+      return NextResponse.json({ success: false, error: `Enter a valid nominee name for ${awardCategory}.` }, { status: 400 });
     }
 
     seenCategories.add(awardCategory);
     nominations.push({
       awardCategory,
-      nomineeName,
-      nomineeDepartment,
+      nomineeName: resolvedNomineeName,
+      nomineeDepartment: resolvedNomineeDepartment,
       nominationReason,
       friendshipCliqueMembers,
     });
@@ -318,8 +349,14 @@ export async function POST(request: Request) {
     if (!COMMUNITY_AWARD_CATEGORIES.includes(category as (typeof COMMUNITY_AWARD_CATEGORIES)[number])) {
       return NextResponse.json({ success: false, error: "Choose a valid community award category." }, { status: 400 });
     }
+    if (
+      category === "Best Catchphrase of the Year" &&
+      (typeof body.nomineeDepartment !== "string" || !body.nomineeDepartment.trim())
+    ) {
+      return NextResponse.json({ success: false, error: "Enter the catchphrase speaker's department." }, { status: 400 });
+    }
     if (category === "Best Friendship Clique" && !(typeof body.friendshipCliqueMembers === "string" && body.friendshipCliqueMembers.trim())) {
-      return NextResponse.json({ success: false, error: "Friendship Clique nominations require the group name and all members." }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Friendship Clique nominations require each member's name and department." }, { status: 400 });
     }
 
     const { rows } = await getPool().query(
@@ -357,6 +394,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "You have already nominated this person for this category." }, { status: 409 });
     }
     console.error("POST nomination error:", error);
-    return NextResponse.json({ success: false, error: "Failed to submit nomination." }, { status: 500 });
+    return NextResponse.json({
+      success: false,
+      error: "The nomination service could not save your entries. This is not because nominations are closed. Please try again later or contact the Culture Team.",
+    }, { status: 503 });
   }
 }
