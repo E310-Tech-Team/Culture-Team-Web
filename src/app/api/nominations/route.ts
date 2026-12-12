@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { getPool } from "@/lib/db";
-import { COMMUNITY_AWARD_CATEGORIES, LEGACY_PILLARS } from "@/lib/types";
+import { COMMUNITY_AWARD_CATEGORIES } from "@/lib/types";
 import { isCompanyEmail } from "@/lib/security";
 
 type CommunityNominationInput = {
@@ -118,6 +118,94 @@ async function postCommunityNominations(body: Record<string, unknown>) {
   }
 }
 
+async function postLegacyNominations(body: Record<string, unknown>) {
+  const voterEmail = typeof body.voterEmail === "string" ? body.voterEmail.trim().toLowerCase() : "";
+  const rawNominations = body.nominations;
+
+  if (!isCompanyEmail(voterEmail)) {
+    return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
+  }
+  if (body.acceptedRules !== true) {
+    return NextResponse.json({ success: false, error: "Confirm the respectful nomination rules before submitting." }, { status: 400 });
+  }
+  if (body.awardCategory !== "LEGACY Culture Champion") {
+    return NextResponse.json({ success: false, error: "Choose the LEGACY Culture Champion award category." }, { status: 400 });
+  }
+  if (!Array.isArray(rawNominations) || rawNominations.length < 2) {
+    return NextResponse.json({ success: false, error: "Submit at least two LEGACY nominees." }, { status: 400 });
+  }
+
+  const seenNominees = new Set<string>();
+  const nominations: Array<{ nomineeName: string; response: string }> = [];
+  for (const rawNomination of rawNominations) {
+    if (!isRecord(rawNomination)) {
+      return NextResponse.json({ success: false, error: "Each LEGACY nominee must be a valid entry." }, { status: 400 });
+    }
+
+    const nomineeName = typeof rawNomination.nomineeName === "string" ? rawNomination.nomineeName.trim() : "";
+    const response = typeof rawNomination.response === "string" ? rawNomination.response.trim() : "";
+    if (!nomineeName || nomineeName.length > 200 || !response || response.length > 5000) {
+      return NextResponse.json({ success: false, error: "Each nominee needs a valid full name and detailed response." }, { status: 400 });
+    }
+    const normalizedName = nomineeName.replace(/\s+/g, " ").toLowerCase();
+    if (seenNominees.has(normalizedName)) {
+      return NextResponse.json({ success: false, error: "Each LEGACY nominee must be a different person." }, { status: 400 });
+    }
+    seenNominees.add(normalizedName);
+    nominations.push({ nomineeName, response });
+  }
+
+  const pool = getPool();
+  const rosterResult = await pool.query(
+    "SELECT display_name, department, role FROM staff_roster WHERE email = $1 AND active = TRUE",
+    [voterEmail],
+  );
+  const rosterEntry = rosterResult.rows[0];
+  if (!rosterEntry || rosterEntry.role !== "manager") {
+    return NextResponse.json({ success: false, error: "Only active managers and management members on the eligibility roster can submit LEGACY nominations." }, { status: 403 });
+  }
+  if (nominations.some(({ nomineeName }) =>
+    nomineeName.trim().replace(/\s+/g, " ").toLowerCase() ===
+    String(rosterEntry.display_name).trim().replace(/\s+/g, " ").toLowerCase(),
+  )) {
+    return NextResponse.json({ success: false, error: "Managers cannot nominate themselves." }, { status: 400 });
+  }
+
+  const client = await pool.connect();
+  let transactionStarted = false;
+  try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+    for (const nomination of nominations) {
+      await client.query(
+        `INSERT INTO nominations(
+           award_track, award_category, nominee_name, nominee_department,
+           nomination_reason, friendship_clique_members, selected_legacy_pillars,
+           nominator_role, nominator_name, nominator_email, nominator_department,
+           is_anonymous, voter_email, legacy_responses
+         ) VALUES ('legacy', 'LEGACY Culture Champion', $1, $2, $3, '', '[]'::jsonb, $4, $5, $6, $7, FALSE, $6, $8::jsonb)`,
+        [
+          nomination.nomineeName,
+          rosterEntry.department || "",
+          nomination.response,
+          rosterEntry.role,
+          rosterEntry.display_name,
+          voterEmail,
+          rosterEntry.department || "",
+          JSON.stringify({ guidingQuestionResponse: nomination.response }),
+        ],
+      );
+    }
+    await client.query("COMMIT");
+    return NextResponse.json({ success: true, submittedCount: nominations.length }, { status: 201 });
+  } catch (error) {
+    if (transactionStarted) await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 function mapNomination(row: Record<string, unknown>) {
   const legacyResponses = (row.legacyResponses || {}) as Record<string, unknown>;
   return {
@@ -183,16 +271,27 @@ export async function POST(request: Request) {
     if (!isRecord(body)) {
       return NextResponse.json({ success: false, error: "A valid nomination request is required." }, { status: 400 });
     }
-    if (Array.isArray(body.nominations)) return await postCommunityNominations(body);
+    if (body.awardTrack === "legacy") {
+      if (!Array.isArray(body.nominations)) {
+        return NextResponse.json({ success: false, error: "Submit at least two LEGACY nominees together." }, { status: 400 });
+      }
+      return await postLegacyNominations(body);
+    }
+    if (Array.isArray(body.nominations)) {
+      if (body.awardTrack !== undefined && body.awardTrack !== "community") {
+        return NextResponse.json({ success: false, error: "Choose a valid award track." }, { status: 400 });
+      }
+      return await postCommunityNominations(body);
+    }
     if (body.awardTrack === "community") {
       return NextResponse.json({ success: false, error: "Submit all community categories together at the final step." }, { status: 400 });
     }
-    const track = body.awardTrack;
+    if (body.awardTrack !== "community") {
+      return NextResponse.json({ success: false, error: "Choose a valid award track." }, { status: 400 });
+    }
     const category = typeof body.awardCategory === "string" ? body.awardCategory.trim() : "";
     const nomineeName = typeof body.nomineeName === "string" ? body.nomineeName.trim() : "";
-    const reason = typeof body.nominationReason === "string"
-      ? body.nominationReason.trim()
-      : track === "legacy" && typeof body.whyChampion === "string" ? body.whyChampion.trim() : "";
+    const reason = typeof body.nominationReason === "string" ? body.nominationReason.trim() : "";
     const voterEmail = typeof body.voterEmail === "string" ? body.voterEmail.trim().toLowerCase() : "";
 
     if (!isCompanyEmail(voterEmail)) {
@@ -216,59 +315,13 @@ export async function POST(request: Request) {
     if (body.acceptedRules !== true) {
       return NextResponse.json({ success: false, error: "Confirm the respectful nomination rules before submitting." }, { status: 400 });
     }
-    if (track !== "legacy" && track !== "community") {
-      return NextResponse.json({ success: false, error: "Choose a valid award track." }, { status: 400 });
-    }
-    if (track === "legacy" && [
-      "goodExample", "integrity", "consistency", "workEthic", "pressureHandling",
-      "ownershipAccountability", "helpingOthers", "respectConsideration", "initiative",
-      "leadershipMoment", "workplaceImpact", "whyChampion",
-    ].some((key) => typeof body[key] !== "string" || !body[key].trim())) {
-      return NextResponse.json({ success: false, error: "Complete each LEGACY Champion evaluation response." }, { status: 400 });
-    }
-    if (track === "community" && !COMMUNITY_AWARD_CATEGORIES.includes(category as (typeof COMMUNITY_AWARD_CATEGORIES)[number])) {
+    if (!COMMUNITY_AWARD_CATEGORIES.includes(category as (typeof COMMUNITY_AWARD_CATEGORIES)[number])) {
       return NextResponse.json({ success: false, error: "Choose a valid community award category." }, { status: 400 });
     }
-    const rosterResult = track === "legacy"
-      ? await getPool().query("SELECT display_name, department, role FROM staff_roster WHERE email = $1 AND active = TRUE", [voterEmail])
-      : { rows: [] };
-    const rosterEntry = rosterResult.rows[0];
-    if (track === "legacy" && (!rosterEntry || rosterEntry.role !== "manager" || category !== "LEGACY Culture Champion")) {
-      return NextResponse.json({ success: false, error: "Only an eligible department manager can submit a LEGACY nomination." }, { status: 403 });
-    }
-    if (track === "community" && category === "Best Friendship Clique" && !(typeof body.friendshipCliqueMembers === "string" && body.friendshipCliqueMembers.trim())) {
+    if (category === "Best Friendship Clique" && !(typeof body.friendshipCliqueMembers === "string" && body.friendshipCliqueMembers.trim())) {
       return NextResponse.json({ success: false, error: "Friendship Clique nominations require the group name and all members." }, { status: 400 });
     }
 
-    const pillars = Array.isArray(body.selectedLegacyPillars)
-      ? body.selectedLegacyPillars.filter((pillar: unknown): pillar is string =>
-          typeof pillar === "string" && LEGACY_PILLARS.includes(pillar as (typeof LEGACY_PILLARS)[number]),
-        )
-      : [];
-    if (track === "legacy" && (
-      !Array.isArray(body.selectedLegacyPillars) ||
-      pillars.length === 0 ||
-      pillars.length !== body.selectedLegacyPillars.length
-    )) {
-      return NextResponse.json({ success: false, error: "Choose one or more valid LEGACY pillars." }, { status: 400 });
-    }
-
-    const legacyResponses = {
-      goodExample: typeof body.goodExample === "string" ? body.goodExample : "",
-      integrity: typeof body.integrity === "string" ? body.integrity : "",
-      consistency: typeof body.consistency === "string" ? body.consistency : "",
-      workEthic: typeof body.workEthic === "string" ? body.workEthic : "",
-      pressureHandling: typeof body.pressureHandling === "string" ? body.pressureHandling : "",
-      ownershipAccountability: typeof body.ownershipAccountability === "string" ? body.ownershipAccountability : "",
-      helpingOthers: typeof body.helpingOthers === "string" ? body.helpingOthers : "",
-      respectConsideration: typeof body.respectConsideration === "string" ? body.respectConsideration : "",
-      initiative: typeof body.initiative === "string" ? body.initiative : "",
-      leadershipMoment: typeof body.leadershipMoment === "string" ? body.leadershipMoment : "",
-      workplaceImpact: typeof body.workplaceImpact === "string" ? body.workplaceImpact : "",
-      whyChampion: typeof body.whyChampion === "string" ? body.whyChampion : "",
-    };
-
-    const submitterInfo = rosterEntry || { display_name: "", department: "" };
     const { rows } = await getPool().query(
       `INSERT INTO nominations(
          award_track, award_category, nominee_name, nominee_department,
@@ -278,20 +331,20 @@ export async function POST(request: Request) {
        ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, $14::jsonb)
        RETURNING id, created_at AS "createdAt"`,
       [
-        track,
+        "community",
         category,
         nomineeName,
         typeof body.nomineeDepartment === "string" ? body.nomineeDepartment.trim() : "",
         reason,
         typeof body.friendshipCliqueMembers === "string" ? body.friendshipCliqueMembers.trim() : "",
-        JSON.stringify(pillars),
-        rosterEntry?.role || "staff",
+        "[]",
+        "staff",
         body.nominatorName.trim(),
         voterEmail,
-        typeof body.nominatorDepartment === "string" ? body.nominatorDepartment.trim() : submitterInfo.department,
+        typeof body.nominatorDepartment === "string" ? body.nominatorDepartment.trim() : "",
         false,
         voterEmail,
-        JSON.stringify(legacyResponses),
+        JSON.stringify({}),
       ],
     );
 

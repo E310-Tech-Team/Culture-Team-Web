@@ -32,13 +32,13 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind
 - Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.
 - Community nominations use a 15-step flow: staff nominate exactly one colleague in every category, then submit all 15 together at the final step. The batch is stored in one database transaction, and draft progress is restored after a refresh in the same browser tab.
 - Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and entered work email; the email is not independently verified. Existing anonymous records retain their original status.
-- LEGACY Champion nominations remain a separate flow limited to active managers in the admin-maintained roster.
+- LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two distinct nominees with an evidence-based response for each, and submits the group in one transaction.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
 - **Server-side admin authentication**: Admins sign in with an allowlisted email and password; sessions use an HttpOnly cookie.
 - **Live Participation Analytics**: Summary metric cards tracking total submissions, unique candidates nominated, and completion rates.
 - **Candidate Leaderboard**: Automatic nomination tally per colleague, allowing rapid shortlisting for Phase 2 voting.
-- **Full 13-Question Submission Inspector**: Interactive modal drawer displaying detailed answers, nominator identity (or anonymous flag), and submission timestamps.
+- **Full Submission Inspector**: Interactive modal drawer displaying nomination details, LEGACY guiding-question responses, nominator identity (or anonymous flag), and submission timestamps.
 - **One-Click CSV Export**: Instant download of all nomination records formatted with UTF-8 BOM encoding for seamless out-of-the-box compatibility with **Microsoft Excel** and **Google Sheets**.
 - **Responsive Table Layout**: Swipeable table viewport with mobile indicator for seamless review on smartphones and tablets.
 

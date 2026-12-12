@@ -27,7 +27,7 @@ export async function GET() {
       "Award Category",
       "Nominee Name",
       "Nominee Department",
-      "Nomination Reason",
+      "Nomination Reason / LEGACY Guiding Question Response",
       "Friendship Clique Members",
       "LEGACY Pillars",
       "Good Example",

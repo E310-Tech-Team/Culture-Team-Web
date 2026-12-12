@@ -585,9 +585,11 @@ export default function AdminPortalPage() {
               ) : null}
 
               <div className="p-5 rounded-2xl bg-white border border-slate-200">
-                <h4 className="text-sm font-bold text-[#091420] mb-2">Nomination reason</h4>
+                <h4 className="text-sm font-bold text-[#091420] mb-2">
+                  {activeModalSubmission.awardTrack === "legacy" ? "Response to the guiding question" : "Nomination reason"}
+                </h4>
                 <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
-                  {activeModalSubmission.nominationReason || activeModalSubmission.whyChampion || activeModalSubmission.goodExample || "No response provided"}
+                  {activeModalSubmission.guidingQuestionResponse || activeModalSubmission.nominationReason || activeModalSubmission.whyChampion || activeModalSubmission.goodExample || "No response provided"}
                 </p>
               </div>
 
