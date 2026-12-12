@@ -426,6 +426,11 @@ export default function VotingPage() {
         }),
       });
       const data = await response.json();
+      if (response.status === 403) {
+        throw new Error(
+          "LEGACY nominations are only for active managers and management members with manager access on the roster. Select Community awards to make a staff-voted nomination, or contact the Culture Team if you believe this is an error.",
+        );
+      }
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Could not submit your nomination.");
       }
@@ -724,6 +729,9 @@ export default function VotingPage() {
                 <>
                   <section className="mb-7 rounded-2xl border border-slate-200 bg-slate-50 p-5">
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">For Managers &amp; Management</p>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                      This form is limited to active managers and management members with manager access on the roster. If you are not a manager, choose Community awards to make a staff-voted nomination.
+                    </p>
                     <p className="mt-2 text-sm leading-relaxed text-slate-700">
                       Submit at least two nominees from your department. Your name, department, and work email are recorded from the active manager roster.
                     </p>

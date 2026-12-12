@@ -162,7 +162,7 @@ async function postLegacyNominations(body: Record<string, unknown>) {
   );
   const rosterEntry = rosterResult.rows[0];
   if (!rosterEntry || rosterEntry.role !== "manager") {
-    return NextResponse.json({ success: false, error: "Only active managers and management members on the eligibility roster can submit LEGACY nominations." }, { status: 403 });
+    return NextResponse.json({ success: false, error: "You are not listed as an active manager or management member with manager access, so you cannot submit LEGACY nominations." }, { status: 403 });
   }
   if (nominations.some(({ nomineeName }) =>
     nomineeName.trim().replace(/\s+/g, " ").toLowerCase() ===
