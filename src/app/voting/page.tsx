@@ -5,7 +5,12 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
-import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS, LEGACY_GUIDING_QUESTION } from "@/lib/types";
+import {
+  COMMUNITY_AWARD_CATEGORIES,
+  COMMUNITY_AWARD_DESCRIPTIONS,
+  LEGACY_DEPARTMENTS,
+  LEGACY_GUIDING_QUESTION,
+} from "@/lib/types";
 import { isCompanyEmail } from "@/lib/companyEmail";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
@@ -23,6 +28,7 @@ type CliqueMember = {
 };
 type LegacyNominee = {
   nomineeName: string;
+  nomineeDepartment: string;
   response: string;
 };
 
@@ -66,8 +72,8 @@ function readCliqueMembers(value: unknown): CliqueMember[] | null {
 
 function createEmptyLegacyNominees(): LegacyNominee[] {
   return [
-    { nomineeName: "", response: "" },
-    { nomineeName: "", response: "" },
+    { nomineeName: "", nomineeDepartment: "", response: "" },
+    { nomineeName: "", nomineeDepartment: "", response: "" },
   ];
 }
 
@@ -106,6 +112,7 @@ function readNominationDraft(value: unknown): NominationDraft | null {
     : value.track === "legacy" && typeof value.nomineeName === "string"
       ? [{
           nomineeName: value.nomineeName,
+          nomineeDepartment: "",
           response: typeof legacyResponses.whyChampion === "string" ? legacyResponses.whyChampion : "",
         }]
       : [];
@@ -114,11 +121,16 @@ function readNominationDraft(value: unknown): NominationDraft | null {
     if (
       !isRecord(nominee) ||
       typeof nominee.nomineeName !== "string" ||
+      (nominee.nomineeDepartment !== undefined && typeof nominee.nomineeDepartment !== "string") ||
       typeof nominee.response !== "string"
     ) {
       return null;
     }
-    legacyNominees.push({ nomineeName: nominee.nomineeName, response: nominee.response });
+    legacyNominees.push({
+      nomineeName: nominee.nomineeName,
+      nomineeDepartment: typeof nominee.nomineeDepartment === "string" ? nominee.nomineeDepartment : "",
+      response: nominee.response,
+    });
   }
 
   const communityNominations = createEmptyCommunityNominations();
@@ -358,7 +370,7 @@ export default function VotingPage() {
   };
 
   const addLegacyNominee = () => {
-    setLegacyNominees((current) => [...current, { nomineeName: "", response: "" }]);
+    setLegacyNominees((current) => [...current, { nomineeName: "", nomineeDepartment: "", response: "" }]);
   };
 
   const removeLegacyNominee = (index: number) => {
@@ -501,11 +513,23 @@ export default function VotingPage() {
       return;
     }
     const incompleteNominee = legacyNominees.findIndex((nominee) =>
-      !nominee.nomineeName.trim() || !nominee.response.trim(),
+      !nominee.nomineeName.trim() ||
+      !nominee.nomineeDepartment ||
+      !LEGACY_DEPARTMENTS.some((department) => department === nominee.nomineeDepartment) ||
+      !nominee.response.trim(),
     );
     if (incompleteNominee >= 0) {
-      setError(`Complete the nominee name and detailed response for nominee ${incompleteNominee + 1}.`);
+      setError(`Complete the nominee name, select a valid department, and add a detailed response for nominee ${incompleteNominee + 1}.`);
       return;
+    }
+    const nomineeDepartmentPairs = new Set<string>();
+    for (const nominee of legacyNominees) {
+      const key = `${nominee.nomineeName.trim().replace(/\s+/g, " ").toLowerCase()}:${nominee.nomineeDepartment}`;
+      if (nomineeDepartmentPairs.has(key)) {
+        setError(`${nominee.nomineeName.trim()} is listed more than once for ${nominee.nomineeDepartment}.`);
+        return;
+      }
+      nomineeDepartmentPairs.add(key);
     }
     if (!acceptedRules) {
       setError("Confirm that you have followed the nomination rules.");
@@ -524,6 +548,7 @@ export default function VotingPage() {
           acceptedRules,
           nominations: legacyNominees.map((nominee) => ({
             nomineeName: nominee.nomineeName.trim(),
+            nomineeDepartment: nominee.nomineeDepartment,
             response: nominee.response.trim(),
           })),
         }),
@@ -949,7 +974,7 @@ export default function VotingPage() {
                       This form is limited to active managers and management members with manager access on the roster. If you are not a manager, choose Community awards to make a staff-voted nomination.
                     </p>
                     <p className="mt-2 text-sm leading-relaxed text-slate-700">
-                      Submit at least two nominees from your department. Your name, department, and work email are recorded from the active manager roster.
+                      Submit at least two nominee entries, selecting the department each response represents. Add another entry to nominate across departments; the same nominee can be listed for different departments. Your name, department, and work email are recorded from the active manager roster.
                     </p>
                     <blockquote className="mt-4 border-l-4 border-[#D2F844] pl-4 text-base font-semibold leading-relaxed text-[#091420]">
                       “{LEGACY_GUIDING_QUESTION}”
@@ -985,6 +1010,21 @@ export default function VotingPage() {
                             placeholder="Nominee full name"
                             className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
                           />
+                        </div>
+                        <div className="mt-4">
+                          <label htmlFor={`legacy-nominee-department-${index}`} className="mb-2 block text-xs font-bold text-[#091420]">Department *</label>
+                          <select
+                            id={`legacy-nominee-department-${index}`}
+                            required
+                            value={nominee.nomineeDepartment}
+                            onChange={(event) => updateLegacyNominee(index, "nomineeDepartment", event.target.value)}
+                            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-[#091420] focus:ring-2 focus:ring-[#D2F844]/60"
+                          >
+                            <option value="">Select a department</option>
+                            {LEGACY_DEPARTMENTS.map((department) => (
+                              <option key={department} value={department}>{department}</option>
+                            ))}
+                          </select>
                         </div>
                         <div className="mt-4">
                           <label htmlFor={`legacy-nominee-response-${index}`} className="mb-2 block text-xs font-bold text-[#091420]">Detailed response *</label>

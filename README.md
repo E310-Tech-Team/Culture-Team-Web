@@ -32,10 +32,10 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind
 - Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.
 - Community nominations use a 15-step flow: staff nominate in every category, then submit the full batch at the final step. Each category displays its recognition criteria during nominations and finalist voting. Best Friendship Clique is a group nomination: staff enter each member's full name and department plus one reason, without a separate nominee or group name. Best Catchphrase requires the exact phrase, the colleague who says it, and their department. The batch is stored in one database transaction, and draft progress is restored after a refresh in the same browser tab.
 - Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and entered work email; the email is not independently verified. Existing anonymous records retain their original status.
-- LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two distinct nominees with an evidence-based response for each, and submits the group in one transaction. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
+- LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two nominee entries with a department selected from the approved list and an evidence-based response for each, and submits the group in one transaction. Managers can submit nominees across departments, including the same nominee in different departments, but may list a nominee only once per department. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
-- **Server-side admin authentication**: Admins sign in with an allowlisted email and password; sessions use an HttpOnly cookie.
+- **Server-side admin access**: Admins sign in with an email from the three-address allowlist; sessions use an HttpOnly cookie.
 - **Live Participation Analytics**: Summary metric cards tracking total submissions, unique candidates nominated, and completion rates.
 - **Candidate Leaderboard**: Automatic nomination tally per colleague, allowing rapid shortlisting for Phase 2 voting.
 - **Full Submission Inspector**: Interactive modal drawer displaying nomination details, LEGACY guiding-question responses, nominator identity (or anonymous flag), and submission timestamps.
@@ -106,7 +106,7 @@ npm install
 
 ### Database Setup
 
-Copy `.env.example` to `.env.local` and configure `ADMIN_EMAILS` and a strong `ADMIN_BOOTSTRAP_PASSWORD`. Staff can continue by entering an address at `@r4cglobal.org`; no email code is sent and the entered identity is not independently verified.
+Copy `.env.example` to `.env.local` and configure `ADMIN_EMAILS` with the three permitted admin addresses. Admin sign-in checks only whether the entered address is on this list; it does not verify control of the email address. Staff can continue by entering an address at `@r4cglobal.org`; no email code is sent and the entered identity is not independently verified.
 
 ```bash
 cp .env.example .env.local
@@ -114,7 +114,7 @@ docker compose up -d postgres
 npm run db:migrate
 ```
 
-For production, provide `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, and a new strong `ADMIN_BOOTSTRAP_PASSWORD` through your hosting platform or server secret manager. Never commit production credentials or database URLs. Production cookies are marked secure automatically.
+For production, provide `DATABASE_URL` and the comma-separated `ADMIN_EMAILS` allowlist with the same three permitted addresses through your hosting platform or server secret manager. Never commit production credentials or database URLs. Production cookies are marked secure automatically.
 
 The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. This applies the schema and cleanup migrations; it is safe to rerun. The legacy JSON import is optional and only runs if `data/nominations.json` exists. Demo nominations formerly bundled there are removed by migration 002 and are no longer seeded. The sample Docker password is for local development only.
 

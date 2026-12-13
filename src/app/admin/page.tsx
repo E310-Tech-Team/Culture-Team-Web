@@ -23,7 +23,6 @@ import {
 export default function AdminPortalPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
@@ -68,13 +67,12 @@ export default function AdminPortalPage() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Unable to sign in.");
       setLoading(true);
       setIsAuthenticated(true);
-      setPassword("");
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Unable to sign in.");
     } finally {
@@ -156,7 +154,7 @@ export default function AdminPortalPage() {
                 Culture Team Portal
               </h1>
               <p className="text-xs text-slate-600 mb-6">
-                Restricted access for Culture Team members to inspect collation records and export reports.
+                Access is limited to the three configured Culture Team admin email addresses.
               </p>
 
               <form onSubmit={handleLogin} className="space-y-4">
@@ -166,24 +164,13 @@ export default function AdminPortalPage() {
                   </label>
                   <input
                     type="email"
-                    autoComplete="username"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@r4cglobal.org"
                     className="w-full px-4 py-3 rounded-xl border border-slate-300 text-base sm:text-sm text-[#091420] focus:outline-none focus:ring-2 focus:ring-[#091420]"
                     autoFocus
-                  />
-                </div>
-                <div className="text-left">
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-slate-300 text-base sm:text-sm text-[#091420] focus:outline-none focus:ring-2 focus:ring-[#091420]"
                   />
                 </div>
                 {authError && <p className="text-xs text-rose-600 text-left">{authError}</p>}
