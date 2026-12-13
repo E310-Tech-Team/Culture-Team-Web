@@ -79,5 +79,22 @@ export const LEGACY_PILLARS = [
   "Yielding Results",
 ] as const;
 
+export const LEGACY_DEPARTMENTS = [
+  "FINANCE",
+  "HUMAN RESOURCE TEAM",
+  "MUSIC TEAM",
+  "SOCIAL MEDIA",
+  "PRODUCTION & POST-PRODUCTION TEAM",
+  "CREATIVE DESIGN",
+  "BRAND AND COPORATE COMMS.",
+  "SOCIAL IMPACT",
+  "PRODUCT & TECH TEAM",
+  "E-MAIL MARKETING/LIFE CYCLE TEAM",
+  "R4C TEAM",
+  "ADMINISTRATION",
+  "LOGISTICS",
+  "ADHOC",
+] as const;
+
 export const LEGACY_GUIDING_QUESTION =
   "Who are the two people in your department who are punctual, have an excellent work rate, can lead people on their own, and have grown over time?";

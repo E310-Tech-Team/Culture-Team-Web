@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { getPool } from "@/lib/db";
-import { COMMUNITY_AWARD_CATEGORIES } from "@/lib/types";
+import { COMMUNITY_AWARD_CATEGORIES, LEGACY_DEPARTMENTS } from "@/lib/types";
 import { isCompanyEmail } from "@/lib/security";
 
 type CommunityNominationInput = {
@@ -167,23 +167,33 @@ async function postLegacyNominations(body: Record<string, unknown>) {
   }
 
   const seenNominees = new Set<string>();
-  const nominations: Array<{ nomineeName: string; response: string }> = [];
+  const nominations: Array<{ nomineeName: string; nomineeDepartment: (typeof LEGACY_DEPARTMENTS)[number]; response: string }> = [];
   for (const rawNomination of rawNominations) {
     if (!isRecord(rawNomination)) {
       return NextResponse.json({ success: false, error: "Each LEGACY nominee must be a valid entry." }, { status: 400 });
     }
 
     const nomineeName = typeof rawNomination.nomineeName === "string" ? rawNomination.nomineeName.trim() : "";
+    const rawNomineeDepartment = typeof rawNomination.nomineeDepartment === "string"
+      ? rawNomination.nomineeDepartment.trim()
+      : "";
+    const nomineeDepartment = LEGACY_DEPARTMENTS.find((department) => department === rawNomineeDepartment);
     const response = typeof rawNomination.response === "string" ? rawNomination.response.trim() : "";
-    if (!nomineeName || nomineeName.length > 200 || !response || response.length > 5000) {
-      return NextResponse.json({ success: false, error: "Each nominee needs a valid full name and detailed response." }, { status: 400 });
+    if (
+      !nomineeName ||
+      nomineeName.length > 200 ||
+      !nomineeDepartment ||
+      !response ||
+      response.length > 5000
+    ) {
+      return NextResponse.json({ success: false, error: "Each nominee needs a valid full name, department, and detailed response." }, { status: 400 });
     }
-    const normalizedName = nomineeName.replace(/\s+/g, " ").toLowerCase();
-    if (seenNominees.has(normalizedName)) {
-      return NextResponse.json({ success: false, error: "Each LEGACY nominee must be a different person." }, { status: 400 });
+    const normalizedNominee = `${nomineeName.replace(/\s+/g, " ").toLowerCase()}:${nomineeDepartment}`;
+    if (seenNominees.has(normalizedNominee)) {
+      return NextResponse.json({ success: false, error: "Each nominee can be submitted only once per department." }, { status: 400 });
     }
-    seenNominees.add(normalizedName);
-    nominations.push({ nomineeName, response });
+    seenNominees.add(normalizedNominee);
+    nominations.push({ nomineeName, nomineeDepartment, response });
   }
 
   const pool = getPool();
@@ -217,7 +227,7 @@ async function postLegacyNominations(body: Record<string, unknown>) {
          ) VALUES ('legacy', 'LEGACY Culture Champion', $1, $2, $3, '', '[]'::jsonb, $4, $5, $6, $7, FALSE, $6, $8::jsonb)`,
         [
           nomination.nomineeName,
-          rosterEntry.department || "",
+          nomination.nomineeDepartment,
           nomination.response,
           rosterEntry.role,
           rosterEntry.display_name,
@@ -391,7 +401,7 @@ export async function POST(request: Request) {
     }, { status: 201 });
   } catch (error) {
     if ((error as { code?: string }).code === "23505") {
-      return NextResponse.json({ success: false, error: "You have already nominated this person for this category." }, { status: 409 });
+      return NextResponse.json({ success: false, error: "You have already submitted this nominee for this award and department." }, { status: 409 });
     }
     console.error("POST nomination error:", error);
     return NextResponse.json({

@@ -93,6 +93,8 @@ try {
 
   await pool.query(await readFile(path.join(root, "db/migrations/002_remove_demo_nominations.sql"), "utf8"));
   await pool.query(await readFile(path.join(root, "db/migrations/003_remove_staff_email_otp.sql"), "utf8"));
+  await pool.query(await readFile(path.join(root, "db/migrations/004_legacy_department_duplicates.sql"), "utf8"));
+  await pool.query(await readFile(path.join(root, "db/migrations/005_remove_admin_passwords.sql"), "utf8"));
   console.log("Database migrations and award categories are ready.");
 } finally {
   await pool.end();
