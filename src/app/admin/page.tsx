@@ -153,9 +153,6 @@ export default function AdminPortalPage() {
               <h1 className="text-2xl font-serif font-bold text-[#091420] mb-2">
                 Culture Team Portal
               </h1>
-              <p className="text-xs text-slate-600 mb-6">
-                Access is limited to the three configured Culture Team admin email addresses.
-              </p>
 
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="text-left">
