@@ -1,0 +1,312 @@
+# 05 · Backend Schema and API Surface
+
+**Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
+**Verified against:** `main` @ `9153b2e`, 2026-12-16 · schema from `db/migrations/001_awards.sql` as modified by `002`–`006`
+**Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
+
+---
+
+## 1. Database overview
+
+One PostgreSQL database (`culture_awards` by default) with eight tables. UUID primary keys come from `gen_random_uuid()` (extension `pgcrypto`). All timestamps are `TIMESTAMPTZ` defaulting to `now()`.
+
+```mermaid
+erDiagram
+  users ||--o{ auth_sessions : "has"
+  ballot_categories ||--o{ finalists : "contains"
+  ballot_categories ||--o{ finalist_votes : "receives"
+  finalists ||--o{ finalist_votes : "receives"
+  ballot_settings ||..|| ballot_categories : "singleton governs"
+  staff_roster ||..o{ nominations : "voter_email matched by value"
+
+  users {
+    uuid id PK
+    text email UK
+    text role "CHECK IN ('admin')"
+    text display_name
+    boolean active
+    timestamptz created_at
+  }
+  auth_sessions {
+    text token_hash PK "sha256 of cookie token"
+    uuid user_id FK "ON DELETE CASCADE"
+    timestamptz expires_at
+    timestamptz created_at
+  }
+  staff_roster {
+    text email PK
+    text display_name
+    text department
+    text role "CHECK IN ('staff','manager')"
+    boolean active
+    timestamptz created_at
+  }
+  nominations {
+    uuid id PK
+    text source_id UK "legacy JSON id, nullable"
+    text award_track "CHECK IN ('legacy','community')"
+    text award_category
+    text nominee_name
+    text nominee_department
+    text nomination_reason
+    text friendship_clique_members
+    jsonb selected_legacy_pillars
+    text nominator_role
+    text nominator_name
+    text nominator_email
+    text nominator_department
+    boolean is_anonymous
+    text voter_email "nullable; kept even when anonymous"
+    jsonb legacy_responses
+    timestamptz created_at
+  }
+  ballot_settings {
+    boolean singleton PK "CHECK (singleton) → exactly one row"
+    text title
+    text instructions
+    boolean is_live
+    timestamptz updated_at
+  }
+  ballot_categories {
+    uuid id PK
+    text category_key UK
+    text title
+    text description
+    boolean is_enabled
+    int sort_order
+    timestamptz updated_at
+  }
+  finalists {
+    uuid id PK
+    uuid category_id FK "ON DELETE CASCADE"
+    text display_name
+    text department
+    text details
+    text photo_url
+    boolean is_active
+    int sort_order
+    timestamptz updated_at
+  }
+  finalist_votes {
+    uuid id PK
+    text voter_email
+    uuid category_id FK "ON DELETE CASCADE"
+    uuid finalist_id FK "ON DELETE CASCADE"
+    timestamptz created_at
+  }
+```
+
+There is deliberately **no foreign key** from `nominations.voter_email` or `finalist_votes.voter_email` to `staff_roster`: staff are identified by the address they type, and only LEGACY nominations consult the roster.
+
+## 2. Tables
+
+### 2.1 `users` — admin accounts
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | UUID | PK, default `gen_random_uuid()` | |
+| `email` | TEXT | NOT NULL, UNIQUE | Stored lower-cased by the login route |
+| `role` | TEXT | NOT NULL, `CHECK (role IN ('admin'))` | Only one role exists |
+| `display_name` | TEXT | NOT NULL | Set to the local part of the allowlisted email when the row is first created |
+| `active` | BOOLEAN | NOT NULL, default TRUE | Inactive users cannot sign in or hold a session |
+| `created_at` | TIMESTAMPTZ | NOT NULL, default `now()` | |
+
+Rows are created or reused by `POST /api/auth/login` when the address is in `ADMIN_EMAILS`. There is no admin-management UI, and control of the address is not verified.
+
+### 2.2 `auth_sessions` — admin sessions
+
+| Column | Type | Constraints |
+|---|---|---|
+| `token_hash` | TEXT | PK (SHA-256 hex of the 48-byte cookie token) |
+| `user_id` | UUID | NOT NULL, FK → `users.id` ON DELETE CASCADE |
+| `expires_at` | TIMESTAMPTZ | NOT NULL (now + 8 h) |
+| `created_at` | TIMESTAMPTZ | NOT NULL, default `now()` |
+
+Indexes: `auth_sessions_user_id_idx (user_id)`, `auth_sessions_expiry_idx (expires_at)`. Expired rows are never purged automatically. **Proposed:** `DELETE FROM auth_sessions WHERE expires_at < now()` as a periodic job.
+
+### 2.3 `staff_roster` — manager eligibility list
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `email` | TEXT | PK | Lower-cased on write; must match the company domain |
+| `display_name` | TEXT | NOT NULL | |
+| `department` | TEXT | NOT NULL, default `''` | |
+| `role` | TEXT | NOT NULL, `CHECK (role IN ('staff','manager'))` | Only `manager` unlocks LEGACY nominations |
+| `active` | BOOLEAN | NOT NULL, default TRUE | Deactivated managers lose LEGACY access |
+| `created_at` | TIMESTAMPTZ | NOT NULL, default `now()` | |
+
+### 2.4 `nominations`
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | UUID | PK | |
+| `source_id` | TEXT | UNIQUE, nullable | Original id from the legacy JSON import; `NULL` for live submissions |
+| `award_track` | TEXT | NOT NULL, `CHECK IN ('legacy','community')` | |
+| `award_category` | TEXT | NOT NULL | `LEGACY Culture Champion` or one of the 14 community titles |
+| `nominee_name` | TEXT | NOT NULL | ≤ 200 chars enforced by API |
+| `nominee_department` | TEXT | NOT NULL, default `''` | |
+| `nomination_reason` | TEXT | NOT NULL, default `''` | Community reason, or the "Why Champion" answer for LEGACY |
+| `friendship_clique_members` | TEXT | NOT NULL, default `''` | Only for Best Friendship Clique |
+| `selected_legacy_pillars` | JSONB | NOT NULL, default `'[]'` | Array of pillar strings from `LEGACY_PILLARS` |
+| `nominator_role` | TEXT | NOT NULL, default `'staff'` | `'manager'` when the roster says so |
+| `nominator_name` | TEXT | NOT NULL, default `''` | Required for current community submissions; historical rows may be blank |
+| `nominator_email` | TEXT | NOT NULL, default `''` | Current community submissions store the entered work email |
+| `nominator_department` | TEXT | NOT NULL, default `''` | |
+| `is_anonymous` | BOOLEAN | NOT NULL, default FALSE | Current community API rejects anonymous submissions; retained for historical records |
+| `voter_email` | TEXT | nullable | Drives duplicate prevention; the API does not expose it directly |
+| `legacy_responses` | JSONB | NOT NULL, default `'{}'` | Current LEGACY submissions store `guidingQuestionResponse`; imported historical rows may contain the older response keys |
+| `created_at` | TIMESTAMPTZ | NOT NULL, default `now()` | |
+
+Indexes:
+
+| Name | Definition | Purpose |
+|---|---|---|
+| `nominations_no_duplicate_by_voter_department` | UNIQUE `(lower(trim(voter_email)), award_track, award_category, lower(trim(nominee_name)), CASE legacy department)` | One nomination per voter, nominee and category; LEGACY duplicates are scoped by nominee department → API 409 |
+| `nominations_category_idx` | `(award_track, award_category)` | Admin filtering |
+| `nominations_voter_idx` | `(lower(trim(voter_email)))` | Participation queries |
+
+### 2.5 `ballot_settings` — single row
+
+| Column | Type | Constraints | Default |
+|---|---|---|---|
+| `singleton` | BOOLEAN | PK, `CHECK (singleton)` | TRUE (the row is inserted by `001`) |
+| `title` | TEXT | NOT NULL | `'End-of-Year Finalists'` |
+| `instructions` | TEXT | NOT NULL | `'Choose one finalist in each category.'` |
+| `is_live` | BOOLEAN | NOT NULL | FALSE |
+| `updated_at` | TIMESTAMPTZ | NOT NULL | `now()` |
+
+### 2.6 `ballot_categories`
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | UUID | PK | |
+| `category_key` | TEXT | NOT NULL, UNIQUE | Slug, `^[a-z0-9-]{1,80}$`; the 15 seeds are `best-dressed-male` … `foodie`; admin-added ones are `custom-<timestamp>` |
+| `title` | TEXT | NOT NULL | ≤ 120 chars |
+| `description` | TEXT | NOT NULL, default `''` | ≤ 500 chars |
+| `is_enabled` | BOOLEAN | NOT NULL, default TRUE | Disabled categories are hidden from voters and excluded from the vote-completeness check |
+| `sort_order` | INTEGER | NOT NULL, default 0 | Position in the editor and ballot |
+| `updated_at` | TIMESTAMPTZ | NOT NULL, default `now()` | |
+
+Categories are never deleted by the application; removing one in the editor disables it.
+
+### 2.7 `finalists`
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | UUID | PK | |
+| `category_id` | UUID | NOT NULL, FK → `ballot_categories.id` ON DELETE CASCADE | |
+| `display_name` | TEXT | NOT NULL | ≤ 160 chars; `UNIQUE (category_id, display_name)` |
+| `department` | TEXT | NOT NULL, default `''` | ≤ 160 |
+| `details` | TEXT | NOT NULL, default `''` | ≤ 1000, shown to voters |
+| `photo_url` | TEXT | NOT NULL, default `''` | ≤ 1000; must start `https://` or `/` |
+| `is_active` | BOOLEAN | NOT NULL, default TRUE | Removing a finalist in the editor sets this FALSE so existing votes are preserved |
+| `sort_order` | INTEGER | NOT NULL, default 0 | |
+| `updated_at` | TIMESTAMPTZ | NOT NULL, default `now()` | |
+
+### 2.8 `finalist_votes`
+
+| Column | Type | Constraints |
+|---|---|---|
+| `id` | UUID | PK |
+| `voter_email` | TEXT | NOT NULL |
+| `category_id` | UUID | NOT NULL, FK → `ballot_categories.id` ON DELETE CASCADE |
+| `finalist_id` | UUID | NOT NULL, FK → `finalists.id` ON DELETE CASCADE |
+| `created_at` | TIMESTAMPTZ | NOT NULL, default `now()` |
+
+Indexes: UNIQUE `finalist_votes_one_per_category (lower(trim(voter_email)), category_id)` → API 409; `finalist_votes_category_idx (category_id)`.
+
+### 2.9 Dropped tables
+
+`001_awards.sql` still creates `staff_email_otp_challenges` and `staff_email_sessions`; `003_remove_staff_email_otp.sql` drops them in the same migration run. They do not exist in a migrated database and nothing references them. **Proposed:** remove them from `001` once every environment has run `003`.
+
+## 3. Migration runner
+
+`npm run db:migrate` (local, reads `.env.local`) or `npm run db:migrate:deploy` (env already set) runs `scripts/migrate.mjs`:
+
+1. Execute `001_awards.sql` (every statement is `IF NOT EXISTS` / `ON CONFLICT DO NOTHING`).
+2. Seed the 14 community categories with keys, titles, descriptions and sort order (`ON CONFLICT (category_key) DO NOTHING`).
+3. If `data/nominations.json` exists, import each record into `nominations` keyed by `source_id` (`ON CONFLICT DO NOTHING`). The file is absent in this repository.
+4. Execute `002` (delete known demo rows by `source_id`) and `003` (drop retired OTP tables).
+5. Execute `004` (department-aware LEGACY duplicate key), `005` (drop admin password hashes) and `006` (disable the retired award and update its description).
+
+Safe to run on every deploy. The community list contains 14 categories.
+
+## 4. API surface
+
+All handlers live under `src/app/api/**/route.ts` and return JSON in one envelope:
+
+```json
+{ "success": true,  ...payload }
+{ "success": false, "error": "Human-readable message" }
+```
+
+Authentication column: **Public** = no cookie needed, but the body or query must carry a valid `@r4cglobal.org` address where noted. **Admin** = `requireAdmin()` must find a live `culture_session` cookie whose user is active, role `admin`, and still in `ADMIN_EMAILS`; otherwise **401**.
+
+Rate limits (`src/lib/rateLimit.ts`) apply per client address to the three public `POST` handlers and are checked before the body is read. An exhausted client gets `429 { success: false, error }` with a `Retry-After` header in seconds.
+
+### 4.1 Auth
+
+| Method & path | Auth | Request | Success | Errors |
+|---|---|---|---|---|
+| `POST /api/auth/login` | Public | `{ email }` | `200 { success, role: "admin" }` + `Set-Cookie: culture_session` (HttpOnly, SameSite=Lax, 8 h) | `429` more than 10 attempts per address in 15 min · `400` missing email · `403` email not allowlisted or account inactive · `500` |
+| `POST /api/auth/logout` | Public (acts on cookie) | — | `200 { success }`; deletes the session row and clears the cookie | `500` |
+| `GET /api/auth/me` | Public | — | `200 { success, user: { id, email, role, displayName } \| null }` | `500` |
+
+The login route creates or reuses an active admin row for an allowlisted email. It does not verify control of that address; anyone who knows an allowlisted email can request a session.
+
+### 4.2 Nominations
+
+| Method & path | Auth | Request | Success | Errors |
+|---|---|---|---|---|
+| `GET /api/nominations` | Admin | — | `200 { nominations: [...], stats: { totalSubmissions, uniqueNominees, legacySubmissions, communitySubmissions } }`; historical anonymous rows have nominator fields blanked; `legacy_responses` keys are spread onto each item | `401` · `500` |
+| `POST /api/nominations` | Public (company email) | Community: `{ awardTrack, voterEmail, nominatorName, nominatorDepartment, acceptedRules, confirmedNoSelfNominations, nominations: [14 category entries] }`; LEGACY: `{ awardTrack, awardCategory, voterEmail, acceptedRules, nominations: [{ nomineeName, nomineeDepartment, response }, ...] }` | `201 { success, submittedCount }`; community and LEGACY batches are inserted transactionally | `429` more than 30 per address per minute · `400` validation (see PRD §7) · `403` LEGACY by non-manager · `409` duplicate · `503` database failure |
+| `GET /api/nominations/export` | Admin | — | `200 text/csv; charset=utf-8`, attachment `Reach_All_Hub_Culture_Champion_Nominations_YYYY-MM-DD.csv`, 26 columns, UTF-8 BOM, CRLF rows | `401` · `500` |
+
+`uniqueNominees` counts distinct `track:category:lower(nominee)` keys, so the same person nominated in two categories counts twice.
+
+### 4.3 Admin roster
+
+| Method & path | Auth | Request | Success | Errors |
+|---|---|---|---|---|
+| `GET /api/admin/roster` | Admin | — | `200 { staff: [{ email, displayName, department, role, active }] }` ordered by name | `401` · `500` |
+| `POST /api/admin/roster` | Admin | `{ email, displayName, department?, role: "staff"\|"manager" }` | `200 { staff }` (upsert by email, sets `active = true`) | `400` bad email/name/role · `401` · `500` |
+| `PATCH /api/admin/roster` | Admin | `{ email, active: boolean }` | `200 { success }` | `400` · `404` unknown email · `401` · `500` |
+
+### 4.4 Admin ballot
+
+| Method & path | Auth | Request | Success | Errors |
+|---|---|---|---|---|
+| `GET /api/admin/ballot` | Admin | — | `200 { settings: { title, instructions, isLive }, categories: [{ id, categoryKey, title, description, isEnabled, sortOrder, finalists: [{ id, displayName, department, details, photoUrl, isActive, sortOrder, votes }] }] }` | `401` · `500` |
+| `PUT /api/admin/ballot` | Admin | `{ title?, instructions?, categories: [{ categoryKey, title, description, isEnabled?, finalists: [{ displayName, department, details, photoUrl, isActive? }] }] }` | `200 { success }`; one transaction: upsert categories by key, upsert finalists by `(category, name)`, deactivate finalists not listed, disable categories not listed, update settings | `400` limits/shape · `409` ballot is live · `401` · `500` |
+| `PATCH /api/admin/ballot` | Admin | `{ isLive: boolean }` | `200 { isLive }` | `400` readiness check fails when opening · `401` · `500` |
+
+### 4.5 Public finalists
+
+| Method & path | Auth | Request | Success | Errors |
+|---|---|---|---|---|
+| `GET /api/finalists/status` | Public | — | `200 { isLive: boolean }` | `500` |
+| `GET /api/finalists?email=` | Public (company email) | query `email` | `200 { isLive: false, ballot: null }` or `200 { isLive: true, ballot: { title, instructions, categories: [{ id, title, description, finalists: [{ id, displayName, department, details, photoUrl }] }] } }` (enabled categories, active finalists only) | `400` bad email · `500` |
+| `POST /api/finalists/vote` | Public (company email) | `{ email, votes: [{ categoryId, finalistId }] }` | `200 { success }` after a single transaction | `429` more than 20 per address per minute · `400` shape, duplicate category, incomplete coverage, inactive finalist · `403` ballot not live · `409` already voted · `500` |
+
+## 5. Business rules: database versus application
+
+| Rule | Database | Application |
+|---|---|---|
+| One nomination per voter/nominee/category | UNIQUE index | Maps 23505 → 409 |
+| One vote per voter/category | UNIQUE index | Maps 23505 → 409 |
+| Exactly one ballot settings row | `CHECK (singleton)` PK | — |
+| Role vocabularies | `CHECK` on `users.role`, `staff_roster.role`, `nominations.award_track` | Validates before insert |
+| Manager-only LEGACY | — | Roster lookup in `POST /api/nominations` |
+| Company domain | — | `isCompanyEmail` regex |
+| Readiness to go live | — | Aggregate query in `PATCH /api/admin/ballot` |
+| No edits while live | — | `FOR UPDATE` on settings inside `PUT` |
+| Vote covers all enabled categories | — | Set comparison inside the vote transaction |
+| Length caps and URL schemes | — | Handlers |
+
+## 6. Identity model in one table
+
+| Actor | Identified by | Stored where | Verified? |
+|---|---|---|---|
+| Admin | Email in `ADMIN_EMAILS` | `users`, `auth_sessions` | Allowlist only; email control is not verified |
+| Manager | `staff_roster.email` with `role = 'manager'`, `active` | `staff_roster` | Membership yes; the person typing it, no |
+| Staff voter | Typed `@r4cglobal.org` address | `nominations.voter_email`, `finalist_votes.voter_email` | Pattern only |

@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { createSession } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { enforceRateLimit } from "@/lib/rateLimit";
 import { isAdminEmail } from "@/lib/security";
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit("login", request);
+  if (limited) return limited;
+
   try {
     const body = await request.json();
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";

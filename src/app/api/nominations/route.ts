@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { enforceRateLimit } from "@/lib/rateLimit";
 import { COMMUNITY_AWARD_CATEGORIES, LEGACY_DEPARTMENTS } from "@/lib/types";
 import { isCompanyEmail } from "@/lib/security";
 
@@ -307,6 +308,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit("nomination", request);
+  if (limited) return limited;
+
   try {
     const body = await request.json();
     if (!isRecord(body)) {

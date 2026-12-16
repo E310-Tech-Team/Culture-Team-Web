@@ -27,6 +27,7 @@ services:
       DATABASE_SSL: "false"
       SESSION_COOKIE_SECURE: "true"
       ADMIN_EMAILS: ${ADMIN_EMAILS:?Set ADMIN_EMAILS in .env.production}
+      RATE_LIMIT_TRUSTED_PROXIES: ${RATE_LIMIT_TRUSTED_PROXIES:-1}
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:
