@@ -6,24 +6,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ScatteredChampionBg } from "@/components/motion/ScatteredChampionBg";
 import { ArrowLeft, ArrowRight, Award, ShieldCheck, Users2 } from "lucide-react";
-
-const COMMUNITY_AWARDS = [
-  "Best Dressed Male of the Year",
-  "Best Dressed Female of the Year",
-  "Most Fashionable Male of the Year",
-  "Most Fashionable Female of the Year",
-  "Most Social Person of the Year",
-  "Best Friendship Clique",
-  "Most Punctual Person of the Year",
-  "Most Reserved Person of the Year",
-  "Mr./Mrs./Miss Eloquent",
-  "Rising Star of the Year",
-  "Office Celebrity",
-  "Ultimate Team Player",
-  "Social Media Personality of the Year",
-  "Best Catchphrase of the Year",
-  "Foodie of the Year",
-];
+import { COMMUNITY_AWARD_CATEGORIES } from "@/lib/types";
 
 export default function AwardsInformationPage() {
   return (
@@ -82,7 +65,7 @@ export default function AwardsInformationPage() {
                     </div>
                     <h2 className="text-xl font-serif font-bold text-[#091420]">Community Awards</h2>
                     <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                      Fifteen staff-voted categories celebrating friendships, personalities,
+                      {COMMUNITY_AWARD_CATEGORIES.length} staff-voted categories celebrating friendships, personalities,
                       punctuality, style, team spirit, and memorable office moments.
                     </p>
                   </article>
@@ -92,7 +75,7 @@ export default function AwardsInformationPage() {
                   <div className="flex items-end justify-between gap-4 mb-5">
                     <div>
                       <span className="text-xs uppercase tracking-widest font-bold text-slate-500">
-                        15 Categories
+                        {COMMUNITY_AWARD_CATEGORIES.length} Categories
                       </span>
                       <h2 className="mt-1 text-2xl font-serif font-bold text-[#091420]">
                         Staff-voted community awards
@@ -104,7 +87,7 @@ export default function AwardsInformationPage() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {COMMUNITY_AWARDS.map((award, index) => (
+                    {COMMUNITY_AWARD_CATEGORIES.map((award, index) => (
                       <div key={award} className="p-4 rounded-xl border border-slate-200 bg-white flex items-center gap-3">
                         <span className="font-mono text-[10px] font-bold text-[#091420] px-2 py-1 rounded bg-[#D2F844]">
                           {String(index + 1).padStart(2, "0")}

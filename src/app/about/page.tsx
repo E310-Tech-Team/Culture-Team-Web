@@ -23,7 +23,7 @@ const COMMUNITY_AWARDS = COMMUNITY_AWARD_CATEGORIES.map((category, index) => [
 ] as const);
 
 const SELECTION_STAGES = [
-  ["1", "Brief & Share Categories", "Brief staff on the LEGACY Champion process and the 15 staff-voted categories."],
+  ["1", "Brief & Share Categories", `Brief staff on the LEGACY Champion process and the ${COMMUNITY_AWARD_CATEGORIES.length} staff-voted categories.`],
   ["2", "Open Nominations", "Staff submit entries through the voting channel. List each member's name and department for Best Friendship Clique; a group name is not required."],
   ["3", "Set Clear Rules", "Base nominations on genuine appreciation, never jokes or ridicule at anyone's expense."],
   ["4", "Review Submissions", "The Culture Team verifies category fit, removes duplicates, and filters inappropriate entries."],
@@ -88,7 +88,7 @@ export default function AboutPage() {
                 </div>
                 <h2 className="mt-2 text-sm sm:text-xl md:text-2xl font-serif font-bold text-[#091420]">Staff-Voted Community Awards</h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm leading-relaxed text-slate-600">
-                  Fifteen fun, community-focused categories celebrate office culture and camaraderie.
+                  {COMMUNITY_AWARD_CATEGORIES.length} fun, community-focused categories celebrate office culture and camaraderie.
                   They are completely separate from work appraisals or performance metrics.
                 </p>
               </motion.article>
@@ -167,7 +167,7 @@ export default function AboutPage() {
               <details className="group rounded-2xl border border-slate-200 bg-[#F8FAFC]">
                 <summary className="flex list-none cursor-pointer items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
                   <div>
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-slate-500">Community awards · 15 categories</span>
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-slate-500">Community awards · {COMMUNITY_AWARD_CATEGORIES.length} categories</span>
                     <h3 className="mt-1 font-serif text-base font-bold text-[#091420]">Staff-voted categories</h3>
                     <p className="mt-0.5 text-xs text-slate-600">Celebrating personalities, friendships, and office moments.</p>
                   </div>

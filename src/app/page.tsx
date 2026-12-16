@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { WordRotator } from "@/components/motion/WordRotator";
 import { LegacyShowcase } from "@/components/motion/LegacyShowcase";
 import { motion, useScroll, useTransform } from "framer-motion";
+import { COMMUNITY_AWARD_CATEGORIES } from "@/lib/types";
 import {
   Award,
   ArrowRight,
@@ -201,7 +202,7 @@ export default function HomePage() {
                     Celebrate Every Personality
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans">
-                    Fifteen staff-voted categories give colleagues a respectful, fun way to recognize friendships and office moments.
+                    {COMMUNITY_AWARD_CATEGORIES.length} staff-voted categories give colleagues a respectful, fun way to recognize friendships and office moments.
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-slate-100 text-xs font-semibold text-slate-500">
@@ -338,7 +339,7 @@ export default function HomePage() {
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto font-sans">
-              Learn how the LEGACY Champion is selected, review all 15 community categories, and understand the voting and nomination rules.
+              Learn how the LEGACY Champion is selected, review the community categories, and understand the voting and nomination rules.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
