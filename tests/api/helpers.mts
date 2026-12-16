@@ -7,10 +7,10 @@
  */
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
+import { COMMUNITY_AWARD_CATEGORIES, LEGACY_DEPARTMENTS } from "../../src/lib/types.ts";
 
 export const BASE_URL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3177";
 export const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL ?? "admin@r4cglobal.org";
-export const ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD ?? "test-only-bootstrap-password";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH";
 
@@ -81,60 +81,85 @@ export function sessionCookie(headers: Headers): string {
 export async function loginAsAdmin(): Promise<string> {
   const result = await api("/api/auth/login", {
     method: "POST",
-    body: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+    body: { email: ADMIN_EMAIL },
   });
   assert.equal(result.status, 200, `admin login failed: ${JSON.stringify(result.body)}`);
   return sessionCookie(result.headers);
 }
 
-export const LEGACY_RESPONSE_KEYS = [
-  "goodExample",
-  "integrity",
-  "consistency",
-  "workEthic",
-  "pressureHandling",
-  "ownershipAccountability",
-  "helpingOthers",
-  "respectConsideration",
-  "initiative",
-  "leadershipMoment",
-  "workplaceImpact",
-  "whyChampion",
-] as const;
-
 export function communityNomination(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const {
+    awardCategory,
+    nomineeName,
+    nomineeDepartment,
+    nominationReason,
+    friendshipCliqueMembers,
+    ...requestOverrides
+  } = overrides;
+  const batchId = randomUUID().slice(0, 8);
+  const targetCategory = COMMUNITY_AWARD_CATEGORIES.includes(
+    awardCategory as (typeof COMMUNITY_AWARD_CATEGORIES)[number],
+  )
+    ? awardCategory
+    : "Foodie of the Year";
+  const nominations = COMMUNITY_AWARD_CATEGORIES.map((category, index) => {
+    const nomination: Record<string, unknown> = {
+      awardCategory: category,
+      nomineeName: `Community Nominee ${batchId}-${index}`,
+      nomineeDepartment: "Engineering",
+      nominationReason: `A thoughtful reason for recognizing this colleague in ${category}.`,
+    };
+    if (category === "Best Friendship Clique") {
+      nomination.friendshipCliqueMembers = [
+        { name: `Clique Member One ${batchId}`, department: "Engineering" },
+        { name: `Clique Member Two ${batchId}`, department: "Operations" },
+      ];
+    }
+    if (category === targetCategory) {
+      if (awardCategory !== undefined) nomination.awardCategory = awardCategory;
+      if (nomineeName !== undefined) nomination.nomineeName = nomineeName;
+      if (nomineeDepartment !== undefined) nomination.nomineeDepartment = nomineeDepartment;
+      if (nominationReason !== undefined) nomination.nominationReason = nominationReason;
+      if (friendshipCliqueMembers !== undefined) nomination.friendshipCliqueMembers = friendshipCliqueMembers;
+    }
+    return nomination;
+  });
+
   return {
     awardTrack: "community",
-    awardCategory: "Foodie of the Year",
-    nomineeName: "Ada Lovelace",
-    nomineeDepartment: "Engineering",
-    nominationReason: "Knows every good lunch spot within walking distance of the office.",
+    voterEmail: staffEmail(),
     nominatorName: "Grace Hopper",
     nominatorDepartment: "Operations",
-    voterEmail: staffEmail(),
-    isAnonymous: false,
-    selfNomination: false,
     acceptedRules: true,
-    ...overrides,
+    confirmedNoSelfNominations: true,
+    nominations,
+    ...requestOverrides,
   };
 }
 
 export function legacyNomination(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  const responses = Object.fromEntries(LEGACY_RESPONSE_KEYS.map((key) => [key, `Evaluation response for ${key}.`]));
+  const { nomineeName, nomineeDepartment, response, nominations: requestedNominations, ...requestOverrides } = overrides;
+  const nominations = Array.isArray(requestedNominations)
+    ? requestedNominations
+    : [
+        {
+          nomineeName: typeof nomineeName === "string" ? nomineeName : "Chinua Achebe",
+          nomineeDepartment: typeof nomineeDepartment === "string" ? nomineeDepartment : LEGACY_DEPARTMENTS[0],
+          response: typeof response === "string" ? response : "A detailed account of this nominee's contribution.",
+        },
+        {
+          nomineeName: "Wole Soyinka",
+          nomineeDepartment: LEGACY_DEPARTMENTS[1],
+          response: "A second detailed account of this nominee's contribution.",
+        },
+      ];
   return {
     awardTrack: "legacy",
     awardCategory: "LEGACY Culture Champion",
-    nomineeName: "Chinua Achebe",
-    nomineeDepartment: "Finance",
-    selectedLegacyPillars: ["Lead by Example", "Coaching Intentionally"],
-    nominatorName: "Department Manager",
-    nominatorDepartment: "Finance",
     voterEmail: staffEmail("manager"),
-    isAnonymous: false,
-    selfNomination: false,
     acceptedRules: true,
-    ...responses,
-    ...overrides,
+    nominations,
+    ...requestOverrides,
   };
 }
 

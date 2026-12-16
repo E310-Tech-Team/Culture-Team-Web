@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef } from "react";
 import { X } from "lucide-react";
-import { CULTURE_QUESTIONS, type NominationSubmission, type QuestionConfig } from "@/lib/types";
+import { LEGACY_GUIDING_QUESTION, type NominationSubmission } from "@/lib/types";
 
 interface NominationInspectionDialogProps {
   submission: NominationSubmission;
@@ -12,10 +12,22 @@ interface NominationInspectionDialogProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** The 12 LEGACY evaluation questions in questionnaire order; question 1 is the nominee's name. */
-const LEGACY_QUESTIONS: QuestionConfig[] = CULTURE_QUESTIONS.filter((question) => question.id !== "nomineeName");
+const LEGACY_RESPONSE_FIELDS = [
+  ["Good Example", "goodExample"],
+  ["Integrity", "integrity"],
+  ["Consistency", "consistency"],
+  ["Work Ethic", "workEthic"],
+  ["Pressure Handling", "pressureHandling"],
+  ["Ownership & Accountability", "ownershipAccountability"],
+  ["Helping Others", "helpingOthers"],
+  ["Respect & Consideration", "respectConsideration"],
+  ["Initiative", "initiative"],
+  ["Leadership Moment", "leadershipMoment"],
+  ["Workplace Impact", "workplaceImpact"],
+  ["Why Champion", "whyChampion"],
+] as const satisfies readonly [string, keyof NominationSubmission][];
 
-function responseText(submission: NominationSubmission, key: QuestionConfig["id"]): string {
+function responseText(submission: NominationSubmission, key: keyof NominationSubmission): string {
   const value = submission[key];
   return typeof value === "string" ? value.trim() : "";
 }
@@ -78,8 +90,15 @@ export function NominationInspectionDialog({ submission, onClose }: NominationIn
   }, []);
 
   const isLegacy = submission.awardTrack !== "community";
+  const isCatchphrase = submission.awardCategory === "Best Catchphrase of the Year";
   const reason = submission.nominationReason?.trim() ?? "";
-  const showReason = !isLegacy || (reason !== "" && reason !== responseText(submission, "whyChampion"));
+  const guidingResponse = responseText(submission, "guidingQuestionResponse");
+  const hasLegacyFieldResponses = LEGACY_RESPONSE_FIELDS.some(([, key]) => responseText(submission, key));
+  const showReason = !isLegacy || (
+    reason !== "" &&
+    reason !== responseText(submission, "whyChampion") &&
+    reason !== guidingResponse
+  );
 
   return (
     <div
@@ -101,7 +120,7 @@ export function NominationInspectionDialog({ submission, onClose }: NominationIn
           <div>
             <span className="text-[11px] uppercase tracking-wider text-white/70 font-bold">Full Nomination Citation</span>
             <h2 id={titleId} className="text-2xl font-serif font-bold text-white">
-              Nominee: {submission.nomineeName}
+              {isCatchphrase ? "Said by:" : "Nominee:"} {submission.nomineeName}
             </h2>
             <p id={descriptionId} className="text-xs text-white/80 mt-0.5">
               Dept: {submission.nomineeDepartment || "N/A"} &middot; Submitted on {new Date(submission.createdAt).toLocaleString()}
@@ -146,7 +165,9 @@ export function NominationInspectionDialog({ submission, onClose }: NominationIn
               <dd className="mt-1 text-sm font-bold text-[#091420]">{submission.nominatorRole || "Staff"}</dd>
             </div>
             <div className="p-4 rounded-xl bg-white border border-slate-200">
-              <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Nominee department</dt>
+              <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                {isCatchphrase ? "Speaker's department" : "Nominee department"}
+              </dt>
               <dd className="mt-1 text-sm font-bold text-[#091420]">{submission.nomineeDepartment || "Not provided"}</dd>
             </div>
           </dl>
@@ -173,46 +194,52 @@ export function NominationInspectionDialog({ submission, onClose }: NominationIn
 
           {showReason && (
             <div className="p-5 rounded-2xl bg-white border border-slate-200">
-              <h3 className="text-sm font-bold text-[#091420] mb-2">Nomination reason</h3>
+              <h3 className="text-sm font-bold text-[#091420] mb-2">
+                {isLegacy ? "Additional nomination reason" : isCatchphrase ? "Catchphrase" : "Nomination reason"}
+              </h3>
               <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">{reason || "No response provided"}</p>
             </div>
           )}
 
-          {isLegacy && (
+          {isLegacy && (guidingResponse || hasLegacyFieldResponses) && (
             <section aria-labelledby={legacyHeadingId} className="p-5 rounded-2xl bg-white border border-slate-200">
               <h3 id={legacyHeadingId} className="text-sm font-bold text-[#091420]">
                 LEGACY evaluation responses
               </h3>
-              <p className="mt-1 text-[11px] text-slate-500">
-                The {LEGACY_QUESTIONS.length} written answers from the manager&apos;s evaluation, in questionnaire order.
-              </p>
-              <ol className="mt-4 space-y-4">
-                {LEGACY_QUESTIONS.map((question) => {
-                  const answer = responseText(submission, question.id);
-                  return (
-                    <li key={question.id} className="border-t border-slate-100 pt-4 first:border-t-0 first:pt-0">
-                      <div className="flex items-start gap-3">
-                        <span
-                          aria-hidden="true"
-                          className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#091420] text-[#D2F844] text-[10px] font-bold"
-                        >
-                          {question.number}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-xs font-bold text-[#091420]">
-                            <span className="sr-only">Question {question.number}: </span>
-                            {question.title}
-                          </h4>
-                          <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">{question.pillar}</p>
-                          <p className={`mt-2 text-xs leading-relaxed whitespace-pre-wrap ${answer ? "text-slate-700" : "italic text-slate-400"}`}>
-                            {answer || "No response provided"}
-                          </p>
+              {guidingResponse && (
+                <div className="mt-4">
+                  <h4 className="text-xs font-bold text-[#091420]">{LEGACY_GUIDING_QUESTION}</h4>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">{guidingResponse}</p>
+                </div>
+              )}
+              {hasLegacyFieldResponses && (
+                <ol className="mt-4 space-y-4">
+                  {LEGACY_RESPONSE_FIELDS.map(([label, key], index) => {
+                    const answer = responseText(submission, key);
+                    return (
+                      <li key={key} className="border-t border-slate-100 pt-4 first:border-t-0 first:pt-0">
+                        <div className="flex items-start gap-3">
+                          <span
+                            aria-hidden="true"
+                            className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#091420] text-[#D2F844] text-[10px] font-bold"
+                          >
+                            {index + 1}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-xs font-bold text-[#091420]">
+                              <span className="sr-only">Response {index + 1}: </span>
+                              {label}
+                            </h4>
+                            <p className={`mt-2 text-xs leading-relaxed whitespace-pre-wrap ${answer ? "text-slate-700" : "italic text-slate-400"}`}>
+                              {answer || "No response provided"}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
             </section>
           )}
         </div>

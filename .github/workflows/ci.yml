@@ -31,8 +31,8 @@ jobs:
           --health-retries 10
 
     env:
-      # The test runner creates and drops a `culture_test` schema inside this database.
-      DATABASE_URL: postgresql://culture:ci-only-password@localhost:5432/culture_awards
+      # The test runner drops and recreates only its `culture_test` schema in this disposable service.
+      TEST_DATABASE_URL: postgresql://culture:ci-only-password@localhost:5432/culture_awards
       DATABASE_SSL: "false"
 
     steps:

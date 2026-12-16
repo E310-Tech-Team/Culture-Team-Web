@@ -28,8 +28,7 @@ try {
     ["eloquent", "Mr./Mrs./Miss Eloquent", "Expresses ideas clearly, chooses words thoughtfully, and communicates with ease and confidence."],
     ["rising-star", "Rising Star of the Year", "Newer hires who make a noticeable, positive impression and stand out company-wide."],
     ["office-celebrity", "Office Celebrity", "Unmissable presence; widely known around the office and consistently spoken of positively."],
-    ["team-player", "Ultimate Team Player", "Makes others feel welcome and fosters belonging during group activities."],
-    ["social-media-personality", "Social Media Personality of the Year", "Engaging, entertaining, or memorable online presence, respecting personal privacy and comfort."],
+    ["social-media-personality", "Social Media Personality of the Year", "Engaging, entertaining, or memorable online presence (respecting personal privacy and comfort). Familiar online presence for the office"],
     ["catchphrase", "Best Catchphrase of the Year", "Colleague whose signature saying or repeated expression is fondly known across the office."],
     ["foodie", "Foodie of the Year", "Loves food, knows the best places to eat, and is always ready to explore new food spots."],
   ];
@@ -93,6 +92,9 @@ try {
 
   await pool.query(await readFile(path.join(root, "db/migrations/002_remove_demo_nominations.sql"), "utf8"));
   await pool.query(await readFile(path.join(root, "db/migrations/003_remove_staff_email_otp.sql"), "utf8"));
+  await pool.query(await readFile(path.join(root, "db/migrations/004_legacy_department_duplicates.sql"), "utf8"));
+  await pool.query(await readFile(path.join(root, "db/migrations/005_remove_admin_passwords.sql"), "utf8"));
+  await pool.query(await readFile(path.join(root, "db/migrations/006_remove_ultimate_team_player.sql"), "utf8"));
   console.log("Database migrations and award categories are ready.");
 } finally {
   await pool.end();

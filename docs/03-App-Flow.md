@@ -1,7 +1,7 @@
 # 03 · App Flow
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** `main` @ `a3975d6`, 2026-12-09
+**Verified against:** `main` @ `9153b2e`, 2026-12-16
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -11,8 +11,8 @@
 | Route | File | Audience | Purpose | Data calls |
 |---|---|---|---|---|
 | `/` | `src/app/page.tsx` | Everyone | Landing: parallax hero, rotating value words, LEGACY showcase, three purpose cards, recognition feature, nomination CTA | None |
-| `/about` | `src/app/about/page.tsx` | Everyone | Awards charter: two track cards, then five collapsible sections (6 pillars, LEGACY selection process, 15 categories, 6 selection stages, 7 guidelines), CTA to `/voting` | None |
-| `/nominate` | `src/app/nominate/page.tsx` | Everyone | Awards overview: both tracks, numbered list of 15 categories, participation guidelines, CTAs to `/voting` and `/`. Draggable "CHAMPION" letters in the background | None |
+| `/about` | `src/app/about/page.tsx` | Everyone | Awards charter: two track cards, then five collapsible sections (6 pillars, LEGACY selection process, 14 categories, 6 selection stages, 7 guidelines), CTA to `/voting` | None |
+| `/nominate` | `src/app/nominate/page.tsx` | Everyone | Awards overview: both tracks, numbered list of 14 categories, participation guidelines, CTAs to `/voting` and `/`. Draggable "CHAMPION" letters in the background | None |
 | `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email gate, then the nomination form (Community or LEGACY track) | `POST /api/nominations` |
 | `/finalists` | `src/app/finalists/page.tsx` | Staff | Locked screen until the ballot is live, then email gate, then one-choice-per-category ballot | `GET /api/finalists/status` (every 15 s), `GET /api/finalists?email=`, `POST /api/finalists/vote` |
 | `/admin` | `src/app/admin/page.tsx` | Culture Team | Sign-in card, then collation dashboard: 4 stat cards, nominee leaderboard, filterable table, inspection modal, CSV export, link to ballot editor, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
@@ -78,18 +78,18 @@ sequenceDiagram
   loop While editing
     Page->>SS: Save draft on every change
   end
-  Staff->>Page: Pick "Community awards", category, nominee, reason, (clique members), anonymity, tick rules
-  Page->>Page: Client validation (name, reason, clique, not self, rules)
-  Page->>API: JSON body incl. voterEmail, awardTrack, awardCategory, acceptedRules
-  API->>API: Validate domain, lengths, category in list, rules, not self
-  API->>DB: INSERT INTO nominations (voter_email kept; nominator fields blanked if anonymous)
+  Staff->>Page: Complete all 14 community categories, nominee details and reasons; confirm rules
+  Page->>Page: Validate complete batch, clique members, and no self-nominations
+  Page->>API: JSON body incl. voterEmail, nominations[], acceptedRules, confirmedNoSelfNominations
+  API->>API: Rate-limit, validate domain, every category exactly once, lengths and rules
+  API->>DB: Insert all nominations in one transaction
   alt Unique index hit (23505)
     DB-->>API: error
-    API-->>Page: 409 "You have already nominated this person for this category."
+    API-->>Page: 409 duplicate nomination
   else Inserted
-    DB-->>API: id, created_at
+    API-->>Page: submittedCount
     API-->>Page: 201 success
-    Page->>Staff: Green "Nomination submitted" banner, form cleared (email kept)
+    Page->>Staff: Green success banner, form cleared (email kept)
   end
 ```
 
@@ -97,23 +97,23 @@ sequenceDiagram
 
 Same shell as 3.1 with these differences:
 
-1. The track toggle is set to **LEGACY Champion**. A navy notice warns that LEGACY nominations are manager-only.
-2. The form shows a 6-pillar multi-select and the 12 evaluation questions from `CULTURE_QUESTIONS` (question 1, nominee name, is the shared field above).
-3. The client requires every response and at least one pillar; the request sets `awardCategory: "LEGACY Culture Champion"` and `nominationReason` to the "Why Champion" answer.
-4. The server looks the voter email up in `staff_roster`. If there is no **active** row with `role = 'manager'`, it returns **403** "Only an eligible department manager can submit a LEGACY nomination." It also records `nominator_role = 'manager'` and, when the nominator is not anonymous, fills name and department from the roster if the form left them blank.
+1. The track toggle is set to **LEGACY Champion**. The server requires the submitting address to belong to an active roster member with manager access.
+2. The manager submits at least two nominee entries. Each entry contains a full name, a department from the approved list, and an evidence-based response to the guiding question.
+3. The server rejects duplicate nominees within the same department and prevents a manager from nominating themself.
+4. The roster supplies the nominator's display name, department and role. All entries are saved in one transaction.
 
 ```mermaid
 flowchart LR
-  A[Submit LEGACY nomination] --> B{Email matches<br/>@r4cglobal.org?}
+  A[Submit LEGACY nominees] --> B{Email matches<br/>@r4cglobal.org?}
   B -- no --> E400[400]
-  B -- yes --> C{All 12 answers +<br/>1+ valid pillars?}
+  B -- yes --> C{At least two valid<br/>nominee entries?}
   C -- no --> E400
-  C -- yes --> D{"staff_roster: active<br/>AND role = manager?"}
+  C -- yes --> D{"staff_roster: active<br/>AND manager access?"}
   D -- no --> E403[403 manager-only]
-  D -- yes --> F[INSERT nominations<br/>legacy_responses JSONB]
-  F --> G{Duplicate for this<br/>voter + nominee?}
-  G -- yes --> E409[409]
-  G -- no --> OK[201]
+  D -- yes --> E{Self-nomination or<br/>duplicate per department?}
+  E -- yes --> E400[400]
+  E -- no --> F[Insert entire batch<br/>in one transaction]
+  F --> OK[201]
 ```
 
 ### 3.3 Finalist voting (staff)
@@ -151,14 +151,10 @@ sequenceDiagram
   Admin->>Page: Open /admin
   Page->>Auth: GET /me
   Auth-->>Page: user null → show sign-in card
-  Admin->>Page: email + password
-  Page->>Auth: POST /login
+  Admin->>Page: allowlisted email
+  Page->>Auth: POST /login { email }
   Auth->>Auth: isAdminEmail()? else 403
-  Auth->>DB: SELECT users WHERE email AND active AND role='admin'
-  alt No row and password === ADMIN_BOOTSTRAP_PASSWORD
-    Auth->>DB: INSERT users (scrypt hash of that password)
-  end
-  Auth->>Auth: verifyPassword() else 401
+  Auth->>DB: INSERT or re-use active admin row
   Auth->>DB: INSERT auth_sessions (sha256(token), expires +8h)
   Auth-->>Page: Set-Cookie culture_session; 200
   Page->>Nom: GET /api/nominations
@@ -166,7 +162,7 @@ sequenceDiagram
   Nom-->>Page: nominations + stats
   Page->>Admin: Stat cards, leaderboard, table
   Admin->>Page: Filter by track / category / search, click a leaderboard card
-  Admin->>Page: "Inspect Response" → dialog with metadata, pillars, reason and all 12 LEGACY responses
+  Admin->>Page: "Inspect Response" → accessible dialog with metadata, reason and available LEGACY responses
   Admin->>Page: "Export CSV / Excel Sheet"
   Page->>Nom: GET /export (cookie sent) → CSV download
   Admin->>Page: Sign out → POST /logout deletes session row and cookie
@@ -212,7 +208,7 @@ Roster management on the same page: **Add / update** does an upsert keyed by ema
 | `/finalists` | Closed | Lock icon, "Finalist voting is closed", "HR will unlock the ballot when finalist voting opens." |
 | `/finalists` | Status fetch failed | "Unable to confirm finalist voting" + Try again |
 | `/finalists` | Incomplete ballot | "Choose one finalist in every category before submitting." |
-| `/admin` | Wrong credentials | "Invalid email or password." (401) or "Admin access is restricted." (403) |
+| `/admin` | Email not allowlisted | "Admin access is restricted." (403) |
 | `/admin` | No nominations yet | "The nominee tally will appear here after the first submission." / "No nominations have been submitted yet." |
 | `/admin/ballot` | Not signed in | "Admin sign-in required" card linking to `/admin` |
 | `/admin/ballot` | Save while live | "Close finalist voting before editing its categories or finalists." |

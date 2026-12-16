@@ -39,7 +39,7 @@ describe("rate limiting", () => {
     await expectLimitAfter({
       path: "/api/auth/login",
       method: "POST",
-      body: { email: "nobody@r4cglobal.org", password: "wrong-password" },
+      body: { email: "nobody@r4cglobal.org" },
       limit: LOGIN_LIMIT,
       processedStatus: 403,
     });

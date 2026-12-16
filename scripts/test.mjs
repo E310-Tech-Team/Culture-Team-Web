@@ -3,12 +3,12 @@
  *
  * What it does, in order:
  *   1. Drops and recreates the disposable `culture_test` schema in the database behind
- *      TEST_DATABASE_URL (or DATABASE_URL, which `npm test` loads from .env.local).
+ *      TEST_DATABASE_URL. This is intentionally separate from the app's DATABASE_URL.
  *   2. Runs the real migration script (scripts/migrate.mjs) against that schema, so the
  *      tests exercise exactly the tables, indexes and seed data production gets.
  *   3. Builds the app unless SKIP_BUILD=1, then starts the standalone production server
  *      (the same `server.js` the Dockerfile runs) on TEST_PORT (default 3177) with test-only
- *      admin credentials. Static assets are not copied next to it, so the API is what is
+ *      test-only admin allowlist. Static assets are not copied next to it, so the API is what is
  *      under test, not the pages' images or styles.
  *   4. Runs every tests/api/*.test.mts file with the Node test runner, one file at a time,
  *      so files that reconfigure the ballot cannot interfere with each other.
@@ -28,15 +28,39 @@ const TEST_SCHEMA = "culture_test";
 const TEST_PORT = Number(process.env.TEST_PORT || 3177);
 const TEST_HOST = "127.0.0.1";
 const TEST_ADMIN_EMAIL = "admin@r4cglobal.org";
-const TEST_ADMIN_PASSWORD = "test-only-bootstrap-password";
+const TEST_ADMIN_EMAILS = [
+  TEST_ADMIN_EMAIL,
+  "admin-secondary@r4cglobal.org",
+  "admin-tertiary@r4cglobal.org",
+].join(",");
 const SERVER_READY_TIMEOUT_MS = 60_000;
 const SERVER_POLL_INTERVAL_MS = 500;
 const SERVER_SHUTDOWN_TIMEOUT_MS = 10_000;
 
-const databaseUrl = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
+const databaseUrl = process.env.TEST_DATABASE_URL;
 if (!databaseUrl) {
   console.error(
-    "Set TEST_DATABASE_URL (or DATABASE_URL in .env.local) to a PostgreSQL database in which the tests may drop and recreate a `culture_test` schema.",
+    "Set TEST_DATABASE_URL to a disposable PostgreSQL database. The test runner drops and recreates its `culture_test` schema.",
+  );
+  process.exit(1);
+}
+let databaseHost;
+try {
+  const parsedUrl = new URL(databaseUrl);
+  if (!["postgres:", "postgresql:"].includes(parsedUrl.protocol)) {
+    throw new Error("not a PostgreSQL URL");
+  }
+  databaseHost = parsedUrl.hostname;
+} catch {
+  console.error("TEST_DATABASE_URL must be a valid PostgreSQL connection URL.");
+  process.exit(1);
+}
+if (
+  !["localhost", "127.0.0.1", "::1", "[::1]"].includes(databaseHost) &&
+  process.env.ALLOW_REMOTE_TEST_DATABASE !== "1"
+) {
+  console.error(
+    "Refusing to reset a remote database. Set ALLOW_REMOTE_TEST_DATABASE=1 only for a dedicated disposable test database.",
   );
   process.exit(1);
 }
@@ -139,8 +163,7 @@ const server = spawn(process.execPath, [standaloneServer], {
     HOSTNAME: TEST_HOST,
     PORT: String(TEST_PORT),
     DATABASE_URL: testDatabaseUrl,
-    ADMIN_EMAILS: TEST_ADMIN_EMAIL,
-    ADMIN_BOOTSTRAP_PASSWORD: TEST_ADMIN_PASSWORD,
+    ADMIN_EMAILS: TEST_ADMIN_EMAILS,
     SESSION_COOKIE_SECURE: "false",
   },
 });
@@ -165,7 +188,6 @@ try {
         ...process.env,
         TEST_BASE_URL: baseUrl,
         TEST_ADMIN_EMAIL,
-        TEST_ADMIN_PASSWORD,
       },
     },
   );

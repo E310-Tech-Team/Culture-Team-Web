@@ -1,7 +1,7 @@
 # 04 · UI/UX Design Brief
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** `main` @ `a3975d6`, 2026-12-09
+**Verified against:** `main` @ `9153b2e`, 2026-12-16
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 > This brief records the design system **as implemented**. Recommendations are marked **Proposed**.
@@ -116,7 +116,7 @@ Scale in use:
 | Selectable tile | Pillars and finalists: `rounded-xl/2xl border`, selected `bg-[#091420] border-[#091420] text-white`, finalists carry `aria-pressed` |
 | Pill / badge | `rounded-full px-2.5 py-0.5 text-xs font-bold`, white-on-border or `bg-[#091420] text-[#D2F844]` |
 | Stat card | `p-6 rounded-2xl bg-white border` with uppercase label, icon, serif `text-3xl` value, helper line |
-| Modal (`NominationInspectionDialog`) | `fixed inset-0 bg-black/60 backdrop-blur-xs`, panel `rounded-3xl max-w-3xl max-h-[92vh]` with `role="dialog"`, `aria-modal`, `aria-labelledby`/`aria-describedby`; gradient navy header, light body listing metadata, pillars, reason and the 12 numbered LEGACY responses; footer Close button. Focus is trapped, Escape and backdrop click close, focus returns to the opener |
+| Dialog (`NominationInspectionDialog`) | `fixed inset-0 bg-black/60 backdrop-blur-xs`, panel `rounded-3xl max-w-3xl max-h-[92vh]` with `role="dialog"`, `aria-modal`, `aria-labelledby`/`aria-describedby`; gradient navy header, light body listing metadata, available legacy responses and nomination details; footer Close button. Focus is trapped, Escape and backdrop click close, focus returns to the opener |
 | Accordion | Native `<details>/<summary>` with rotating chevron (`group-open:rotate-180`) |
 
 **Proposed:** extract Button, Input, Card and Banner primitives so the hex literals and padding live in one place.
@@ -151,7 +151,7 @@ Rule of thumb already followed in the code: one entrance per block, hover feedba
 1. On `/voting`, the nominee name, department, clique, reason and nominator inputs have `<label>` elements without `htmlFor`, and the nominator fields rely on placeholders as labels. Add `id`/`htmlFor` pairs.
 2. The admin sign-in labels are likewise unassociated.
 3. Leaderboard cards on `/admin` are clickable `<div>`s with no keyboard access or role. Make them `<button>`s.
-4. ~~The inspection modal has no `role="dialog"`, `aria-modal`, focus trap or Escape handling.~~ Resolved 2026-12-09 by `NominationInspectionDialog`.
+4. ~~The inspection modal has no `role="dialog"`, `aria-modal`, focus trap or Escape handling.~~ Addressed in PR #6 with `NominationInspectionDialog`.
 5. Older buttons use `focus:outline-none` with a ring only on some; audit all interactive elements for a visible focus state.
 6. The submissions table has no `<caption>` and header cells lack `scope`.
 7. Light theme only. There is no dark mode and no `color-scheme` declaration; the design does not need one, but say so in the metadata.

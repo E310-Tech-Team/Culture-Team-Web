@@ -43,14 +43,15 @@ The `docs/` folder holds the six core documents, each verified against the code.
 
 ### 3. Staff Nominations (`/voting`)
 - Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.
-- Nominations and duplicate checks are stored in PostgreSQL. Duplicate checks rely on the entered address, which is not independently verified. Anonymous submissions hide submitter details in admin views while retaining the email internally for duplicate prevention.
-- LEGACY Champion nominations are limited to active managers in the admin-maintained roster. Community categories are open to staff using the company email domain.
+- Community nominations use a 14-step flow: staff nominate in every category, then submit the full batch at the final step. Each category displays its recognition criteria during nominations and finalist voting. Best Friendship Clique is a group nomination: staff enter each member's full name and department plus one reason, without a separate nominee or group name. Best Catchphrase requires the exact phrase, the colleague who says it, and their department. The batch is stored in one database transaction, and draft progress is restored after a refresh in the same browser tab.
+- Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and entered work email; the email is not independently verified. Existing anonymous records retain their original status.
+- LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two nominee entries with a department selected from the approved list and an evidence-based response for each, and submits the group in one transaction. Managers can submit nominees across departments, including the same nominee in different departments, but may list a nominee only once per department. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
-- **Server-side admin authentication**: Admins sign in with an allowlisted email and password; sessions use an HttpOnly cookie.
+- **Server-side admin access**: Admins sign in with an email from the three-address allowlist; sessions use an HttpOnly cookie.
 - **Live Participation Analytics**: Summary metric cards tracking total submissions, unique candidates nominated, and completion rates.
 - **Candidate Leaderboard**: Automatic nomination tally per colleague, allowing rapid shortlisting for Phase 2 voting.
-- **Submission Inspector**: A dialog showing the full nomination: track, category, nominee, nominator identity (or the anonymous flag), LEGACY pillars and the written responses, with the submission timestamp.
+- **Accessible Submission Inspector**: A keyboard-accessible dialog showing nomination details, nominator identity, the LEGACY guiding-question responses, and the submission timestamp.
 - **One-Click CSV Export**: Instant download of all nomination records formatted with UTF-8 BOM encoding for seamless out-of-the-box compatibility with **Microsoft Excel** and **Google Sheets**.
 - **Responsive Table Layout**: Swipeable table viewport with mobile indicator for seamless review on smartphones and tablets.
 
@@ -121,7 +122,7 @@ npm install
 
 ### Database Setup
 
-Copy `.env.example` to `.env.local` and configure `ADMIN_EMAILS` and a strong `ADMIN_BOOTSTRAP_PASSWORD`. Staff can continue by entering an address at `@r4cglobal.org`; no email code is sent and the entered identity is not independently verified.
+Copy `.env.example` to `.env.local` and configure `ADMIN_EMAILS` with the three permitted admin addresses. Admin sign-in checks only whether the entered address is on this list; it does not verify control of the email address. Staff can continue by entering an address at `@r4cglobal.org`; no email code is sent and the entered identity is not independently verified.
 
 ```bash
 cp .env.example .env.local
@@ -129,9 +130,11 @@ docker compose up -d postgres
 npm run db:migrate
 ```
 
-For production, provide `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, and a new strong `ADMIN_BOOTSTRAP_PASSWORD` through your hosting platform or server secret manager. Never commit production credentials or database URLs. Production cookies are marked secure automatically.
+For production, provide `DATABASE_URL` and the comma-separated `ADMIN_EMAILS` allowlist with the same three permitted addresses through your hosting platform or server secret manager. Never commit production credentials or database URLs. Production cookies are marked secure automatically.
 
-The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. The script is idempotent and safe to rerun: it applies `db/migrations/001_awards.sql`, seeds the 15 community categories, removes a handful of early demo nominations by id (`002`) and drops the tables of the retired email-code flow (`003`). If a `data/nominations.json` export from the pre-database version is placed next to the script it is imported once; the repository does not ship one. The sample Docker password is for local development only.
+The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. The script is idempotent and safe to rerun: it applies `db/migrations/001_awards.sql`, seeds the 14 community categories, removes early demo nominations (`002`) and retired email-code tables (`003`), and applies the legacy-department, passwordless-admin, and retired-category updates (`004`–`006`). If a `data/nominations.json` export from the pre-database version is placed next to the script it is imported once; the repository does not ship one. The sample Docker password is for local development only.
+
+Community nominations are not controlled by the finalist ballot's open/closed setting. If a submission returns a server error, verify the production PostgreSQL service and `DATABASE_URL`, then ensure migrations have been applied; that error does not mean nominations are closed.
 
 For Docker Compose on a VM, prepare the ignored production environment file and set all required values directly on the server:
 
@@ -188,11 +191,11 @@ npm test
 
 `npm test` runs the API integration tests in `tests/api/` against a real PostgreSQL database and the real production build:
 
-1. It drops and recreates a `culture_test` schema in the database behind `TEST_DATABASE_URL`, falling back to `DATABASE_URL` from `.env.local`. Your development tables in the default `public` schema are untouched.
+1. Set `TEST_DATABASE_URL` to a disposable local PostgreSQL database. The runner refuses remote hosts unless `ALLOW_REMOTE_TEST_DATABASE=1` is explicitly set, and drops/recreates only the `culture_test` schema. It never falls back to the app's `DATABASE_URL`.
 2. It runs `scripts/migrate.mjs` against that schema, so the tests see exactly the tables, indexes and seed data production gets.
-3. It builds the app (skip with `SKIP_BUILD=1` when a fresh build exists), starts the standalone server on `TEST_PORT` (default `3177`) with test-only admin credentials, and runs every `*.test.mts` file with Node's test runner.
+3. It builds the app (skip with `SKIP_BUILD=1` when a fresh build exists), starts the standalone server on `TEST_PORT` (default `3177`) with a test-only admin allowlist, and runs every `*.test.mts` file with Node's test runner.
 
-The suite covers the rules in [PRD §7](docs/01-PRD.md#7-functional-rules-the-system-enforces): the company-email gate, manager-only LEGACY nominations, duplicate nominations and votes, anonymous blanking, ballot publish readiness, edit locking while live, vote completeness, admin 401s and the rate limits. Type-check with `npx tsc --noEmit` and lint with `npm run lint`.
+The suite covers the rules in [PRD §7](docs/01-PRD.md#7-functional-rules-the-system-enforces): the company-email gate, manager-only LEGACY nominations, duplicate nominations and votes, ballot publish readiness, edit locking while live, vote completeness, admin 401s and the rate limits. Type-check with `npx tsc --noEmit` and lint with `npm run lint`.
 
 Every push to `main` and every pull request runs lint, type-check, build and the tests in GitHub Actions against a `postgres:17-alpine` service.
 
@@ -213,7 +216,7 @@ Culture-Team-Web/
 │   ├── images/                      # Hero and L-E-G-A-C-Y photography
 │   └── logo*.png                    # Reach All Hub logo variants
 ├── scripts/
-│   ├── migrate.mjs                  # Applies migrations and seeds the 15 categories
+│   ├── migrate.mjs                  # Applies migrations and seeds the 14 categories
 │   └── test.mjs                     # Integration test runner (schema, migrate, build, serve, test)
 ├── src/
 │   ├── app/
@@ -242,9 +245,10 @@ Culture-Team-Web/
 │       ├── companyEmail.ts          # The @r4cglobal.org pattern
 │       ├── db.ts                    # pg Pool singleton
 │       ├── rateLimit.ts             # In-memory limits for login, nominations and votes
-│       ├── security.ts              # scrypt hashing, tokens, admin allowlist
-│       └── types.ts                 # Categories, pillars, the 13 questions, submission type
-├── tests/api/                       # Integration tests (*.test.mts) and helpers
+│       ├── rateLimitCore.ts         # Client identification and bounded fixed-window buckets
+│       ├── security.ts              # opaque tokens and admin allowlist checks
+│       └── types.ts                 # Categories, LEGACY pillars and submission type
+├── tests/api/                       # API integration and rate-limit unit tests (*.test.mts) and helpers
 ├── Dockerfile                       # Two-stage standalone image
 ├── docker-compose.yml               # Local PostgreSQL only
 ├── docker-compose.production.yml    # PostgreSQL + app for a single VM
@@ -256,7 +260,7 @@ Culture-Team-Web/
 
 ## 🔒 Security & Data Privacy
 
-- **Anonymous Submissions**: Staff members can submit honest peer appraisals without their identity being recorded.
+- **Nominator identity**: New nominations record the submitter's name and entered work email.
 - **Admin Authentication**: Nomination, roster, ballot configuration, and export APIs require a server-validated admin session and allowlisted email.
 - **Staff email domain gate**: Nomination and finalist forms require an address at `@r4cglobal.org`. Because no verification code is sent, the address is not proven to belong to the person entering it; duplicate-vote limits apply to the supplied address.
 - **Sanitized Export**: Form exports strip insecure characters and include UTF-8 BOM encoding to protect spreadsheet formulas and ensure universal character compatibility.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ADMIN_EMAIL, ADMIN_PASSWORD, api, sessionCookie } from "./helpers.mts";
+import { ADMIN_EMAIL, api, sessionCookie } from "./helpers.mts";
 import type { LoginEnvelope } from "./helpers.mts";
 
 interface MeEnvelope {
@@ -32,32 +32,24 @@ describe("admin authentication", () => {
     assert.equal(result.body.user, null);
   });
 
-  it("requires both email and password (400)", async () => {
-    const result = await api("/api/auth/login", { method: "POST", body: { email: ADMIN_EMAIL } });
+  it("requires an admin email address (400)", async () => {
+    const result = await api("/api/auth/login", { method: "POST", body: {} });
     assert.equal(result.status, 400);
   });
 
   it("refuses sign-in for an address outside ADMIN_EMAILS (403)", async () => {
     const result = await api("/api/auth/login", {
       method: "POST",
-      body: { email: "intruder@r4cglobal.org", password: ADMIN_PASSWORD },
+      body: { email: "intruder@r4cglobal.org" },
     });
     assert.equal(result.status, 403);
     assert.equal(result.body.success, false);
   });
 
-  it("refuses the wrong password for an allowlisted address (401)", async () => {
-    const result = await api("/api/auth/login", {
-      method: "POST",
-      body: { email: ADMIN_EMAIL, password: "definitely-not-the-password" },
-    });
-    assert.equal(result.status, 401);
-  });
-
-  it("signs in with the bootstrap password and sets an HttpOnly, SameSite=Lax session cookie", async () => {
+  it("signs in with an allowlisted email and sets an HttpOnly, SameSite=Lax session cookie", async () => {
     const login = await api<LoginEnvelope>("/api/auth/login", {
       method: "POST",
-      body: { email: ADMIN_EMAIL.toUpperCase(), password: ADMIN_PASSWORD },
+      body: { email: ADMIN_EMAIL.toUpperCase() },
     });
     assert.equal(login.status, 200, JSON.stringify(login.body));
     assert.equal(login.body.role, "admin");
@@ -76,7 +68,7 @@ describe("admin authentication", () => {
   it("destroys the session on logout so the cookie no longer grants access", async () => {
     const login = await api("/api/auth/login", {
       method: "POST",
-      body: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+      body: { email: ADMIN_EMAIL },
     });
     const cookie = sessionCookie(login.headers);
 

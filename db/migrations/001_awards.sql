@@ -3,7 +3,6 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('admin')),
   display_name TEXT NOT NULL,
   active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -78,8 +77,17 @@ CREATE TABLE IF NOT EXISTS nominations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS nominations_no_duplicate_by_voter
-  ON nominations(lower(trim(voter_email)), award_track, award_category, lower(trim(nominee_name)));
+CREATE UNIQUE INDEX IF NOT EXISTS nominations_no_duplicate_by_voter_department
+  ON nominations(
+    lower(trim(voter_email)),
+    award_track,
+    award_category,
+    lower(trim(nominee_name)),
+    (CASE
+      WHEN award_track = 'legacy' THEN lower(trim(nominee_department))
+      ELSE ''
+    END)
+  );
 CREATE INDEX IF NOT EXISTS nominations_category_idx ON nominations(award_track, award_category);
 CREATE INDEX IF NOT EXISTS nominations_voter_idx ON nominations(lower(trim(voter_email)));
 

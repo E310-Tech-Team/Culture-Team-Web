@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
+import { COMMUNITY_AWARD_CATEGORIES } from "../../src/lib/types.ts";
 import {
   addRosterMember,
   api,
@@ -9,24 +10,10 @@ import {
   staffEmail,
 } from "./helpers.mts";
 
-interface NominationRecord {
-  id: string;
-  nomineeName: string;
-  nominatorName: string;
-  nominatorEmail: string;
-  nominatorDepartment: string;
-  isAnonymous: boolean;
-}
-
-interface NominationsEnvelope {
-  success?: boolean;
-  nominations: NominationRecord[];
-}
-
 interface CreatedEnvelope {
   success?: boolean;
   error?: string;
-  nomination?: { id: string; createdAt: string };
+  submittedCount?: number;
 }
 
 function submit(body: Record<string, unknown>) {
@@ -68,28 +55,37 @@ describe("POST /api/nominations", () => {
   });
 
   describe("community track", () => {
-    it("accepts a valid community nomination (201) and returns its id", async () => {
+    it("accepts a complete community batch (201) and returns its count", async () => {
       const result = await submit(communityNomination());
       assert.equal(result.status, 201, JSON.stringify(result.body));
       assert.equal(result.body.success, true);
-      assert.ok(result.body.nomination?.id);
-      assert.ok(result.body.nomination?.createdAt);
+      assert.equal(result.body.submittedCount, COMMUNITY_AWARD_CATEGORIES.length);
     });
 
     it("rejects a duplicate for the same voter, category and nominee, ignoring case and whitespace (409)", async () => {
       const voterEmail = staffEmail("dup");
-      const first = await submit(communityNomination({ voterEmail, nomineeName: "Ada Lovelace" }));
+      const body = communityNomination({ voterEmail, nomineeName: "Ada Lovelace" });
+      const first = await submit(body);
       assert.equal(first.status, 201, JSON.stringify(first.body));
 
-      const second = await submit(communityNomination({ voterEmail: voterEmail.toUpperCase(), nomineeName: "  ada LOVELACE " }));
+      body.voterEmail = voterEmail.toUpperCase();
+      const second = await submit(body);
       assert.equal(second.status, 409);
       assert.equal(second.body.success, false);
     });
 
     it("lets the same voter nominate the same person in a different category (201)", async () => {
       const voterEmail = staffEmail("multi");
-      const first = await submit(communityNomination({ voterEmail, awardCategory: "Foodie of the Year" }));
-      const second = await submit(communityNomination({ voterEmail, awardCategory: "Office Celebrity" }));
+      const first = await submit(communityNomination({
+        voterEmail,
+        awardCategory: "Foodie of the Year",
+        nomineeName: "Ada Lovelace",
+      }));
+      const second = await submit(communityNomination({
+        voterEmail,
+        awardCategory: "Office Celebrity",
+        nomineeName: "Ada Lovelace",
+      }));
       assert.equal(first.status, 201);
       assert.equal(second.status, 201);
     });
@@ -100,10 +96,19 @@ describe("POST /api/nominations", () => {
     });
 
     it("requires Best Friendship Clique nominations to list the members (400)", async () => {
-      const missing = await submit(communityNomination({ awardCategory: "Best Friendship Clique", friendshipCliqueMembers: "  " }));
+      const missing = await submit(communityNomination({
+        awardCategory: "Best Friendship Clique",
+        friendshipCliqueMembers: [],
+      }));
       assert.equal(missing.status, 400);
 
-      const listed = await submit(communityNomination({ awardCategory: "Best Friendship Clique", friendshipCliqueMembers: "The Lunch Crew: Ada, Grace, Chinua" }));
+      const listed = await submit(communityNomination({
+        awardCategory: "Best Friendship Clique",
+        friendshipCliqueMembers: [
+          { name: "Ada Lovelace", department: "Engineering" },
+          { name: "Grace Hopper", department: "Operations" },
+        ],
+      }));
       assert.equal(listed.status, 201, JSON.stringify(listed.body));
     });
   });
@@ -125,9 +130,9 @@ describe("POST /api/nominations", () => {
       assert.equal(result.status, 403);
     });
 
-    it("rejects a LEGACY nomination filed under a community category (403)", async () => {
+    it("rejects a LEGACY nomination filed under a community category (400)", async () => {
       const result = await submit(legacyNomination({ voterEmail: managerEmail, awardCategory: "Foodie of the Year" }));
-      assert.equal(result.status, 403);
+      assert.equal(result.status, 400);
     });
 
     it("accepts a LEGACY nomination from an active manager (201)", async () => {
@@ -135,17 +140,32 @@ describe("POST /api/nominations", () => {
       assert.equal(result.status, 201, JSON.stringify(result.body));
     });
 
-    it("requires every one of the 12 evaluation responses (400)", async () => {
-      const result = await submit(legacyNomination({ voterEmail: managerEmail, nomineeName: "Wole Soyinka", pressureHandling: "   " }));
+    it("requires at least two LEGACY nominees (400)", async () => {
+      const result = await submit(legacyNomination({
+        voterEmail: managerEmail,
+        nominations: [{ nomineeName: "Chinua Achebe", nomineeDepartment: "FINANCE", response: "A detailed account." }],
+      }));
       assert.equal(result.status, 400);
     });
 
-    it("requires at least one valid LEGACY pillar (400)", async () => {
-      const none = await submit(legacyNomination({ voterEmail: managerEmail, nomineeName: "Buchi Emecheta", selectedLegacyPillars: [] }));
-      assert.equal(none.status, 400);
+    it("requires a valid department and response for each LEGACY nominee (400)", async () => {
+      const invalidDepartment = await submit(legacyNomination({
+        voterEmail: managerEmail,
+        nominations: [
+          { nomineeName: "Chinua Achebe", nomineeDepartment: "Unknown", response: "A detailed account." },
+          { nomineeName: "Wole Soyinka", nomineeDepartment: "FINANCE", response: "Another account." },
+        ],
+      }));
+      assert.equal(invalidDepartment.status, 400);
 
-      const invalid = await submit(legacyNomination({ voterEmail: managerEmail, nomineeName: "Buchi Emecheta", selectedLegacyPillars: ["Lead by Example", "Winning"] }));
-      assert.equal(invalid.status, 400);
+      const missingResponse = await submit(legacyNomination({
+        voterEmail: managerEmail,
+        nominations: [
+          { nomineeName: "Chinua Achebe", nomineeDepartment: "FINANCE", response: " " },
+          { nomineeName: "Wole Soyinka", nomineeDepartment: "HUMAN RESOURCE TEAM", response: "Another account." },
+        ],
+      }));
+      assert.equal(missingResponse.status, 400);
     });
   });
 
@@ -169,38 +189,17 @@ describe("POST /api/nominations", () => {
       assert.equal(longNominator.status, 400);
     });
 
-    it("requires a nominator name unless the submission is anonymous (400)", async () => {
-      const named = await submit(communityNomination({ nominatorName: "" }));
-      assert.equal(named.status, 400);
-
-      const anonymous = await submit(communityNomination({ nominatorName: "", isAnonymous: true }));
-      assert.equal(anonymous.status, 201, JSON.stringify(anonymous.body));
+    it("requires a nominator name (400)", async () => {
+      const result = await submit(communityNomination({ nominatorName: "" }));
+      assert.equal(result.status, 400);
     });
   });
 
   describe("anonymous submissions", () => {
-    it("blanks the nominator's name, email and department in the admin view", async () => {
-      const voterEmail = staffEmail("anon");
-      const created = await submit(communityNomination({
-        voterEmail,
-        isAnonymous: true,
-        nominatorName: "Should Not Appear",
-        nominatorDepartment: "Secret Department",
-        nomineeName: "Anonymously Nominated Colleague",
-      }));
-      assert.equal(created.status, 201, JSON.stringify(created.body));
-
-      const list = await api<NominationsEnvelope>("/api/nominations", { cookie: adminCookie });
-      assert.equal(list.status, 200);
-      const record = list.body.nominations.find((item) => item.id === created.body.nomination?.id);
-      assert.ok(record, "the nomination should be listed for admins");
-      assert.equal(record.isAnonymous, true);
-      assert.equal(record.nominatorName, "");
-      assert.equal(record.nominatorEmail, "");
-      assert.equal(record.nominatorDepartment, "");
-
-      const duplicate = await submit(communityNomination({ voterEmail, isAnonymous: true, nomineeName: "Anonymously Nominated Colleague" }));
-      assert.equal(duplicate.status, 409, "voter_email must still be kept for duplicate prevention");
+    it("rejects community nominations marked anonymous", async () => {
+      const result = await submit(communityNomination({ isAnonymous: true }));
+      assert.equal(result.status, 400);
+      assert.equal(result.body.success, false);
     });
   });
 });

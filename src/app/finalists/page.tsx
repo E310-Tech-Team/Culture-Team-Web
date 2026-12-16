@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
+import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS } from "@/lib/types";
 import { ArrowLeft, CheckCircle2, LockKeyhole, RefreshCw, ShieldCheck } from "lucide-react";
 
 type Finalist = {
@@ -178,34 +179,43 @@ export default function FinalistsPage() {
                   <p className="mt-2 text-sm leading-relaxed text-slate-300">{ballot.instructions}</p>
                 </div>
 
-                {ballot.categories.map((category) => (
-                  <section key={category.id} className="p-5 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm">
-                    <h2 className="text-xl font-serif font-bold text-[#091420]">{category.title}</h2>
-                    {category.description && <p className="mt-2 text-sm text-slate-600">{category.description}</p>}
-                    <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {category.finalists.map((finalist) => {
-                        const selected = choices[category.id] === finalist.id;
-                        return (
-                          <button
-                            key={finalist.id}
-                            type="button"
-                            aria-pressed={selected}
-                            onClick={() => setChoices((current) => ({ ...current, [category.id]: finalist.id }))}
-                            className={`p-4 rounded-2xl border text-left transition-colors ${selected ? "border-[#091420] bg-[#091420] text-white" : "border-slate-200 bg-slate-50 text-[#091420] hover:border-slate-400"}`}
-                          >
-                            {finalist.photoUrl && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={finalist.photoUrl} alt="" className="w-full h-40 object-cover rounded-xl mb-3" />
-                            )}
-                            <span className="block font-bold">{finalist.displayName}</span>
-                            {finalist.department && <span className={`block mt-1 text-xs ${selected ? "text-slate-300" : "text-slate-500"}`}>{finalist.department}</span>}
-                            {finalist.details && <span className={`block mt-2 text-xs leading-relaxed ${selected ? "text-slate-300" : "text-slate-600"}`}>{finalist.details}</span>}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                ))}
+                {ballot.categories.map((category) => {
+                  const criteriaCategory = COMMUNITY_AWARD_CATEGORIES.find((awardCategory) => awardCategory === category.title);
+                  const criteria = criteriaCategory ? COMMUNITY_AWARD_DESCRIPTIONS[criteriaCategory] : undefined;
+                  return (
+                    <section key={category.id} className="p-5 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm">
+                      <h2 className="text-xl font-serif font-bold text-[#091420]">{category.title}</h2>
+                      {(criteria || category.description) && (
+                        <p className="mt-2 text-sm leading-relaxed text-slate-600">{criteria || category.description}</p>
+                      )}
+                      {criteria && category.description && category.description !== criteria && (
+                        <p className="mt-2 text-xs leading-relaxed text-slate-500">Additional ballot notes: {category.description}</p>
+                      )}
+                      <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {category.finalists.map((finalist) => {
+                          const selected = choices[category.id] === finalist.id;
+                          return (
+                            <button
+                              key={finalist.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => setChoices((current) => ({ ...current, [category.id]: finalist.id }))}
+                              className={`p-4 rounded-2xl border text-left transition-colors ${selected ? "border-[#091420] bg-[#091420] text-white" : "border-slate-200 bg-slate-50 text-[#091420] hover:border-slate-400"}`}
+                            >
+                              {finalist.photoUrl && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={finalist.photoUrl} alt="" className="w-full h-40 object-cover rounded-xl mb-3" />
+                              )}
+                              <span className="block font-bold">{finalist.displayName}</span>
+                              {finalist.department && <span className={`block mt-1 text-xs ${selected ? "text-slate-300" : "text-slate-500"}`}>{finalist.department}</span>}
+                              {finalist.details && <span className={`block mt-2 text-xs leading-relaxed ${selected ? "text-slate-300" : "text-slate-600"}`}>{finalist.details}</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
 
                 {error && <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-sm text-rose-700">{error}</div>}
                 <button disabled={loading} className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#091420] text-white text-sm font-bold disabled:opacity-60">

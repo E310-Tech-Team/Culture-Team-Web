@@ -1,7 +1,7 @@
 # 02 · Technical Requirements Document
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** `main` @ `a3975d6`, 2026-12-09
+**Verified against:** `main` @ `9153b2e`, 2026-12-16
 **Companion docs:** [01-PRD](01-PRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -46,12 +46,15 @@ Culture-Team-Web/
 ├── db/migrations/
 │   ├── 001_awards.sql                  # full schema, idempotent
 │   ├── 002_remove_demo_nominations.sql # deletes seven legacy demo rows by source_id
-│   └── 003_remove_staff_email_otp.sql  # drops the two OTP tables created in 001
+│   ├── 003_remove_staff_email_otp.sql  # drops the two OTP tables created in 001
+│   ├── 004_legacy_department_duplicates.sql
+│   ├── 005_remove_admin_passwords.sql
+│   └── 006_remove_ultimate_team_player.sql
 ├── deploy/production.env.example       # template for .env.production on the VM
 ├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
 ├── scripts/
-│   ├── migrate.mjs                     # runs 001, seeds 15 categories, optional JSON import, 002, 003
-│   └── test.mjs                        # integration test runner: schema reset, migrate, build, serve, node --test
+│   ├── migrate.mjs                     # runs migrations 001–006, seeds 14 categories and optional JSON import
+│   └── test.mjs                        # requires a disposable test DB; resets schema, migrates, builds and tests
 ├── public/                             # logos, hero and LEGACY photography
 ├── src/
 │   ├── app/
@@ -76,11 +79,12 @@ Culture-Team-Web/
 │   └── lib/
 │       ├── db.ts            # getPool()
 │       ├── auth.ts          # createSession, destroySession, getCurrentUser, requireAdmin
-│       ├── security.ts      # scrypt password hashing, opaque tokens, isAdminEmail
+│       ├── security.ts      # opaque tokens, isAdminEmail
 │       ├── companyEmail.ts  # isCompanyEmail regex (shared client/server)
-│       ├── rateLimit.ts     # in-memory fixed-window limiter for the three public POST routes
-│       └── types.ts         # NominationSubmission, CULTURE_QUESTIONS, categories, pillars
-├── tests/api/                          # helpers.mts + auth, nominations, ballot, votes, rate-limit specs
+│       ├── rateLimit.ts     # HTTP response adapter for the public POST limits
+│       ├── rateLimitCore.ts # client identification and bounded fixed-window buckets
+│       └── types.ts         # NominationSubmission, categories, pillars and LEGACY guiding question
+├── tests/api/                          # API specs and rate-limit unit tests
 ├── Dockerfile                          # two-stage node:22-alpine, standalone output
 ├── docker-compose.yml                  # local Postgres only
 ├── docker-compose.production.yml       # db + app
@@ -97,10 +101,11 @@ All configuration is by environment variable. Nothing is read from files at runt
 | `DATABASE_URL` | Yes | `getPool()`, `migrate.mjs` | Postgres connection string. The app throws at first query if missing. |
 | `DATABASE_SSL` | No | same | `"true"` enables TLS with `rejectUnauthorized: true`; anything else disables it |
 | `ADMIN_EMAILS` | Yes for admin | `isAdminEmail` | Comma-separated allowlist, compared lower-cased |
-| `ADMIN_BOOTSTRAP_PASSWORD` | Yes for first admin | `POST /api/auth/login` | Accepted only when the allowlisted email has no `users` row yet; the hash of that password becomes the admin's stored password |
 | `SESSION_COOKIE_SECURE` | No | `createSession` | `"true"` forces the Secure flag; it is also forced when `NODE_ENV=production` |
 | `RATE_LIMIT_TRUSTED_PROXIES` | No (default `1`) | `clientIdentifier` | How many reverse proxies append to `X-Forwarded-For`; the client is that many addresses from the right. Passed through by `docker-compose.production.yml` |
-| `TEST_DATABASE_URL`, `TEST_PORT`, `SKIP_BUILD` | Tests only | `scripts/test.mjs` | Database to create the `culture_test` schema in (falls back to `DATABASE_URL`), port for the test server (default `3177`), and `1` to reuse an existing build |
+| `TEST_DATABASE_URL` | Required for tests | `scripts/test.mjs` | Explicit disposable database; the runner drops and recreates only its `culture_test` schema and never falls back to `DATABASE_URL` |
+| `ALLOW_REMOTE_TEST_DATABASE` | Tests only | `scripts/test.mjs` | Must be `1` to allow a remote test database; use only with a dedicated disposable database |
+| `TEST_PORT`, `SKIP_BUILD` | Tests only | `scripts/test.mjs` | Test server port (default `3177`) and `1` to reuse an existing build |
 | `NODE_ENV`, `PORT`, `HOSTNAME` | Set by Docker | Next standalone server | `production`, `3000`, `0.0.0.0` in the image |
 | `NEXT_TELEMETRY_DISABLED` | Set by Docker | Next | `1` |
 
@@ -129,7 +134,7 @@ Local development reads `.env.local` (Next.js loads it; `npm run db:migrate` pas
 
 ```bash
 cp deploy/production.env.example .env.production
-# edit .env.production: POSTGRES_PASSWORD (openssl rand -hex 32), ADMIN_EMAILS, ADMIN_BOOTSTRAP_PASSWORD, APP_PORT
+# edit .env.production: POSTGRES_PASSWORD (openssl rand -hex 32), ADMIN_EMAILS, APP_PORT
 docker compose -f docker-compose.production.yml --env-file .env.production build app
 docker compose -f docker-compose.production.yml --env-file .env.production run --rm app npm run db:migrate:deploy
 docker compose -f docker-compose.production.yml --env-file .env.production up -d
@@ -143,7 +148,7 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 ### 5.4 Migration strategy
 
-`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes: `001_awards.sql` (all `IF NOT EXISTS`), seeds the 15 ballot categories (`ON CONFLICT DO NOTHING`), imports `data/nominations.json` if that file exists, then `002` (`DELETE` of known demo ids) and `003` (`DROP TABLE IF EXISTS`). It is safe to run on every deploy. Any future schema change must follow the same pattern: additive, guarded, and appended to the script.
+`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`006` for demo cleanup, retired OTP tables, LEGACY duplicate rules, removal of admin password hashes, and the retired community award. It is safe to run on every deploy.
 
 ## 6. Integrations
 
@@ -152,13 +157,13 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 | PostgreSQL | The only external dependency |
 | Email provider | None. No mail is sent. |
 | Analytics, error tracking | None configured |
-| Identity provider / SSO | None. Admin credentials live in Postgres; staff are gated by email pattern only |
+| Identity provider / SSO | None. Admin sign-in checks only an environment allowlist; staff are gated by email pattern only |
 
 ## 7. Security posture
 
 **In place**
 
-- Admin passwords hashed with Node `scrypt` (16-byte salt, 64-byte key); comparison uses `timingSafeEqual`.
+- Admin access is email-only against `ADMIN_EMAILS`. The server does not verify control of the allowlisted email, so anyone who knows one can request a session; this is a documented security risk.
 - Session tokens are 48 random bytes (base64url); only their SHA-256 hash is stored. Cookie is HttpOnly, SameSite=Lax, path `/`, Secure in production.
 - `requireAdmin()` re-checks the allowlist on every request, so removing an address from `ADMIN_EMAILS` revokes access immediately even with a live session.
 - All SQL is parameterised. Ballot writes run in explicit transactions with `FOR UPDATE` / `FOR SHARE` on the settings row.
@@ -183,7 +188,7 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 | Performance | Pages interactive in under 2 s on office Wi-Fi | Hero images are served `unoptimized` (full-size JPEGs); no measurement yet |
 | Availability | Available through the nomination and voting windows | Single container, `restart: unless-stopped`; no health endpoint for the app (Postgres has `pg_isready`) |
 | Data durability | No loss of nominations or votes | Named Docker volume; **no backup job defined** — add `pg_dump` cron on the VM |
-| Privacy | Anonymous nominators are not shown to admins | Name, email and department are blanked on write; `voter_email` is retained for deduplication and is **not** exported |
+| Privacy | New community nominations require a named submitter | Anonymous submissions are rejected; historical rows marked anonymous still have nominator fields blanked when read |
 | Accessibility | Keyboard-operable forms, visible focus, reduced-motion respect | Partially met; see [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) §7 |
 | Browser support | Current Chrome, Edge, Safari, Firefox; mobile Safari and Chrome | Responsive layouts; native `<details>` used for menus |
 | Observability | Errors visible to operators | `console.error` only; read with `docker compose logs app` |
@@ -192,14 +197,15 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 ```bash
 npm ci                       # install
-cp .env.example .env.local   # then set ADMIN_EMAILS and ADMIN_BOOTSTRAP_PASSWORD
+cp .env.example .env.local   # then set ADMIN_EMAILS
 docker compose up -d postgres  # or use a local Postgres and point DATABASE_URL at it
 npm run db:migrate           # reads .env.local
 npm run dev                  # http://localhost:3000, Turbopack, distDir .next-dev
 npm run lint                 # ESLint
 npx tsc --noEmit             # type-check (includes tests/)
 npm run build && npm start   # production build check
-npm test                     # integration tests: builds, then serves the build against a culture_test schema
+# Set TEST_DATABASE_URL to a disposable local PostgreSQL database before running tests
+npm test                     # builds, then serves the build against its culture_test schema
 SKIP_BUILD=1 npm test        # reuse the last build (what CI does after its build step)
 ```
 
@@ -207,10 +213,9 @@ CI (`.github/workflows/ci.yml`) runs the same four gates on every push to `main`
 
 ## 10. Constraints and technical debt
 
-1. **Tests cover the API only.** The 45 integration tests exercise every rule in PRD §7 over HTTP, but there are no component or browser tests for the pages.
+1. **Tests cover the API only.** The integration tests exercise API rules in PRD §7 over HTTP, but there are no component or browser tests for the pages.
 2. **In-memory rate limiter.** Counters are per process; a second replica or a restart resets them (see §7).
 3. **OTP tables still created by `001`.** Migration `003` drops them in the same run; remove them from `001` once every environment has run `003`.
 4. **Hard-coded colours:** pages use literal hex classes (`bg-[#091420]`, `text-[#D2F844]`) rather than the `@theme` tokens that `globals.css` defines.
 5. **Client-only pages:** every route is a client component, so there is no server rendering of content and no `generateMetadata` per page.
 6. **Single admin role:** `users.role` only allows `'admin'`; there is no read-only reviewer role.
-7. **Unmerged remote branch** `feat/all-category-nomination-wizard` exists on origin and is not reflected here.

@@ -24,7 +24,6 @@ import {
 export default function AdminPortalPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
@@ -69,13 +68,12 @@ export default function AdminPortalPage() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Unable to sign in.");
       setLoading(true);
       setIsAuthenticated(true);
-      setPassword("");
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Unable to sign in.");
     } finally {
@@ -156,9 +154,6 @@ export default function AdminPortalPage() {
               <h1 className="text-2xl font-serif font-bold text-[#091420] mb-2">
                 Culture Team Portal
               </h1>
-              <p className="text-xs text-slate-600 mb-6">
-                Restricted access for Culture Team members to inspect collation records and export reports.
-              </p>
 
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="text-left">
@@ -167,24 +162,13 @@ export default function AdminPortalPage() {
                   </label>
                   <input
                     type="email"
-                    autoComplete="username"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@r4cglobal.org"
                     className="w-full px-4 py-3 rounded-xl border border-slate-300 text-base sm:text-sm text-[#091420] focus:outline-none focus:ring-2 focus:ring-[#091420]"
                     autoFocus
-                  />
-                </div>
-                <div className="text-left">
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-slate-300 text-base sm:text-sm text-[#091420] focus:outline-none focus:ring-2 focus:ring-[#091420]"
                   />
                 </div>
                 {authError && <p className="text-xs text-rose-600 text-left">{authError}</p>}
@@ -434,13 +418,13 @@ export default function AdminPortalPage() {
                     <table className="w-full text-left text-xs">
                       <thead className="bg-[#F8FAFC] text-slate-600 uppercase font-bold tracking-wider border-b border-slate-200">
                         <tr>
-                          <th className="px-6 py-4">Nominee</th>
+                          <th className="px-6 py-4">Nominee / Catchphrase Speaker</th>
                           <th className="px-6 py-4">Award</th>
                           <th className="px-6 py-4">Track</th>
                           <th className="px-6 py-4">Department</th>
                           <th className="px-6 py-4">Submitted By</th>
                           <th className="px-6 py-4">Date</th>
-                          <th className="px-6 py-4">Nomination Reason</th>
+                          <th className="px-6 py-4">Nomination Reason / Catchphrase</th>
                           <th className="px-6 py-4 text-right">Actions</th>
                         </tr>
                       </thead>

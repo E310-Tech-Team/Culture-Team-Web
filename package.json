@@ -9,7 +9,7 @@
     "lint": "eslint",
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
     "db:migrate:deploy": "node scripts/migrate.mjs",
-    "test": "node --env-file-if-exists=.env.local scripts/test.mjs"
+    "test": "node scripts/test.mjs"
   },
   "dependencies": {
     "framer-motion": "^14.5.0",
