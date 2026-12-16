@@ -5,7 +5,7 @@ UPDATE ballot_categories
     OR title = 'Ultimate Team Player';
 
 UPDATE ballot_categories
-   SET description = 'Engaging, entertaining, or memorable online presence (Respecting personal privacy and comfort).',
+   SET description = 'Engaging, entertaining, or memorable online presence (respecting personal privacy and comfort). Familiar online presence for the office',
        updated_at = now()
  WHERE category_key = 'social-media-personality'
     OR title = 'Social Media Personality of the Year';

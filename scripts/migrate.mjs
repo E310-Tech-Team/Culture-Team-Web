@@ -28,7 +28,7 @@ try {
     ["eloquent", "Mr./Mrs./Miss Eloquent", "Expresses ideas clearly, chooses words thoughtfully, and communicates with ease and confidence."],
     ["rising-star", "Rising Star of the Year", "Newer hires who make a noticeable, positive impression and stand out company-wide."],
     ["office-celebrity", "Office Celebrity", "Unmissable presence; widely known around the office and consistently spoken of positively."],
-    ["social-media-personality", "Social Media Personality of the Year", "Engaging, entertaining, or memorable online presence (Respecting personal privacy and comfort)."],
+    ["social-media-personality", "Social Media Personality of the Year", "Engaging, entertaining, or memorable online presence (respecting personal privacy and comfort). Familiar online presence for the office"],
     ["catchphrase", "Best Catchphrase of the Year", "Colleague whose signature saying or repeated expression is fondly known across the office."],
     ["foodie", "Foodie of the Year", "Loves food, knows the best places to eat, and is always ready to explore new food spots."],
   ];
