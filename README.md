@@ -130,7 +130,7 @@ docker compose up -d postgres
 npm run db:migrate
 ```
 
-For production, configure `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, and `ADMIN_ACCESS_PASSWORD` as server-side environment variables or secrets. The shared password should be random, at least 32 bytes, and changed after temporary access is no longer needed. Never commit production credentials, admin addresses, or database URLs. Production cookies are marked secure automatically.
+For production, configure `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, and `ADMIN_ACCESS_PASSWORD` as server-side environment variables or secrets. If the database provider requires a custom CA, set `DATABASE_SSL_CA` to its PEM certificate; certificate verification remains enabled. The shared admin password should be random, at least 32 bytes, and changed after temporary access is no longer needed. Never commit production credentials, admin addresses, or database URLs. Production cookies are marked secure automatically.
 
 On Vercel, add these values under **Project Settings → Environment Variables** for each environment you deploy (Preview and Production are separate). `ADMIN_EMAILS` is not a database setting and must contain exactly three unique email addresses. Point `DATABASE_URL` at a persistent external PostgreSQL service's pooled connection endpoint and set `DATABASE_POOL_MAX` low (typically `1` or `2`) for serverless instances. Apply migrations with `npm run db:migrate:deploy` before switching traffic. Login does not require an email or SMS provider. Vercel's serverless instances do not share in-memory rate-limit state, so use a high-entropy password and rotate it after temporary access ends.
 

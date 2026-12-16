@@ -2,6 +2,29 @@ import { Pool } from "pg";
 
 const globalForPostgres = globalThis as typeof globalThis & { culturePool?: Pool };
 
+export function getDatabasePoolOptions(
+  connectionString: string,
+  caCertificate: string | undefined,
+  verifySsl: boolean,
+) {
+  let resolvedConnectionString = connectionString;
+  let ssl: { ca: string; rejectUnauthorized: true } | { rejectUnauthorized: true } | undefined;
+
+  if (caCertificate) {
+    const url = new URL(connectionString);
+    url.searchParams.delete("sslmode");
+    resolvedConnectionString = url.toString();
+    ssl = {
+      ca: caCertificate.replace(/\\n/g, "\n"),
+      rejectUnauthorized: true,
+    };
+  } else if (verifySsl) {
+    ssl = { rejectUnauthorized: true };
+  }
+
+  return { connectionString: resolvedConnectionString, ssl };
+}
+
 export function getPool(): Pool {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is not configured.");
@@ -12,9 +35,13 @@ export function getPool(): Pool {
   }
 
   if (!globalForPostgres.culturePool) {
+    const databaseOptions = getDatabasePoolOptions(
+      process.env.DATABASE_URL,
+      process.env.DATABASE_SSL_CA,
+      process.env.DATABASE_SSL === "true",
+    );
     globalForPostgres.culturePool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: true } : undefined,
+      ...databaseOptions,
       max: maxConnections,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,

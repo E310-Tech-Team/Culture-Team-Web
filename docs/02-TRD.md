@@ -100,6 +100,7 @@ All configuration is by environment variable. Nothing is read from files at runt
 |---|---|---|---|
 | `DATABASE_URL` | Yes | `getPool()`, `migrate.mjs` | Postgres connection string. The app throws at first query if missing. |
 | `DATABASE_SSL` | No | same | `"true"` enables TLS with `rejectUnauthorized: true`; anything else disables it |
+| `DATABASE_SSL_CA` | No | `getPool()` | PEM root CA certificate. When set, the app verifies the database TLS certificate against this CA and ignores `sslmode` from the URL to avoid driver-mode ambiguity. |
 | `DATABASE_POOL_MAX` | No (default `10`) | `getPool()` | Maximum pool connections per app instance (`1`–`100`); use a low value with a serverless pooled DB endpoint |
 | `ADMIN_EMAILS` | Yes for admin | `isAdminEmail` | Comma-separated allowlist, compared lower-cased |
 | `ADMIN_ACCESS_PASSWORD` | Yes for admin | `security.ts` | Shared temporary password; set a random value of at least 32 bytes and keep it server-side |
