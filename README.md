@@ -122,7 +122,7 @@ npm install
 
 ### Database Setup
 
-Copy `.env.example` to `.env.local` and configure `ADMIN_EMAILS` with the three permitted admin addresses. Admin sign-in checks only whether the entered address is on this list; it does not verify control of the email address. Staff can continue by entering an address at `@r4cglobal.org`; no email code is sent and the entered identity is not independently verified.
+Copy `.env.example` to `.env.local`, configure `ADMIN_EMAILS` with the three permitted admin addresses, and set `ADMIN_ACCESS_PASSWORD` to a random secret of at least 32 bytes. Generate it with `openssl rand -base64 32`; keep it in environment variables or a password manager, never in source code. Admins enter an allowlisted email and this shared temporary password. Admin user rows are created automatically after a successful login. Staff can continue by entering an address at `@r4cglobal.org`; staff nomination identities are not independently verified.
 
 ```bash
 cp .env.example .env.local
@@ -130,9 +130,11 @@ docker compose up -d postgres
 npm run db:migrate
 ```
 
-For production, provide `DATABASE_URL` and the comma-separated `ADMIN_EMAILS` allowlist with the same three permitted addresses through your hosting platform or server secret manager. Never commit production credentials or database URLs. Production cookies are marked secure automatically.
+For production, configure `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, and `ADMIN_ACCESS_PASSWORD` as server-side environment variables or secrets. The shared password should be random, at least 32 bytes, and changed after temporary access is no longer needed. Never commit production credentials, admin addresses, or database URLs. Production cookies are marked secure automatically.
 
-The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. The script is idempotent and safe to rerun: it applies `db/migrations/001_awards.sql`, seeds the 14 community categories, removes early demo nominations (`002`) and retired email-code tables (`003`), and applies the legacy-department, passwordless-admin, and retired-category updates (`004`–`006`). If a `data/nominations.json` export from the pre-database version is placed next to the script it is imported once; the repository does not ship one. The sample Docker password is for local development only.
+On Vercel, add these values under **Project Settings → Environment Variables** for each environment you deploy (Preview and Production are separate). `ADMIN_EMAILS` is not a database setting and must contain exactly three unique email addresses. Point `DATABASE_URL` at a persistent external PostgreSQL service's pooled connection endpoint and set `DATABASE_POOL_MAX` low (typically `1` or `2`) for serverless instances. Apply migrations with `npm run db:migrate:deploy` before switching traffic. Login does not require an email or SMS provider. Vercel's serverless instances do not share in-memory rate-limit state, so use a high-entropy password and rotate it after temporary access ends.
+
+The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. The script is idempotent and safe to rerun: it applies `db/migrations/001_awards.sql`, seeds the 14 community categories, removes early demo nominations (`002`) and retired email-code tables (`003`), and applies updates `004`–`006`. If a `data/nominations.json` export from the pre-database version is placed next to the script it is imported once; the repository does not ship one. The sample Docker password is for local development only.
 
 Community nominations are not controlled by the finalist ballot's open/closed setting. If a submission returns a server error, verify the production PostgreSQL service and `DATABASE_URL`, then ensure migrations have been applied; that error does not mean nominations are closed.
 
@@ -261,10 +263,10 @@ Culture-Team-Web/
 ## 🔒 Security & Data Privacy
 
 - **Nominator identity**: New nominations record the submitter's name and entered work email.
-- **Admin Authentication**: Nomination, roster, ballot configuration, and export APIs require a server-validated admin session and allowlisted email.
+- **Admin Authentication**: Admins must verify a single-use link sent to an address in the server-side allowlist. Nomination, roster, ballot configuration, and export APIs require an active session.
 - **Staff email domain gate**: Nomination and finalist forms require an address at `@r4cglobal.org`. Because no verification code is sent, the address is not proven to belong to the person entering it; duplicate-vote limits apply to the supplied address.
 - **Sanitized Export**: Form exports strip insecure characters and include UTF-8 BOM encoding to protect spreadsheet formulas and ensure universal character compatibility.
-- **Rate limiting**: `POST /api/auth/login` allows 10 attempts per client address per 15 minutes; `POST /api/nominations` 30 and `POST /api/finalists/vote` 20 per minute. Excess requests get `429` with a `Retry-After` header. The client address is read from `X-Forwarded-For` (`RATE_LIMIT_TRUSTED_PROXIES` hops from the right, default 1) or `X-Real-IP`, so the reverse proxy must set one of them. Counters are in-process: they reset on restart and are not shared between replicas, which is acceptable for the single-container deployment.
+- **Rate limiting**: `POST /api/auth/login` allows 10 attempts per client address per 15 minutes; `POST /api/nominations` 30 and `POST /api/finalists/vote` 20 per minute. Admin email sends also have a shared per-address database cooldown. IP counters are in-process and are not shared between replicas; the client address is read from `X-Forwarded-For` (`RATE_LIMIT_TRUSTED_PROXIES` hops from the right, default 1) or `X-Real-IP`.
 
 ---
 

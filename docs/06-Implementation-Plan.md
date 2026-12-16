@@ -56,7 +56,7 @@ Dates for completed phases are approximate; git history carries the real timesta
 ### Phase 1 — Secure awards portal ✅ (`39b7be9`)
 
 - `db/migrations/001_awards.sql` and `scripts/migrate.mjs`.
-- Admin auth initially used an allowlist and bootstrap password; migration `005` removed password hashes and the current login is email-only.
+- Admin access uses the server-side `ADMIN_EMAILS` allowlist and temporary shared `ADMIN_ACCESS_PASSWORD`; admin rows are created after successful sign-in.
 - `POST/GET /api/nominations`, CSV export, roster API, ballot API, public finalist API.
 - `/admin`, `/admin/ballot`, `/voting`, `/finalists` pages.
 - Staff email OTP tables and flow (later removed).
@@ -81,24 +81,33 @@ Dates for completed phases are approximate; git history carries the real timesta
 |---|---|
 | Clone to `~/Documents/WebApp Projects/Culture-Team-Web`, install, `.env.local`, local Postgres `culture_awards`, migrate, run on `:3000` | ✅ 2026-12-09 |
 | Verify every page and API responds; auth paths return 401/403 correctly | ✅ |
-| Email-only sign-in for allowlisted admins | ✅ Implemented; does not verify control of the email address |
+| Temporary shared-password sign-in for allowlisted admins | ✅ No external email/SMS service required |
 | Write `docs/01`–`06` | ✅ This branch |
 | Link the docs from `README.md` | ✅ This branch |
 | Merge `docs/core-docs` to `main` | ⬜ |
 
 ### Phase 5 — Server deployment ⬜
 
-Depends on: Phase 2 (done), a chosen host, a DNS name, and the three production secrets.
+Depends on: Phase 2 (done), a chosen host, a production database, and admin configuration.
 
 1. Choose the server and confirm Docker and Compose are installed.
-2. Clone `main`, `cp deploy/production.env.example .env.production`, set `POSTGRES_PASSWORD`, `ADMIN_EMAILS`, and `APP_PORT`.
+2. Clone `main`, `cp deploy/production.env.example .env.production`, set `POSTGRES_PASSWORD`, `ADMIN_EMAILS`, a random `ADMIN_ACCESS_PASSWORD`, and `APP_PORT`.
 3. `build app` → `run --rm app npm run db:migrate:deploy` → `up -d` (commands in [02-TRD §5.2](02-TRD.md#52-production-procedure-compose)).
 4. Reverse proxy with TLS (Caddy or Nginx + certbot) forwarding to `APP_PORT`; confirm the admin cookie is set over HTTPS.
-5. Sign in with an address on the `ADMIN_EMAILS` allowlist; confirm `/admin` loads and `/admin/ballot` shows the enabled categories.
+5. Sign in with an address on the `ADMIN_EMAILS` allowlist and the temporary password; confirm `/admin/ballot` shows the enabled categories.
 6. Add a nightly `pg_dump` of the `db` service to off-box storage. **Not yet defined anywhere.**
 7. Record the host, URL, proxy config location and backup location in this file.
 
 Acceptance: `https://<host>/` renders; `/api/finalists/status` returns `{ "success": true, "isLive": false }`; admin can sign in; a test community nomination appears in the dashboard and in the CSV.
+
+### Phase 7 — Vercel now, organization VPS later ⬜
+
+1. Configure Vercel Preview and Production environment variables for the external Postgres service, the exact three-address `ADMIN_EMAILS` allowlist, and a high-entropy `ADMIN_ACCESS_PASSWORD`. These are server-side environment variables, not database seeds or client code.
+2. Run `npm run db:migrate:deploy` against the selected database before routing production traffic. Verify valid allowlisted credentials create a session and invalid credentials do not.
+3. Before VPS cutover, back up Postgres, restore into the organization's VPS Postgres, apply/check migrations, and configure the same app environment plus HTTPS domain/proxy.
+4. Smoke-test nominations, finalist ballot, admin sign-in and export on the VPS host before DNS cutover; keep the prior host/database available for rollback until verification is complete.
+
+Acceptance: Vercel and VPS run the same application contract, admin access requires the server-side password and an allowlisted email, and switching hosts does not require embedding or reseeding email addresses in code/database.
 
 ### Phase 6 — Hardening 🟡
 

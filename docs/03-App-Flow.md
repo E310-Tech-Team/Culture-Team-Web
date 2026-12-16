@@ -15,7 +15,7 @@
 | `/nominate` | `src/app/nominate/page.tsx` | Everyone | Awards overview: both tracks, numbered list of 14 categories, participation guidelines, CTAs to `/voting` and `/`. Draggable "CHAMPION" letters in the background | None |
 | `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email gate, then the nomination form (Community or LEGACY track) | `POST /api/nominations` |
 | `/finalists` | `src/app/finalists/page.tsx` | Staff | Locked screen until the ballot is live, then email gate, then one-choice-per-category ballot | `GET /api/finalists/status` (every 15 s), `GET /api/finalists?email=`, `POST /api/finalists/vote` |
-| `/admin` | `src/app/admin/page.tsx` | Culture Team | Sign-in card, then collation dashboard: 4 stat cards, nominee leaderboard, filterable table, inspection modal, CSV export, link to ballot editor, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
+| `/admin` | `src/app/admin/page.tsx` | Culture Team | Admin email + temporary password sign-in, then collation dashboard: 4 stat cards, nominee leaderboard, filterable table, inspection modal, CSV export, link to ballot editor, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
 | `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Ballot title and instructions, category and finalist editor with vote counts, publish or close toggle, manager roster | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `GET/POST/PATCH /api/admin/roster` |
 
 Every page renders the shared `Navbar` and `Footer`. There is no `not-found.tsx`, `loading.tsx` or `error.tsx`; Next.js defaults apply.
@@ -151,12 +151,12 @@ sequenceDiagram
   Admin->>Page: Open /admin
   Page->>Auth: GET /me
   Auth-->>Page: user null → show sign-in card
-  Admin->>Page: allowlisted email
-  Page->>Auth: POST /login { email }
-  Auth->>Auth: isAdminEmail()? else 403
-  Auth->>DB: INSERT or re-use active admin row
+  Admin->>Page: enter allowlisted email and temporary password
+  Page->>Auth: POST /login { email, password }
+  Auth->>Auth: check three-address allowlist and server-side password
+  Auth->>DB: insert or re-use active admin row
   Auth->>DB: INSERT auth_sessions (sha256(token), expires +8h)
-  Auth-->>Page: Set-Cookie culture_session; 200
+  Auth-->>Page: JSON success + Set-Cookie culture_session
   Page->>Nom: GET /api/nominations
   Nom->>Nom: requireAdmin() (session + allowlist)
   Nom-->>Page: nominations + stats

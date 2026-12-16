@@ -1,7 +1,7 @@
 # 05 · Backend Schema and API Surface
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** `main` @ `9153b2e`, 2026-12-16 · schema from `db/migrations/001_awards.sql` as modified by `002`–`006`
+**Verified against:** current hardening branch · schema from `db/migrations/001_awards.sql` as modified by `002`–`007`
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -111,7 +111,7 @@ There is deliberately **no foreign key** from `nominations.voter_email` or `fina
 | `active` | BOOLEAN | NOT NULL, default TRUE | Inactive users cannot sign in or hold a session |
 | `created_at` | TIMESTAMPTZ | NOT NULL, default `now()` | |
 
-Rows are created or reused by `POST /api/auth/login` when the address is in `ADMIN_EMAILS`. There is no admin-management UI, and control of the address is not verified.
+Rows are created or reused after successful sign-in with an address in `ADMIN_EMAILS` and the server-side `ADMIN_ACCESS_PASSWORD`. The allowlist is an environment variable, not a database seed; there is no admin-management UI.
 
 ### 2.2 `auth_sessions` — admin sessions
 
@@ -227,7 +227,7 @@ Indexes: UNIQUE `finalist_votes_one_per_category (lower(trim(voter_email)), cate
 2. Seed the 14 community categories with keys, titles, descriptions and sort order (`ON CONFLICT (category_key) DO NOTHING`).
 3. If `data/nominations.json` exists, import each record into `nominations` keyed by `source_id` (`ON CONFLICT DO NOTHING`). The file is absent in this repository.
 4. Execute `002` (delete known demo rows by `source_id`) and `003` (drop retired OTP tables).
-5. Execute `004` (department-aware LEGACY duplicate key), `005` (drop admin password hashes) and `006` (disable the retired award and update its description).
+5. Execute `004` (department-aware LEGACY duplicate key), `005` (drop admin password hashes), `006` (disable the retired award and update its description), and `007` (admin email login challenges and per-email send throttling).
 
 Safe to run on every deploy. The community list contains 14 categories.
 
@@ -248,11 +248,11 @@ Rate limits (`src/lib/rateLimit.ts`) apply per client address to the three publi
 
 | Method & path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `POST /api/auth/login` | Public | `{ email }` | `200 { success, role: "admin" }` + `Set-Cookie: culture_session` (HttpOnly, SameSite=Lax, 8 h) | `429` more than 10 attempts per address in 15 min · `400` missing email · `403` email not allowlisted or account inactive · `500` |
+| `POST /api/auth/login` | Public | `{ email, password }` | `200 { success, role }` + `Set-Cookie: culture_session` when the email is allowlisted and the shared password is correct | `429` more than 10 attempts per client in 15 min · `400` malformed input · `401` invalid credentials · `503` missing admin configuration · `500` database failure |
 | `POST /api/auth/logout` | Public (acts on cookie) | — | `200 { success }`; deletes the session row and clears the cookie | `500` |
 | `GET /api/auth/me` | Public | — | `200 { success, user: { id, email, role, displayName } \| null }` | `500` |
 
-The login route creates or reuses an active admin row for an allowlisted email. It does not verify control of that address; anyone who knows an allowlisted email can request a session.
+The login route requires both an allowlisted email and the server-side `ADMIN_ACCESS_PASSWORD`. It creates or reuses the active admin row and issues the normal 8-hour HttpOnly session. Admin email addresses are not seeded into the database manually. The shared password should be random and rotated when temporary access is no longer needed.
 
 ### 4.2 Nominations
 
@@ -307,6 +307,6 @@ The login route creates or reuses an active admin row for an allowlisted email. 
 
 | Actor | Identified by | Stored where | Verified? |
 |---|---|---|---|
-| Admin | Email in `ADMIN_EMAILS` | `users`, `auth_sessions` | Allowlist only; email control is not verified |
+| Admin | Email in `ADMIN_EMAILS` plus `ADMIN_ACCESS_PASSWORD` | `users`, `auth_sessions` | Shared password plus the server-side allowlist; the email address itself is not verified |
 | Manager | `staff_roster.email` with `role = 'manager'`, `active` | `staff_roster` | Membership yes; the person typing it, no |
 | Staff voter | Typed `@r4cglobal.org` address | `nominations.voter_email`, `finalist_votes.voter_email` | Pattern only |
