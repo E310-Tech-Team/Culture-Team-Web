@@ -24,6 +24,7 @@ import {
 export default function AdminPortalPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
@@ -68,11 +69,11 @@ export default function AdminPortalPage() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Unable to sign in.");
-      setLoading(true);
+      setPassword("");
       setIsAuthenticated(true);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Unable to sign in.");
@@ -157,10 +158,11 @@ export default function AdminPortalPage() {
 
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="text-left">
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Admin email
+                  <label htmlFor="admin-email" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Authorized admin email
                   </label>
                   <input
+                    id="admin-email"
                     type="email"
                     autoComplete="email"
                     required
@@ -169,6 +171,21 @@ export default function AdminPortalPage() {
                     placeholder="you@r4cglobal.org"
                     className="w-full px-4 py-3 rounded-xl border border-slate-300 text-base sm:text-sm text-[#091420] focus:outline-none focus:ring-2 focus:ring-[#091420]"
                     autoFocus
+                  />
+                </div>
+                <div className="text-left">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5" htmlFor="admin-access-password">
+                    Temporary admin password
+                  </label>
+                  <input
+                    id="admin-access-password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    maxLength={512}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-300 text-base sm:text-sm text-[#091420] focus:outline-none focus:ring-2 focus:ring-[#091420]"
                   />
                 </div>
                 {authError && <p className="text-xs text-rose-600 text-left">{authError}</p>}

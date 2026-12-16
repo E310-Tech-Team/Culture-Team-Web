@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { api, communityNomination, uniqueIp } from "./helpers.mts";
+import { ADMIN_ACCESS_PASSWORD, api, communityNomination, uniqueIp } from "./helpers.mts";
 import type { HttpMethod } from "./helpers.mts";
 
 // Keep these in step with RATE_LIMITS in src/lib/rateLimit.ts.
@@ -39,9 +39,9 @@ describe("rate limiting", () => {
     await expectLimitAfter({
       path: "/api/auth/login",
       method: "POST",
-      body: { email: "nobody@r4cglobal.org" },
+      body: { email: "nobody@r4cglobal.org", password: ADMIN_ACCESS_PASSWORD },
       limit: LOGIN_LIMIT,
-      processedStatus: 403,
+      processedStatus: 401,
     });
   });
 

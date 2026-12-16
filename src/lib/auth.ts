@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { getPool } from "@/lib/db";
 import { createOpaqueToken, hashToken, isAdminEmail } from "@/lib/security";
 
@@ -12,21 +13,26 @@ export interface AuthUser {
   displayName: string;
 }
 
-export async function createSession(userId: string): Promise<void> {
+export async function createSession(userId: string, response?: NextResponse): Promise<void> {
   const token = createOpaqueToken(48);
   const expiresAt = new Date(Date.now() + SESSION_DURATION_SECONDS * 1000);
   await getPool().query(
     "INSERT INTO auth_sessions(token_hash, user_id, expires_at) VALUES ($1, $2, $3)",
     [hashToken(token), userId, expiresAt],
   );
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, token, {
+  const options = {
     httpOnly: true,
     secure: process.env.SESSION_COOKIE_SECURE === "true" || process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     expires: expiresAt,
-  });
+  } as const;
+  if (response) {
+    response.cookies.set(SESSION_COOKIE, token, options);
+  } else {
+    const cookieStore = await cookies();
+    cookieStore.set(SESSION_COOKIE, token, options);
+  }
 }
 
 export async function destroySession(): Promise<void> {

@@ -11,6 +11,8 @@ import { COMMUNITY_AWARD_CATEGORIES, LEGACY_DEPARTMENTS } from "../../src/lib/ty
 
 export const BASE_URL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3177";
 export const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL ?? "admin@r4cglobal.org";
+export const ADMIN_ACCESS_PASSWORD = process.env.TEST_ADMIN_ACCESS_PASSWORD
+  ?? "test-only-admin-password-that-is-long-enough-for-the-test-runner";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH";
 
@@ -79,9 +81,10 @@ export function sessionCookie(headers: Headers): string {
 }
 
 export async function loginAsAdmin(): Promise<string> {
+  assert.ok(ADMIN_ACCESS_PASSWORD, "TEST_ADMIN_ACCESS_PASSWORD must be set by the integration test runner");
   const result = await api("/api/auth/login", {
     method: "POST",
-    body: { email: ADMIN_EMAIL },
+    body: { email: ADMIN_EMAIL, password: ADMIN_ACCESS_PASSWORD },
   });
   assert.equal(result.status, 200, `admin login failed: ${JSON.stringify(result.body)}`);
   return sessionCookie(result.headers);

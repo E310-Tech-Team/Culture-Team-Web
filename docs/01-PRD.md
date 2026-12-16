@@ -17,7 +17,7 @@ The Culture Team Portal is the public website and voting system for Reach All Hu
 - submit nominations, and
 - vote on the finalist ballot once the Culture Team publishes it.
 
-Behind the public pages sits an admin portal where the Culture Team collates nominations, exports them to a spreadsheet, maintains the manager roster, configures the finalist ballot and opens or closes voting. Admin access checks an email allowlist but does not verify control of the address.
+Behind the public pages sits an admin portal where the Culture Team collates nominations, exports them to a spreadsheet, maintains the manager roster, configures the finalist ballot and opens or closes voting. Admin access requires an allowlisted address and the server-side temporary password.
 
 ### 1.1 The two award tracks
 
@@ -67,7 +67,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F6 | LEGACY nomination form for multiple nominees with departments and evidence-based responses, manager-only | ✅ Built | Server checks roster role `manager` and active |
 | F7 | Nomination draft autosave in the browser session | ✅ Built | `sessionStorage`, restored on reload, validated before use |
 | F8 | Duplicate-nomination prevention per voter, track, category and nominee | ✅ Built | Database unique index; API returns 409 |
-| F9 | Admin sign-in with an allowlisted email | ✅ Built | Email-only access; HttpOnly cookie, 8-hour database session |
+| F9 | Admin sign-in with an allowlisted email and temporary shared password | ✅ Built | Server-side password; HttpOnly cookie, 8-hour database session |
 | F10 | Admin collation: stats cards, nominee leaderboard, filterable submissions table, inspection dialog | ✅ Built | Accessible dialog shows nomination metadata and available LEGACY responses |
 | F11 | CSV export of all nominations, spreadsheet-safe | ✅ Built | UTF-8 BOM, formula-injection guard |
 | F12 | Staff roster management (add or update, deactivate, reactivate) | ✅ Built | `/admin/ballot` |
@@ -116,7 +116,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | Community track: submit exactly one nomination for each of the 14 categories; "Best Friendship Clique" requires at least two members with names and departments | API |
 | One nomination per (voter email, track, category, nominee name), case- and whitespace-insensitive | Database unique index → 409 |
 | Community nominations cannot be anonymous; current submissions record the nominator's name and entered work email | API |
-| Admin sign-in only checks addresses in `ADMIN_EMAILS` (403 otherwise); it does not verify control of the email address | `POST /api/auth/login` |
+| Admin sign-in requires an address in `ADMIN_EMAILS` and the server-side `ADMIN_ACCESS_PASSWORD`; successful sign-in creates an 8-hour session | `POST /api/auth/login` |
 | Admin sessions expire after 8 hours; cookie is HttpOnly, SameSite=Lax, Secure in production | `src/lib/auth.ts` |
 | Ballot can only go live when there is 1+ enabled category and every enabled category has 2+ active finalists | `PATCH /api/admin/ballot` |
 | Ballot categories and finalists cannot be edited while live | `PUT /api/admin/ballot` → 409 |

@@ -53,7 +53,7 @@ Culture-Team-Web/
 ├── deploy/production.env.example       # template for .env.production on the VM
 ├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
 ├── scripts/
-│   ├── migrate.mjs                     # runs migrations 001–006, seeds 14 categories and optional JSON import
+│   ├── migrate.mjs                     # runs migrations 001–007, seeds 14 categories and optional JSON import
 │   └── test.mjs                        # requires a disposable test DB; resets schema, migrates, builds and tests
 ├── public/                             # logos, hero and LEGACY photography
 ├── src/
@@ -68,7 +68,7 @@ Culture-Team-Web/
 │   │   ├── admin/page.tsx              # sign-in + collation
 │   │   ├── admin/ballot/page.tsx       # ballot editor + roster
 │   │   └── api/
-│   │       ├── auth/{login,logout,me}/route.ts
+│   │           ├── auth/{login,logout,me}/route.ts
 │   │       ├── nominations/route.ts, nominations/export/route.ts
 │   │       ├── admin/{roster,ballot}/route.ts
 │   │       └── finalists/route.ts, finalists/status/route.ts, finalists/vote/route.ts
@@ -79,7 +79,7 @@ Culture-Team-Web/
 │   └── lib/
 │       ├── db.ts            # getPool()
 │       ├── auth.ts          # createSession, destroySession, getCurrentUser, requireAdmin
-│       ├── security.ts      # opaque tokens, isAdminEmail
+│       ├── security.ts      # opaque tokens, admin allowlist and password checks
 │       ├── companyEmail.ts  # isCompanyEmail regex (shared client/server)
 │       ├── rateLimit.ts     # HTTP response adapter for the public POST limits
 │       ├── rateLimitCore.ts # client identification and bounded fixed-window buckets
@@ -100,7 +100,9 @@ All configuration is by environment variable. Nothing is read from files at runt
 |---|---|---|---|
 | `DATABASE_URL` | Yes | `getPool()`, `migrate.mjs` | Postgres connection string. The app throws at first query if missing. |
 | `DATABASE_SSL` | No | same | `"true"` enables TLS with `rejectUnauthorized: true`; anything else disables it |
+| `DATABASE_POOL_MAX` | No (default `10`) | `getPool()` | Maximum pool connections per app instance (`1`–`100`); use a low value with a serverless pooled DB endpoint |
 | `ADMIN_EMAILS` | Yes for admin | `isAdminEmail` | Comma-separated allowlist, compared lower-cased |
+| `ADMIN_ACCESS_PASSWORD` | Yes for admin | `security.ts` | Shared temporary password; set a random value of at least 32 bytes and keep it server-side |
 | `SESSION_COOKIE_SECURE` | No | `createSession` | `"true"` forces the Secure flag; it is also forced when `NODE_ENV=production` |
 | `RATE_LIMIT_TRUSTED_PROXIES` | No (default `1`) | `clientIdentifier` | How many reverse proxies append to `X-Forwarded-For`; the client is that many addresses from the right. Passed through by `docker-compose.production.yml` |
 | `TEST_DATABASE_URL` | Required for tests | `scripts/test.mjs` | Explicit disposable database; the runner drops and recreates only its `culture_test` schema and never falls back to `DATABASE_URL` |
@@ -128,13 +130,13 @@ Local development reads `.env.local` (Next.js loads it; `npm run db:migrate` pas
 | **Single VM with Docker Compose** | ✅ Shipped | `docker-compose.production.yml`: `db` (postgres:17-alpine, private network, named volume) + `app` (built from `Dockerfile`, port `${APP_PORT:-3000}`) |
 | **Self-hosted Node process** | ✅ Supported | `npm run db:migrate:deploy && npm run build && npm start` with env already loaded |
 | **Local development** | ✅ Running on the maintainer's Mac | Homebrew Postgres 15, `.env.local`, `npm run dev` on port 3000 |
-| Vercel or other PaaS | ⚪ Not configured | No `vercel.json`; would need a managed Postgres and the env vars above |
+| Vercel or other PaaS | ⚪ Compatible, deployment settings required | Use persistent external Postgres and configure all server-side env vars; run migrations before production traffic |
 
 ### 5.2 Production procedure (Compose)
 
 ```bash
 cp deploy/production.env.example .env.production
-# edit .env.production: POSTGRES_PASSWORD (openssl rand -hex 32), ADMIN_EMAILS, APP_PORT
+# edit .env.production: POSTGRES_PASSWORD, ADMIN_EMAILS, ADMIN_ACCESS_PASSWORD, APP_PORT
 docker compose -f docker-compose.production.yml --env-file .env.production build app
 docker compose -f docker-compose.production.yml --env-file .env.production run --rm app npm run db:migrate:deploy
 docker compose -f docker-compose.production.yml --env-file .env.production up -d
@@ -148,22 +150,22 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 ### 5.4 Migration strategy
 
-`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`006` for demo cleanup, retired OTP tables, LEGACY duplicate rules, removal of admin password hashes, and the retired community award. It is safe to run on every deploy.
+`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`006` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, and the retired community award. It is safe to run on every deploy.
 
 ## 6. Integrations
 
 | Integration | Status |
 |---|---|
 | PostgreSQL | The only external dependency |
-| Email provider | None. No mail is sent. |
 | Analytics, error tracking | None configured |
-| Identity provider / SSO | None. Admin sign-in checks only an environment allowlist; staff are gated by email pattern only |
+| Identity provider / SSO | No SSO; admin sign-in uses a shared temporary password plus the server-side email allowlist. Staff are gated by email pattern only |
 
 ## 7. Security posture
 
 **In place**
 
-- Admin access is email-only against `ADMIN_EMAILS`. The server does not verify control of the allowlisted email, so anyone who knows one can request a session; this is a documented security risk.
+- Admin sign-in requires an address on `ADMIN_EMAILS` and the server-side `ADMIN_ACCESS_PASSWORD`. The allowlist is configuration, not a database seed; admin rows are created after successful authentication.
+- The temporary password is shared by the allowlisted admins. Use a high-entropy random value, share it privately, and rotate it after the short-term need ends.
 - Session tokens are 48 random bytes (base64url); only their SHA-256 hash is stored. Cookie is HttpOnly, SameSite=Lax, path `/`, Secure in production.
 - `requireAdmin()` re-checks the allowlist on every request, so removing an address from `ADMIN_EMAILS` revokes access immediately even with a live session.
 - All SQL is parameterised. Ballot writes run in explicit transactions with `FOR UPDATE` / `FOR SHARE` on the settings row.
@@ -171,7 +173,7 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 - Finalist photo URLs are restricted to `https://` or root-relative paths.
 - Length caps on every free-text field; category and pillar values are validated against fixed lists.
 - Secrets are never committed: `.env*` is ignored by git and by `.dockerignore`.
-- Rate limiting on `POST /api/auth/login` (10 per 15 min), `POST /api/nominations` (30 per min) and `POST /api/finalists/vote` (20 per min) per client address, enforced before the body is read; excess requests get `429` with `Retry-After`. The limiter is in-process memory: it resets on restart and is not shared between replicas, which the single-container deployment accepts. It identifies clients from `X-Forwarded-For` / `X-Real-IP`, so the reverse proxy must set one of them or every client shares one bucket.
+- Rate limiting on sign-in requests (10 per 15 min), nominations (30 per min) and votes (20 per min) per client address, enforced before the body is read; excess requests get `429` with `Retry-After`. IP buckets remain in-process and are not shared across instances. The limiter identifies clients from `X-Forwarded-For` / `X-Real-IP`, so the reverse proxy must set one of them or every client shares one bucket.
 
 **Not in place (Proposed hardening)**
 

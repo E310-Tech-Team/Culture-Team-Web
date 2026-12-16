@@ -8,7 +8,7 @@
  *      tests exercise exactly the tables, indexes and seed data production gets.
  *   3. Builds the app unless SKIP_BUILD=1, then starts the standalone production server
  *      (the same `server.js` the Dockerfile runs) on TEST_PORT (default 3177) with test-only
- *      test-only admin allowlist. Static assets are not copied next to it, so the API is what is
+ *      admin allowlist. Static assets are not copied next to it, so the API is what is
  *      under test, not the pages' images or styles.
  *   4. Runs every tests/api/*.test.mts file with the Node test runner, one file at a time,
  *      so files that reconfigure the ballot cannot interfere with each other.
@@ -33,6 +33,7 @@ const TEST_ADMIN_EMAILS = [
   "admin-secondary@r4cglobal.org",
   "admin-tertiary@r4cglobal.org",
 ].join(",");
+const TEST_ADMIN_ACCESS_PASSWORD = "test-only-admin-password-that-is-long-enough-for-the-test-runner";
 const SERVER_READY_TIMEOUT_MS = 60_000;
 const SERVER_POLL_INTERVAL_MS = 500;
 const SERVER_SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -164,6 +165,7 @@ const server = spawn(process.execPath, [standaloneServer], {
     PORT: String(TEST_PORT),
     DATABASE_URL: testDatabaseUrl,
     ADMIN_EMAILS: TEST_ADMIN_EMAILS,
+    ADMIN_ACCESS_PASSWORD: TEST_ADMIN_ACCESS_PASSWORD,
     SESSION_COOKIE_SECURE: "false",
   },
 });
@@ -188,6 +190,8 @@ try {
         ...process.env,
         TEST_BASE_URL: baseUrl,
         TEST_ADMIN_EMAIL,
+        TEST_ADMIN_ACCESS_PASSWORD,
+        TEST_DATABASE_URL: testDatabaseUrl,
       },
     },
   );
