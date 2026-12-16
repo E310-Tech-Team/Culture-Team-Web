@@ -615,7 +615,7 @@ export default function VotingPage() {
                 <h2 className="text-sm font-bold text-emerald-900">Nomination submitted</h2>
                 <p className="mt-1 text-xs text-emerald-800">
                   {track === "community"
-                    ? "All 15 community nominations have been recorded and are available in the Culture Team admin portal."
+                    ? `All ${COMMUNITY_AWARD_CATEGORIES.length} community nominations have been recorded and are available in the Culture Team admin portal.`
                     : "Your LEGACY nominees have been recorded and are available in the Culture Team admin portal."}
                 </p>
               </div>
@@ -887,7 +887,7 @@ export default function VotingPage() {
                   {currentCategoryIndex === COMMUNITY_AWARD_CATEGORIES.length - 1 && (
                     <section className="mx-auto mt-6 max-w-3xl rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
                       <h3 className="text-lg font-serif font-bold text-[#091420]">Submitter information</h3>
-                      <p className="mt-1 text-sm text-slate-600">Your name and work email will be recorded with all 15 nominations.</p>
+                      <p className="mt-1 text-sm text-slate-600">Your name and work email will be recorded with all {COMMUNITY_AWARD_CATEGORIES.length} nominations.</p>
                       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <input
                           required
@@ -960,7 +960,7 @@ export default function VotingPage() {
                         disabled={submitting}
                         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#091420] px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2F844]"
                       >
-                        {submitting ? "Submitting all nominations..." : "Submit all 15 nominations"}
+                        {submitting ? "Submitting all nominations..." : `Submit all ${COMMUNITY_AWARD_CATEGORIES.length} nominations`}
                         <CheckCircle2 className="h-4 w-4 text-[#D2F844]" aria-hidden="true" />
                       </button>
                     )}

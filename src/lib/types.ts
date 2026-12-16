@@ -46,7 +46,6 @@ export const COMMUNITY_AWARD_CATEGORIES = [
   "Mr./Mrs./Miss Eloquent",
   "Rising Star of the Year",
   "Office Celebrity",
-  "Ultimate Team Player",
   "Social Media Personality of the Year",
   "Best Catchphrase of the Year",
   "Foodie of the Year",
@@ -64,8 +63,7 @@ export const COMMUNITY_AWARD_DESCRIPTIONS: Record<(typeof COMMUNITY_AWARD_CATEGO
   "Mr./Mrs./Miss Eloquent": "Recognizes someone who expresses ideas clearly, chooses words thoughtfully, and communicates with ease and confidence.",
   "Rising Star of the Year": "For a newer hire who has made a noticeable, positive impression and stands out across the company.",
   "Office Celebrity": "Recognizes someone with an unmissable presence who is widely known around the office and spoken of positively.",
-  "Ultimate Team Player": "Celebrates someone who makes others feel welcome and fosters belonging during group activities, focusing on interpersonal support.",
-  "Social Media Personality of the Year": "For an engaging, entertaining, or memorable online presence, while respecting personal privacy and comfort.",
+  "Social Media Personality of the Year": "Engaging, entertaining, or memorable online presence (Respecting personal privacy and comfort).",
   "Best Catchphrase of the Year": "Recognizes a colleague whose signature saying or repeated expression is fondly known across the office. Include the exact words, who says them, and their department.",
   "Foodie of the Year": "For someone who loves food, knows the best places to eat, and is always ready to explore new food spots.",
 };
