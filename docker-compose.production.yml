@@ -25,6 +25,7 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-culture}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}@db:5432/${POSTGRES_DB:-culture_awards}
       DATABASE_SSL: "false"
+      DATABASE_SSL_CA: ${DATABASE_SSL_CA:-}
       DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
       SESSION_COOKIE_SECURE: "true"
       ADMIN_EMAILS: ${ADMIN_EMAILS:?Set ADMIN_EMAILS in .env.production}
