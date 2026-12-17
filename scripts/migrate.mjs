@@ -114,6 +114,7 @@ try {
   await pool.query(await readFile(path.join(root, "db/migrations/007_vote_email_proofs.sql"), "utf8"));
   await pool.query(await readFile(path.join(root, "db/migrations/008_closing_dates.sql"), "utf8"));
   await pool.query(await readFile(path.join(root, "db/migrations/009_seed_legacy_managers.sql"), "utf8"));
+  await pool.query(await readFile(path.join(root, "db/migrations/010_add_legacy_manager_esosa.sql"), "utf8"));
   console.log("Database migrations and award categories are ready.");
 } finally {
   await pool.end();

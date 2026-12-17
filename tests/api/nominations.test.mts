@@ -159,6 +159,7 @@ describe("POST /api/nominations", () => {
         "temidayoayeni@r4cglobal.org",
         "adudumichelle@r4cglobal.org",
         "priscillapeter@r4cglobal.org",
+        "esosaodia@r4cglobal.org",
       ];
 
       for (const voterEmail of managerEmails) {

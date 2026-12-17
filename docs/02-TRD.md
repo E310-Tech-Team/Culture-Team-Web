@@ -56,7 +56,7 @@ Culture-Team-Web/
 │   └── vps/                            # production: setup.sh, deploy.sh, nginx snippet, systemd unit, backup cron (§5.5)
 ├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
 ├── scripts/
-│   ├── migrate.mjs                     # runs migrations 001–008, seeds 14 categories and optional JSON import
+│   ├── migrate.mjs                     # runs migrations 001–010, seeds 14 categories and optional JSON import
 │   └── test.mjs                        # requires a disposable test DB; resets schema, migrates, builds and tests
 ├── public/                             # logos
 ├── src/
@@ -175,7 +175,7 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 ### 5.4 Migration strategy
 
-`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`008` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, the voters' codes, and the closing dates. It is safe to run on every deploy.
+`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`010` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, the voters' codes, closing dates, and the LEGACY manager roster. It is safe to run on every deploy.
 
 Because every migration runs every time, `001` recreates the retired OTP tables and `003` drops them again on each deploy. A new table must never reuse their names; `vote_email_proofs` does not, and a test replays the migrations to prove codes survive a deploy.
 
