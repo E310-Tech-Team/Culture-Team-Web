@@ -33,7 +33,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 ## 2. Goals
 
 1. **One source of truth for the awards.** Every staff member can read the same rules, categories and timeline.
-2. **Low-friction participation.** A nomination or ballot takes one screen, no account creation, and drafts survive a page reload.
+2. **Low-friction participation.** One award at a time, no account, and nothing is lost when the page closes or the connection drops.
 3. **Fair and auditable collation.** Every submission is stored with its track, category, timestamps and submitter role, exportable to CSV for the Culture Team.
 4. **Controlled finalist voting.** The ballot is invisible until an admin publishes it, each address votes once per category, and voting can be closed again.
 5. **Respectful by design.** Nominators must confirm the nomination is appreciative rather than mocking; self-nominations are rejected; current community nominations are not anonymous and record the submitter's name and entered work email.
@@ -59,25 +59,26 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| F1 | Landing page with hero, LEGACY showcase, purpose cards and calls to action | ✅ Built | `/` |
-| F2 | Awards charter page: pillars, selection process, 14 categories, selection stages, guidelines | ✅ Built | `/about`, collapsible sections |
+| F1 | Landing page: write a name onto an award, the 14 awards, the LEGACY letters, the house rules | ✅ Built | `/` |
+| F2 | Awards charter page: pillars, selection process, 14 categories, selection stages, guidelines | ✅ Built | `/about`, one page with a side index |
 | F3 | Awards overview page listing both tracks and all 14 categories | ✅ Built | `/nominate` |
 | F4 | Staff email gate (`@r4cglobal.org` pattern) before nominating or voting | ✅ Built | Client and server both validate the pattern |
 | F5 | Community nomination form for all categories, reasons, clique members and rules acknowledgement | ✅ Built | `/voting`; submits one complete batch and does not accept anonymous or self-nominations |
 | F6 | LEGACY nomination form for multiple nominees with departments and evidence-based responses, manager-only | ✅ Built | Server checks roster role `manager` and active |
-| F7 | Nomination draft autosave in the browser session | ✅ Built | `sessionStorage`, restored on reload, validated before use |
+| F7 | Nominations, ballots and unsaved ballot edits kept on the device | ✅ Built | 14 days, survives closing the browser; see [03 §4](03-App-Flow.md#4-saving-and-recovery) |
+| F7a | A submission is delivered once however poor the connection | ✅ Built | Re-sent automatically with the same id; the server records it once |
 | F8 | Duplicate-nomination prevention per voter, track, category and nominee | ✅ Built | Database unique index; API returns 409 |
 | F9 | Admin sign-in with an allowlisted email and temporary shared password | ✅ Built | Server-side password; HttpOnly cookie, 8-hour database session |
-| F10 | Admin collation: stats cards, nominee leaderboard, filterable submissions table, inspection dialog | ✅ Built | Accessible dialog shows nomination metadata and available LEGACY responses |
+| F10 | Admin collation: who is leading each award, full ranking per award, searchable table, inspection dialog | ✅ Built | Accessible dialog shows nomination metadata and available LEGACY responses |
 | F11 | CSV export of all nominations, spreadsheet-safe | ✅ Built | UTF-8 BOM, formula-injection guard |
 | F12 | Staff roster management (add or update, deactivate, reactivate) | ✅ Built | `/admin/ballot` |
-| F13 | Finalist ballot editor: title, instructions, categories, finalists with photo URL, enable or disable | ✅ Built | Locked while the ballot is live |
+| F13 | Finalist ballot editor: title, instructions, categories, finalists with photo URL, enable or disable | ✅ Built | Locked while the ballot is live; suggests the most nominated people for each award |
 | F14 | Publish or close the finalist ballot with readiness check | ✅ Built | Every enabled category needs 2+ active finalists |
 | F15 | Public finalist voting, one choice per enabled category, one ballot per address | ✅ Built | Database unique index; polls live status every 15 s |
 | F16 | Admin view of finalist vote totals | ✅ Built | Shown inline in the ballot editor |
 | F17 | Production container deployment (Postgres + app) | ✅ Built | `docker-compose.production.yml` |
 | F17a | Served under a path of another site (`/culture`) with setup, deploy, rollback and backup scripts | ✅ Live since 2026-12-17 | [02-TRD §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) |
-| F18 | Automated tests and CI | ✅ Built | API integration and rate-limit unit tests (`npm test`) against a disposable Postgres schema; GitHub Actions runs lint, type-check, build and tests |
+| F18 | Automated tests and CI | ✅ Built | API integration tests and unit tests for rate limits, saving, retrying and tallies (`npm test`) against a disposable Postgres schema; GitHub Actions runs lint, type-check, build and tests |
 | F19 | Rate limiting on sign-in and submissions | ✅ Built | Per client address, in-memory: 10 sign-ins / 15 min, 30 nominations / min, 20 ballots / min → `429` with `Retry-After` |
 | F20 | Winner or results publication page | ❌ Not built | Non-goal for this cycle |
 
@@ -88,6 +89,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 - As a staff member, I can read the LEGACY pillars, the 14 categories, the selection stages and the conduct rules in one place so I know how to participate.
 - As a staff member, I can submit a complete batch of respectful nominations, one for each community category.
 - As a staff member, I can leave the page and come back without losing my half-written nomination.
+- As a staff member on a poor connection, I can press send once and trust that it arrives, and is not counted twice.
 - As a staff member, once voting opens I can pick one finalist in each category and submit a single ballot.
 - As a staff member, if I try to vote twice I am told my ballot was already recorded.
 

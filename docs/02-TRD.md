@@ -8,7 +8,7 @@
 
 ## 1. Architecture in one paragraph
 
-A single Next.js 16 App Router application serves both the public pages and the admin portal. Every page is a client component (`"use client"`) that talks to Next.js Route Handlers under `src/app/api/**`. Route handlers use the `pg` driver directly against one PostgreSQL database; there is no ORM, no separate API service and no background jobs. Admin authentication is a server-side session stored in Postgres and carried by an HttpOnly cookie. Staff never authenticate; public endpoints accept any address matching the company domain pattern.
+A single Next.js 16 App Router application serves both the public pages and the admin portal. The home, about and awards pages are static; the forms and admin pages are client components that talk to Next.js Route Handlers under `src/app/api/**`. Route handlers use the `pg` driver directly against one PostgreSQL database; there is no ORM, no separate API service and no background jobs. Admin authentication is a server-side session stored in Postgres and carried by an HttpOnly cookie. Staff never authenticate; public endpoints accept any address matching the company domain pattern.
 
 ```mermaid
 flowchart LR
@@ -26,12 +26,12 @@ flowchart LR
 | Layer | Choice | Version (package.json) | Notes |
 |---|---|---|---|
 | Framework | Next.js, App Router, Turbopack | `16.5.1` | `output: "standalone"`; dev `distDir` is `.next-dev`, production is `.next` |
-| UI runtime | React / React DOM | `19.3.0` | All pages are client components |
+| UI runtime | React / React DOM | `19.3.0` | Static pages are server components; forms and admin are client components |
 | Language | TypeScript | `^5` | `strict: true`, path alias `@/* → src/*` |
 | Styling | Tailwind CSS v4 via `@tailwindcss/postcss` and `@tailwindcss/turbopack` | `^4` | Tokens declared in `src/app/globals.css` `@theme` |
-| Fonts | `next/font/google`: Plus Jakarta Sans (sans), Cormorant Garamond (serif) | — | Exposed as `--font-sans` / `--font-serif` |
-| Motion | Framer Motion | `^14.5.0` | `motion`, `useScroll`, `useSpring`, `useTransform`, `AnimatePresence`, `drag` |
-| Icons | lucide-react | `^1.60.0` | |
+| Fonts | Archivo via `next/font/google`; Oooh Baby via `next/font/local` | — | The build downloads Archivo from Google. Oooh Baby is in `src/app/fonts/` with its licence, see [04 §4](04-UI-UX-Design-Brief.md#4-typography) |
+| Motion | CSS keyframes in `globals.css` | — | No animation or icon library; `framer-motion` and `lucide-react` were removed on 2026-12-17 |
+| Saving and resubmitting | `localStorage` and a submission id | — | `savedDraft.ts`, `useReliableSubmit.ts`, `sendOnce.ts` in the browser, `submissionReceipt.ts` on the server |
 | Database driver | `pg` | `^8.23.1` | Single `Pool`, max 10 connections, 30 s idle, 5 s connect timeout |
 | Database | PostgreSQL | 17-alpine in Compose; Homebrew 15 works locally | Requires `pgcrypto` for `gen_random_uuid()` |
 | Lint | ESLint 9 flat config with `eslint-config-next` core-web-vitals + typescript | `^9` | `npm run lint` |
@@ -57,11 +57,11 @@ Culture-Team-Web/
 ├── scripts/
 │   ├── migrate.mjs                     # runs migrations 001–007, seeds 14 categories and optional JSON import
 │   └── test.mjs                        # requires a disposable test DB; resets schema, migrates, builds and tests
-├── public/                             # logos, hero and LEGACY photography
+├── public/                             # logos
 ├── src/
 │   ├── app/
-│   │   ├── layout.tsx                  # fonts, metadata, body classes
-│   │   ├── globals.css                 # Tailwind import, @theme tokens, scrollbar, reduced motion
+│   │   ├── layout.tsx                  # fonts, metadata
+│   │   ├── globals.css                 # the design system: tokens, utilities, components, motion
 │   │   ├── page.tsx                    # landing
 │   │   ├── about/page.tsx              # awards charter
 │   │   ├── nominate/page.tsx           # awards overview
@@ -75,14 +75,20 @@ Culture-Team-Web/
 │   │       ├── admin/{roster,ballot}/route.ts
 │   │       └── finalists/route.ts, finalists/status/route.ts, finalists/vote/route.ts
 │   ├── components/
-│   │   ├── Navbar.tsx, Footer.tsx, Dropdown.tsx, StaffEmailGate.tsx
-│   │   ├── NominationInspectionDialog.tsx  # accessible modal used by /admin
-│   │   └── motion/                     # LegacyShowcase, WordRotator, ScatteredChampionBg
+│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, Delivery.tsx, FinalistStatus.tsx
+│   │   ├── AwardCitation.tsx, LegacyLetters.tsx  # home page
+│   │   ├── NominationInspectionDialog.tsx  # native dialog used by /admin
+│   │   ├── nominate/                   # CommunityForm, LegacyForm
+│   │   └── admin/                      # AdminSignIn, AwardStandings, NominationRecords, BallotCategoryEditor, ManagerRoster
 │   └── lib/
 │       ├── basePath.ts      # BASE_PATH and withBasePath() for addresses Next.js does not prefix
 │       ├── db.ts            # getPool()
 │       ├── auth.ts          # createSession, destroySession, getCurrentUser, requireAdmin
 │       ├── security.ts      # opaque tokens, admin allowlist and password checks
+│       ├── submissionReceipt.ts  # recognises a re-sent submission
+│       ├── savedDraft.ts, nominationDraft.ts  # drafts on the device, and the nomination form's rules
+│       ├── sendOnce.ts, useReliableSubmit.ts  # one delivery however poor the connection
+│       ├── requestJson.ts, tally.ts, awardsContent.ts
 │       ├── companyEmail.ts  # isCompanyEmail regex (shared client/server)
 │       ├── rateLimit.ts     # HTTP response adapter for the public POST limits
 │       ├── rateLimitCore.ts # client identification and bounded fixed-window buckets
@@ -260,11 +266,12 @@ Migrations only move forward, so a rollback does not touch the database. To chan
 
 | Area | Requirement | Current state |
 |---|---|---|
-| Performance | Pages interactive in under 2 s on office Wi-Fi | Hero images are served `unoptimized` (full-size JPEGs); no measurement yet |
+| Performance | Pages interactive in under 2 s on office Wi-Fi | No photographs or animation library; no measurement yet |
 | Availability | Available through the nomination and voting windows | Single process, restarted by systemd (or Docker); deploys check `/api/finalists/status`. No uptime monitor yet |
+| Poor connections | No answer is lost and nothing is counted twice | Drafts and unsent submissions are kept on the device; see [03 §4](03-App-Flow.md#4-saving-and-recovery) |
 | Data durability | No loss of nominations or votes | Nightly and pre-deploy `pg_dump` on the server (§5.5). **No off-site copy yet.** The Compose setup has no backup job |
 | Privacy | New community nominations require a named submitter | Anonymous submissions are rejected; historical rows marked anonymous still have nominator fields blanked when read |
-| Accessibility | Keyboard-operable forms, visible focus, reduced-motion respect | Partially met; see [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) §7 |
+| Accessibility | Keyboard-operable forms, visible focus, reduced-motion respect | Met in code and checked by hand; no automated check or staff screen-reader test yet, see [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) §9 |
 | Browser support | Current Chrome, Edge, Safari, Firefox; mobile Safari and Chrome | Responsive layouts; native `<details>` used for menus |
 | Observability | Errors visible to operators | `console.error` only; read with `journalctl -u culture-portal` (or `docker compose logs app`) |
 
@@ -288,9 +295,8 @@ CI (`.github/workflows/ci.yml`) runs the same four gates on every push to `main`
 
 ## 10. Constraints and technical debt
 
-1. **Tests cover the API only.** The integration tests exercise API rules in PRD §7 over HTTP, but there are no component or browser tests for the pages.
+1. **No browser tests.** The tests cover the API rules in PRD §7 over HTTP and the browser-side saving, retry and tally logic as plain functions. The pages themselves are checked by hand.
 2. **In-memory rate limiter.** Counters are per process; a second replica or a restart resets them (see §7).
 3. **OTP tables still created by `001`.** Migration `003` drops them in the same run; remove them from `001` once every environment has run `003`.
-4. **Hard-coded colours:** pages use literal hex classes (`bg-[#091420]`, `text-[#D2F844]`) rather than the `@theme` tokens that `globals.css` defines.
-5. **Client-only pages:** every route is a client component, so there is no server rendering of content and no `generateMetadata` per page.
-6. **Single admin role:** `users.role` only allows `'admin'`; there is no read-only reviewer role.
+4. **No per-page titles.** Every page shares the title in `layout.tsx`.
+5. **Single admin role:** `users.role` only allows `'admin'`; there is no read-only reviewer role.

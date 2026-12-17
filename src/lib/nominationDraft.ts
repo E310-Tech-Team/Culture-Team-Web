@@ -1,0 +1,220 @@
+import { COMMUNITY_AWARD_CATEGORIES, LEGACY_DEPARTMENTS } from "./types.ts";
+import { clearDraft, loadDraft, saveDraft } from "./savedDraft.ts";
+
+export type AwardTrack = "community" | "legacy";
+export type CliqueMember = { name: string; department: string };
+export type CommunityNomination = {
+  nomineeName: string;
+  nomineeDepartment: string;
+  reason: string;
+  cliqueMembers: CliqueMember[];
+};
+export type LegacyNominee = { nomineeName: string; nomineeDepartment: string; response: string };
+export type NominationDraft = {
+  track: AwardTrack;
+  /** A category index, or REVIEW_STEP. */
+  step: number;
+  community: Record<string, CommunityNomination>;
+  legacy: LegacyNominee[];
+  voterEmail: string;
+  nominatorName: string;
+  nominatorDepartment: string;
+  acceptedRules: boolean;
+  confirmedNoSelfNominations: boolean;
+};
+
+export const CLIQUE = "Best Friendship Clique";
+export const CATCHPHRASE = "Best Catchphrase of the Year";
+export const REVIEW_STEP = COMMUNITY_AWARD_CATEGORIES.length;
+const DRAFT_KEY = "culture-awards:nomination-draft:v2";
+const MINIMUM_PEOPLE = 2;
+
+const emptyMember = (): CliqueMember => ({ name: "", department: "" });
+export const emptyLegacyNominee = (): LegacyNominee => ({ nomineeName: "", nomineeDepartment: "", response: "" });
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+}
+const asText = (value: unknown) => (typeof value === "string" ? value : "");
+const normalizeName = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** Always at least two entries, because both the clique and LEGACY need two people. */
+function readPeople<T>(value: unknown, read: (item: Record<string, unknown>) => T): T[] {
+  const people = Array.isArray(value) ? value.map((item) => read(asRecord(item))) : [];
+  while (people.length < MINIMUM_PEOPLE) people.push(read({}));
+  return people;
+}
+
+/** Turns anything found in storage into a usable draft; whatever is missing or damaged starts blank. */
+export function parseDraft(value: unknown): NominationDraft {
+  const saved = asRecord(value);
+  const savedCommunity = asRecord(saved.community);
+  const community = Object.fromEntries(COMMUNITY_AWARD_CATEGORIES.map((category) => {
+    const entry = asRecord(savedCommunity[category]);
+    return [category, {
+      nomineeName: asText(entry.nomineeName),
+      nomineeDepartment: asText(entry.nomineeDepartment),
+      reason: asText(entry.reason),
+      cliqueMembers: category === CLIQUE
+        ? readPeople(entry.cliqueMembers, (member) => ({ ...emptyMember(), name: asText(member.name), department: asText(member.department) }))
+        : [],
+    }];
+  }));
+  return {
+    track: saved.track === "legacy" ? "legacy" : "community",
+    step: Number.isInteger(saved.step) ? Math.min(Math.max(saved.step as number, 0), REVIEW_STEP) : 0,
+    community,
+    legacy: readPeople(saved.legacy, (nominee) => ({
+      nomineeName: asText(nominee.nomineeName),
+      nomineeDepartment: asText(nominee.nomineeDepartment),
+      response: asText(nominee.response),
+    })),
+    voterEmail: asText(saved.voterEmail),
+    nominatorName: asText(saved.nominatorName),
+    nominatorDepartment: asText(saved.nominatorDepartment),
+    acceptedRules: saved.acceptedRules === true,
+    confirmedNoSelfNominations: saved.confirmedNoSelfNominations === true,
+  };
+}
+
+export const loadNominationDraft = () => parseDraft(loadDraft(DRAFT_KEY));
+export const saveNominationDraft = (draft: NominationDraft) => saveDraft(DRAFT_KEY, draft);
+export const clearNominationDraft = () => clearDraft(DRAFT_KEY);
+
+/** Puts a name typed elsewhere on the site into the draft, leaving everything already written alone. */
+export function withNominee(draft: NominationDraft, category: string, name: string): NominationDraft {
+  const entry = draft.community[category];
+  const updated = category === CLIQUE
+    ? { ...entry, cliqueMembers: entry.cliqueMembers.map((member, index) => (index === 0 ? { ...member, name } : member)) }
+    : { ...entry, nomineeName: name };
+  return {
+    ...draft,
+    track: "community",
+    step: COMMUNITY_AWARD_CATEGORIES.findIndex((item) => item === category),
+    community: { ...draft.community, [category]: updated },
+  };
+}
+
+/** The name or names written against a category, for the index and the review. */
+export function nomineeLabel(category: string, entry: CommunityNomination): string {
+  return category === CLIQUE
+    ? entry.cliqueMembers.map((member) => member.name.trim()).filter(Boolean).join(", ")
+    : entry.nomineeName.trim();
+}
+
+/** What is still needed before this category can be sent, or "" when it is complete. */
+export function missingFrom(category: string, entry: CommunityNomination): string {
+  if (category === CLIQUE) {
+    if (entry.cliqueMembers.some((member) => !member.name.trim() || !member.department.trim())) {
+      return "Enter each clique member's full name and department.";
+    }
+    if (new Set(entry.cliqueMembers.map((member) => normalizeName(member.name))).size !== entry.cliqueMembers.length) {
+      return "Each Friendship Clique member must be a different person.";
+    }
+  } else if (category === CATCHPHRASE) {
+    if (!entry.reason.trim()) return "Enter the exact catchphrase.";
+    if (!entry.nomineeName.trim()) return "Enter the name of the colleague who says this catchphrase.";
+    if (!entry.nomineeDepartment.trim()) return "Enter the catchphrase speaker's department.";
+  } else if (!entry.nomineeName.trim()) {
+    return `Enter a nominee for ${category}.`;
+  }
+  return entry.reason.trim() ? "" : `Add a reason for nominating someone in ${category}.`;
+}
+
+export const countComplete = (draft: NominationDraft) =>
+  COMMUNITY_AWARD_CATEGORIES.filter((category) => !missingFrom(category, draft.community[category])).length;
+
+/** The first thing stopping the community batch from being sent, and the step that fixes it. */
+export function communityProblem(draft: NominationDraft): { step: number; message: string } | null {
+  const self = normalizeName(draft.nominatorName);
+  for (const [step, category] of COMMUNITY_AWARD_CATEGORIES.entries()) {
+    const entry = draft.community[category];
+    const message = missingFrom(category, entry);
+    if (message) return { step, message };
+    const names = category === CLIQUE ? entry.cliqueMembers.map((member) => member.name) : [entry.nomineeName];
+    if (self && names.some((name) => normalizeName(name) === self)) {
+      return { step, message: `You can't nominate yourself. Choose someone else for ${category}.` };
+    }
+  }
+  if (!self) return { step: REVIEW_STEP, message: "Enter your full name." };
+  if (!draft.acceptedRules) return { step: REVIEW_STEP, message: "Confirm that you have followed the nomination rules." };
+  if (!draft.confirmedNoSelfNominations) return { step: REVIEW_STEP, message: "Confirm that none of these nominations are for yourself." };
+  return null;
+}
+
+export function legacyProblem(draft: NominationDraft): string {
+  const incomplete = draft.legacy.findIndex((nominee) =>
+    !nominee.nomineeName.trim() || !nominee.response.trim() ||
+    !LEGACY_DEPARTMENTS.some((department) => department === nominee.nomineeDepartment));
+  if (incomplete >= 0) return `Add a name, a department and a detailed response for nominee ${incomplete + 1}.`;
+  const seen = new Set<string>();
+  for (const nominee of draft.legacy) {
+    const key = `${normalizeName(nominee.nomineeName)}:${nominee.nomineeDepartment}`;
+    if (seen.has(key)) return `${nominee.nomineeName.trim()} is listed more than once for ${nominee.nomineeDepartment}.`;
+    seen.add(key);
+  }
+  return draft.acceptedRules ? "" : "Confirm that you have followed the nomination rules.";
+}
+
+export function communityBody(draft: NominationDraft) {
+  return {
+    voterEmail: draft.voterEmail,
+    nominatorName: draft.nominatorName.trim(),
+    nominatorDepartment: draft.nominatorDepartment.trim(),
+    acceptedRules: draft.acceptedRules,
+    confirmedNoSelfNominations: draft.confirmedNoSelfNominations,
+    nominations: COMMUNITY_AWARD_CATEGORIES.map((awardCategory) => {
+      const entry = draft.community[awardCategory];
+      const members = entry.cliqueMembers.map((member) => ({ name: member.name.trim(), department: member.department.trim() }));
+      return {
+        awardCategory,
+        nomineeName: nomineeLabel(awardCategory, entry),
+        nomineeDepartment: awardCategory === CLIQUE ? members.map((member) => member.department).join(", ") : entry.nomineeDepartment.trim(),
+        nominationReason: entry.reason.trim(),
+        friendshipCliqueMembers: members,
+      };
+    }),
+  };
+}
+
+export function legacyBody(draft: NominationDraft) {
+  return {
+    awardTrack: "legacy",
+    awardCategory: "LEGACY Culture Champion",
+    voterEmail: draft.voterEmail,
+    acceptedRules: draft.acceptedRules,
+    nominations: draft.legacy.map((nominee) => ({
+      nomineeName: nominee.nomineeName.trim(),
+      nomineeDepartment: nominee.nomineeDepartment,
+      response: nominee.response.trim(),
+    })),
+  };
+}
+
+/** Everyone already named in this draft with their department, so a colleague is only typed once. */
+/**
+ * The department to show once a name changes to `name`. One filled in for a person named elsewhere follows
+ * the name; one typed here stays. `member` picks a clique member.
+ */
+export function departmentAfterRename(draft: NominationDraft, category: string, name: string, member?: number): string {
+  const entry = draft.community[category];
+  const current = member === undefined ? { name: entry.nomineeName, department: entry.nomineeDepartment } : entry.cliqueMembers[member];
+  const others = member === undefined
+    ? { ...entry, nomineeName: "", nomineeDepartment: "" }
+    : { ...entry, cliqueMembers: entry.cliqueMembers.filter((_, at) => at !== member) };
+  const elsewhere = peopleInDraft({ ...draft, community: { ...draft.community, [category]: others } });
+  const wasFilledIn = !current.department || current.department === elsewhere.get(current.name.trim());
+  return wasFilledIn ? elsewhere.get(name.trim()) ?? "" : current.department;
+}
+
+export function peopleInDraft(draft: NominationDraft): Map<string, string> {
+  const people = new Map<string, string>();
+  const remember = (name: string, department: string) => {
+    if (name.trim() && (department.trim() || !people.has(name.trim()))) people.set(name.trim(), department.trim());
+  };
+  for (const entry of Object.values(draft.community)) {
+    remember(entry.nomineeName, entry.nomineeDepartment);
+    entry.cliqueMembers.forEach((member) => remember(member.name, member.department));
+  }
+  return people;
+}

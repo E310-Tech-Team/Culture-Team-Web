@@ -1,0 +1,298 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { bringIntoView } from "@/components/Delivery";
+import { shortAwardName } from "@/lib/awardsContent";
+import {
+  CATCHPHRASE, CLIQUE, communityProblem, countComplete, departmentAfterRename, missingFrom, nomineeLabel, peopleInDraft, REVIEW_STEP,
+  type CommunityNomination, type NominationDraft,
+} from "@/lib/nominationDraft";
+import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS } from "@/lib/types";
+
+type Props = {
+  draft: NominationDraft;
+  onChange: (change: Partial<NominationDraft>) => void;
+  onSubmit: () => void;
+  error: string;
+  onError: (message: string) => void;
+};
+
+const TOTAL = COMMUNITY_AWARD_CATEGORIES.length;
+const PEOPLE_LIST = "people-already-named";
+
+export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Props) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [direction, setDirection] = useState(1);
+  const { step } = draft;
+  const isReview = step === REVIEW_STEP;
+  const category = COMMUNITY_AWARD_CATEGORIES[Math.min(step, TOTAL - 1)];
+  const done = countComplete(draft);
+  const people = peopleInDraft(draft);
+
+  const goTo = (next: number, message = "") => {
+    setDirection(next < step ? -1 : 1);
+    onChange({ step: next });
+    onError(message);
+  };
+
+  const arrivedAt = useRef(step);
+  useEffect(() => {
+    if (arrivedAt.current === step) return;
+    arrivedAt.current = step;
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "center" });
+  }, [step]);
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!isReview) {
+      const missing = missingFrom(category, draft.community[category]);
+      if (missing) onError(missing);
+      else goTo(step + 1);
+      return;
+    }
+    const problem = communityProblem(draft);
+    if (!problem) onSubmit();
+    else if (problem.step === REVIEW_STEP) onError(problem.message);
+    else goTo(problem.step, problem.message);
+  };
+
+  const steps = (
+    <ol>
+      {COMMUNITY_AWARD_CATEGORIES.map((item, index) => {
+        const name = nomineeLabel(item, draft.community[item]);
+        const complete = !missingFrom(item, draft.community[item]);
+        return (
+          <li key={item} className="border-t border-line">
+            <button
+              type="button"
+              onClick={() => goTo(index)}
+              aria-current={index === step ? "step" : undefined}
+              className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm font-semibold hover:bg-wash aria-[current=step]:bg-ink aria-[current=step]:text-paper"
+            >
+              <span className="min-w-0">{shortAwardName(item)}</span>
+              {name && <span className="hand max-w-[45%] truncate text-xl">{name}</span>}
+              <span className="sr-only">{complete ? "complete" : name ? "needs more detail" : "not started"}</span>
+            </button>
+          </li>
+        );
+      })}
+      <li className="border-y border-line">
+        <button
+          type="button"
+          onClick={() => goTo(REVIEW_STEP)}
+          aria-current={isReview ? "step" : undefined}
+          className="flex min-h-11 w-full items-center px-3 py-1.5 text-left text-sm font-semibold hover:bg-wash aria-[current=step]:bg-ink aria-[current=step]:text-paper"
+        >
+          Review and send
+        </button>
+      </li>
+    </ol>
+  );
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="gap-x-14 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <datalist id={PEOPLE_LIST}>{[...people.keys()].map((name) => <option key={name} value={name} />)}</datalist>
+
+      <div className="mb-8 lg:sticky lg:top-26 lg:mb-0 lg:self-start">
+        <p className="font-bold lg:mb-3">{done} of {TOTAL} done</p>
+        <progress value={done} max={TOTAL} aria-label="Awards completed" className="mt-2 block h-2 w-full appearance-none border border-ink bg-paper lg:hidden [&::-moz-progress-bar]:bg-ink [&::-webkit-progress-bar]:bg-paper [&::-webkit-progress-value]:bg-ink" />
+        <details key={step} className="mt-3 lg:hidden">
+          <summary className="link inline-block list-none py-2 text-sm [&::-webkit-details-marker]:hidden">See all awards</summary>
+          <nav aria-label="Awards" className="mt-2">{steps}</nav>
+        </details>
+        <nav aria-label="Awards" className="hidden lg:block">{steps}</nav>
+      </div>
+
+      <div key={step} className="step-in min-w-0" style={{ "--from": `${direction * 24}px` } as React.CSSProperties}>
+        {isReview ? (
+          <Review draft={draft} onChange={onChange} goTo={goTo} headingRef={heading} error={error} />
+        ) : (
+          <Category
+            key={category}
+            category={category}
+            number={step + 1}
+            draft={draft}
+            headingRef={heading}
+            onChange={(entry) => onChange({ community: { ...draft.community, [category]: entry } })}
+          />
+        )}
+
+        {error && <p id="nomination-error" ref={bringIntoView} role="alert" className="error mt-8">{error}</p>}
+
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          {step > 0 && <button type="button" onClick={() => goTo(step - 1)} className="btn btn-quiet">Back</button>}
+          <button type="submit" className="btn">{isReview ? `Send all ${TOTAL} nominations` : step === TOTAL - 1 ? "Review" : "Next award"}</button>
+          {!isReview && missingFrom(category, draft.community[category]) && (
+            <button type="button" onClick={() => goTo(step + 1)} className="link px-2 py-3">Skip for now</button>
+          )}
+        </div>
+      </div>
+    </form>
+  );
+}
+
+type CategoryProps = {
+  category: (typeof COMMUNITY_AWARD_CATEGORIES)[number];
+  number: number;
+  draft: NominationDraft;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
+  onChange: (entry: CommunityNomination) => void;
+};
+
+function Category({ category, number, draft, headingRef, onChange }: CategoryProps) {
+  const entry = draft.community[category];
+  const isCatchphrase = category === CATCHPHRASE;
+  const setMember = (index: number, change: { name?: string; department?: string }) =>
+    onChange({ ...entry, cliqueMembers: entry.cliqueMembers.map((member, at) => (at === index ? { ...member, ...change } : member)) });
+
+  const reason = (
+    <div>
+      <label htmlFor="nomination-reason" className="label">{isCatchphrase ? "What is the catchphrase?" : "Why them?"}</label>
+      <textarea
+        id="nomination-reason"
+        maxLength={5000}
+        rows={isCatchphrase ? 2 : 4}
+        value={entry.reason}
+        onChange={(event) => onChange({ ...entry, reason: event.target.value })}
+        placeholder={isCatchphrase ? "The exact words" : "One specific, respectful example"}
+        className="field"
+      />
+    </div>
+  );
+
+  return (
+    <>
+      <p className="font-semibold text-muted">Award {number} of {TOTAL}</p>
+      <h2 ref={headingRef} tabIndex={-1} className="wide mt-2 text-title outline-none">{category}</h2>
+      <p className="mt-4 max-w-[60ch] text-lead text-muted">{COMMUNITY_AWARD_DESCRIPTIONS[category]}</p>
+
+      <div className="mt-8 space-y-7">
+        {category === CLIQUE ? (
+          <>
+            {entry.cliqueMembers.map((member, index) => (
+              <fieldset key={index} className="grid items-end gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <legend className="sr-only">Clique member {index + 1}</legend>
+                <NameLine
+                  id={`clique-name-${index}`}
+                  label={`Member ${index + 1}`}
+                  value={member.name}
+                  onChange={(name) => setMember(index, { name, department: departmentAfterRename(draft, category, name, index) })}
+                />
+                <div>
+                  <label htmlFor={`clique-department-${index}`} className="label">Department</label>
+                  <input id={`clique-department-${index}`} maxLength={160} autoComplete="off" value={member.department} onChange={(event) => setMember(index, { department: event.target.value })} className="field" />
+                </div>
+                {entry.cliqueMembers.length > 2 && (
+                  <button type="button" onClick={() => onChange({ ...entry, cliqueMembers: entry.cliqueMembers.filter((_, at) => at !== index) })} className="link justify-self-start text-sm">
+                    Remove member {index + 1}
+                  </button>
+                )}
+              </fieldset>
+            ))}
+            <button type="button" onClick={() => onChange({ ...entry, cliqueMembers: [...entry.cliqueMembers, { name: "", department: "" }] })} className="btn btn-quiet btn-small">
+              Add another member
+            </button>
+            {reason}
+          </>
+        ) : (
+          <>
+            {isCatchphrase && reason}
+            <NameLine
+              id="nominee-name"
+              label={isCatchphrase ? "Who says it?" : "Their name"}
+              value={entry.nomineeName}
+              onChange={(nomineeName) => onChange({ ...entry, nomineeName, nomineeDepartment: departmentAfterRename(draft, category, nomineeName) })}
+            />
+            <div className="max-w-md">
+              <label htmlFor="nominee-department" className="label">
+                Their department{!isCatchphrase && <span className="font-normal text-muted"> (optional)</span>}
+              </label>
+              <input id="nominee-department" maxLength={160} autoComplete="off" value={entry.nomineeDepartment} onChange={(event) => onChange({ ...entry, nomineeDepartment: event.target.value })} className="field" />
+            </div>
+            {!isCatchphrase && reason}
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+type NameLineProps = { id: string; label: string; value: string; onChange: (value: string) => void; placeholder?: string; suggest?: boolean };
+
+export function NameLine({ id, label, value, onChange, placeholder = "Full name", suggest = true }: NameLineProps) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="font-bold">{label}</label>
+      <input
+        id={id}
+        list={suggest ? PEOPLE_LIST : undefined}
+        maxLength={200}
+        autoComplete="off"
+        autoCapitalize="words"
+        spellCheck={false}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        className="hand sign-here pt-1 text-[clamp(2rem,1.5rem+2vw,3.25rem)]"
+      />
+    </div>
+  );
+}
+
+type ReviewProps = {
+  draft: NominationDraft;
+  onChange: Props["onChange"];
+  goTo: (step: number) => void;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
+  error: string;
+};
+
+function Review({ draft, onChange, goTo, headingRef, error }: ReviewProps) {
+  return (
+    <>
+      <h2 ref={headingRef} tabIndex={-1} className="wide text-title outline-none">Check, then send</h2>
+      <p className="mt-4 max-w-[60ch] text-lead text-muted">All {TOTAL} awards are sent together. You can change any name until then.</p>
+
+      <ul className="mt-8 border-b-2 border-ink">
+        {COMMUNITY_AWARD_CATEGORIES.map((category, index) => {
+          const entry = draft.community[category];
+          const missing = missingFrom(category, entry);
+          const name = nomineeLabel(category, entry);
+          return (
+            <li key={category} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-t-2 border-ink py-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold">{category}</h3>
+                {name && <p className="hand truncate text-3xl">{name}</p>}
+                {missing && <p className={name ? "text-sm font-semibold text-alert" : "text-sm text-muted"}>{name ? missing : "Nobody yet"}</p>}
+              </div>
+              <button type="button" onClick={() => goTo(index)} className="btn btn-quiet btn-small">
+                {name ? "Change" : "Choose"}<span className="sr-only"> {category}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-10 grid items-end gap-x-6 gap-y-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <NameLine id="nominator-name" label="Signed by you" value={draft.nominatorName} onChange={(nominatorName) => onChange({ nominatorName })} placeholder="Your full name" suggest={false} />
+        <div>
+          <label htmlFor="nominator-department" className="label">Your department<span className="font-normal text-muted"> (optional)</span></label>
+          <input id="nominator-department" maxLength={160} autoComplete="organization" value={draft.nominatorDepartment} onChange={(event) => onChange({ nominatorDepartment: event.target.value })} className="field" />
+        </div>
+      </div>
+      <p className="mt-3 text-sm text-muted">Your name and work email are recorded with every nomination.</p>
+
+      <div className="mt-8 space-y-4" aria-describedby={error ? "nomination-error" : undefined}>
+        <label className="flex gap-3">
+          <input type="checkbox" checked={draft.acceptedRules} onChange={(event) => onChange({ acceptedRules: event.target.checked })} className="check" />
+          <span>I have based these nominations on genuine appreciation, not mockery, and followed the applicable category rules.</span>
+        </label>
+        <label className="flex gap-3">
+          <input type="checkbox" checked={draft.confirmedNoSelfNominations} onChange={(event) => onChange({ confirmedNoSelfNominations: event.target.checked })} className="check" />
+          <span>I confirm that none of these nominations are for myself.</span>
+        </label>
+      </div>
+    </>
+  );
+}
