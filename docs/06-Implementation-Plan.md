@@ -24,7 +24,7 @@
 | 6c | Voters prove their address with an emailed code; one set of nominations per email; phone fixes | ✅ | PR #21 `7675060`, with skipping awards and the shared mailbox in PR #23 `da53abb`; live since 2026-12-17, and a real code has arrived |
 | 6d | Purple `#450f67` for buttons, links, names, choices and bands ([04 §3](04-UI-UX-Design-Brief.md#3-colour)) | ✅ | PR #22 `578fe87`; live since 2026-12-17 |
 | 6e | Guidance for people taking part: what to do, what is final, and by when | ✅ | PR #24 `6e28d8c`, merged 2026-12-17; on the server with the next update |
-| 6f | Names from HR's staff list, one code per device, ready-made reasons | 🟡 | Built on 2026-12-17 on branch `feat/staff-names`; not merged |
+| 6f | Names from HR's staff list, one code per device, ready-made reasons | ✅ | PR #26 `349a6d6`; live since 2026-12-17 |
 | 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | ⬜ | Agreed in outline, in that order, each as its own change |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
@@ -184,7 +184,7 @@ Asked for on 2026-12-17. On the same day the rule changed after a staff review: 
 | `git pull` and `deploy.sh` on the server, which also runs migration `008` | Pending. It can go out together with Phase 6f |
 | Two or three colleagues try it on their own phones, without help, before it is announced | Pending |
 
-### Phase 6f — Names from HR, one code per device, ready-made reasons 🟡
+### Phase 6f — Names from HR, one code per device, ready-made reasons ✅
 
 Asked for on 2026-12-17: names should come from HR instead of being typed, and taking part should be easy for everyone. Linking a nomination to a real person also has to come before nominees can be told about it (6g).
 
@@ -200,7 +200,7 @@ Asked for on 2026-12-17: names should come from HR instead of being typed, and t
 | Upload, staff list, and linking nominees (migration `009`) ([05](05-Backend-Schema.md)) | Built, with tests |
 | One sign-in for nominating and voting, with sign-out ([03 §3](03-App-Flow.md#3-key-user-flows)) | Built, with tests |
 | Suggestions while typing, department filled in, ready-made reasons | Built, with tests; walked through in a browser at phone and desktop size |
-| Merge, then `git pull` and `deploy.sh` on the server, which also runs `009` | Pending approval |
+| Merged and live, checked from outside and in a browser | Done 2026-12-17 |
 | Upload HR's file on the live site, and mark the managers | Pending, before nominations are announced |
 | Two or three colleagues try it on their own phones, without help | Pending |
 
@@ -208,7 +208,7 @@ Asked for on 2026-12-17: names should come from HR instead of being typed, and t
 
 Executed by the Culture Team once Phase 5 is live. The software already supports every step.
 
-1. **Staff list.** In E310HR, open the Directory, tick everyone on each page, and choose Export CSV. Upload that file on `/admin/ballot`, read what it left out, and save. Then open the list and choose "Make manager" for every department manager: only they can submit LEGACY nominations. Upload again if HR adds people, and turn off anyone who leaves. Delete the exported file from your computer afterwards, because it holds phone numbers.
+1. **Staff list.** In E310HR, open the Directory, tick everyone on each page, and choose Export CSV. In the portal, sign in at `/admin`, choose "Staff list" and upload that file (any of the admins can), read what it left out, and save. Then open the list and choose "Make manager" for every department manager: only they can submit LEGACY nominations. Upload again if HR adds people, and turn off anyone who leaves. Delete the exported file from your computer afterwards, because it holds phone numbers.
 2. **Set the dates and tell staff.** On `/admin/ballot`, set the last day to nominate under "Dates staff see", then send the first message below. The date is information only: nominations stay open whenever the site is up.
 3. **Collate.** Watch `/admin` during the window; export the CSV at close. Hand the LEGACY rows to senior management.
 4. **Build the ballot.** For each of the 14 community categories, add the shortlisted finalists: the most nominated people are offered as one-click suggestions (name, department, details, optional `https://` photo). Disable any category with fewer than two finalists or leave it with 2+.
@@ -271,6 +271,7 @@ flowchart LR
 
 | Item | State |
 |---|---|
-| `main` | `6e28d8c` (PRs #6 to #24 merged) |
+| `production` | What the server runs. Made from `main` on 2026-12-17, with PRs #27 and #28 (the old look, and a list of managers) taken back |
+| `main` | `c5c7e86` (PRs #6 to #28 merged). Not deployed |
 | Production | Live at `https://ethree10hr.com/culture` since 2026-12-17 |
 | Testing | Integration tests require an explicit disposable `TEST_DATABASE_URL`; the runner never falls back to the app database URL |

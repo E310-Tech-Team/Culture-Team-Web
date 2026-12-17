@@ -172,7 +172,7 @@ npm test
 
 The suite covers the rules in [PRD §7](docs/01-PRD.md#7-functional-rules-the-system-enforces): the company-email gate, manager-only LEGACY nominations, duplicate nominations and votes, ballot publish readiness, edit locking while live, vote completeness, the codes that prove an address, who can read the staff list, admin 401s and the rate limits. Type-check with `npx tsc --noEmit` and lint with `npm run lint`.
 
-Every push to `main` and every pull request runs lint, type-check, build and the tests in GitHub Actions against a `postgres:17-alpine` service.
+The live site follows the `production` branch, so send changes for it there. Every push to `main` or `production` and every pull request runs lint, type-check, build and the tests in GitHub Actions against a `postgres:17-alpine` service.
 
 ---
 
@@ -205,7 +205,8 @@ Culture-Team-Web/
 │   │   ├── finalists/page.tsx       # Public finalist ballot
 │   │   ├── admin/
 │   │   │   ├── page.tsx             # Sign-in, nominations dashboard, inspector, CSV export
-│   │   │   └── ballot/page.tsx      # Ballot editor, publish/close, staff list
+│   │   │   ├── staff/page.tsx       # Staff list and the upload from HR
+│   │   │   └── ballot/page.tsx      # Ballot editor, publish/close
 │   │   └── api/
 │   │       ├── auth/{login,logout,me}/route.ts
 │   │       ├── nominations/route.ts          # GET (admin) and POST (staff)

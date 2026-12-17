@@ -70,7 +70,8 @@ Culture-Team-Web/
 │   │   ├── voting/page.tsx             # nomination form
 │   │   ├── finalists/page.tsx          # finalist ballot
 │   │   ├── admin/page.tsx              # sign-in + collation
-│   │   ├── admin/ballot/page.tsx       # ballot editor + staff list
+│   │   ├── admin/staff/page.tsx        # staff list and the upload from HR
+│   │   ├── admin/ballot/page.tsx       # ballot editor
 │   │   └── api/
 │   │           ├── auth/{login,logout,me}/route.ts
 │   │       ├── nominations/route.ts, nominations/export/route.ts
@@ -210,12 +211,14 @@ A systemd service rather than Docker: it needs nothing on the shared server beyo
 **First time**
 
 ```bash
-sudo git clone https://github.com/E310-Tech-Team/Culture-Team-Web.git /opt/culture-portal/repo
+sudo git clone --branch production https://github.com/E310-Tech-Team/Culture-Team-Web.git /opt/culture-portal/repo
 sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --check
 sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh
 ```
 
 `--check` changes nothing. The setup asks for the three admin addresses, the shared password and the mailbox for voting codes, builds and starts the portal, and only then shows the one line it adds to the host's nginx site and asks before adding it. It saves a copy of that file first, and puts it back if the HR platform's home page stops answering as before, the portal does not answer, or the setup is interrupted. After any stop, fix the cause and run it again: finished steps are skipped.
+
+**The server follows the `production` branch, not `main`.** Only what is merged into `production` can go live, so work on `main` never reaches the site by surprise. Changes for the site go to `production` by pull request.
 
 **Each update** (a few minutes; the live release keeps serving until the new one is built)
 
@@ -344,7 +347,7 @@ npm test                     # builds, then serves the build against its culture
 SKIP_BUILD=1 npm test        # reuse the last build (what CI does after its build step)
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same four gates on every push to `main` and every pull request.
+CI (`.github/workflows/ci.yml`) runs the same four gates on every push to `main` or `production` and every pull request.
 
 ## 10. Constraints and technical debt
 

@@ -3,7 +3,7 @@
 # Culture Team Portal: one-time setup on an Ubuntu server where nginx already serves another
 # application on HOST over HTTPS. The portal appears at https://HOST/culture.
 #
-#   sudo git clone https://github.com/E310-Tech-Team/Culture-Team-Web.git /opt/culture-portal/repo
+#   sudo git clone --branch production https://github.com/E310-Tech-Team/Culture-Team-Web.git /opt/culture-portal/repo
 #   sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --check   # checks only, changes nothing
 #   sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh
 #   sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --mail    # only the mailbox that sends voting codes
