@@ -26,7 +26,7 @@ The `docs/` folder holds the six core documents, each verified against the code.
 - The 14 community awards as links, the six LEGACY pillars, the house rules, and whether finalist voting is open.
 
 ### 2. Awards (`/nominate`) and How it works (`/about`)
-- What each award recognises, how the LEGACY Champion is chosen, how staff voting runs, and the guidelines.
+- What each award recognises, how to take part, how the LEGACY Champion is chosen, and the guidelines.
 
 ### 3. Staff Nominations (`/voting`)
 - Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.

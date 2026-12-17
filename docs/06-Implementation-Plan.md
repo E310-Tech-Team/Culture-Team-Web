@@ -22,6 +22,7 @@
 | 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 merged in PR #6; 6.7–6.9 done in Phase 6b; 6.10 partly done with Phase 5; 6.11 open; 6.12 built in Phase 6c |
 | 6b | Redesign led by the logo, and saving that survives bad connections | ✅ | PR #19 `c3a3732`; live since 2026-12-17 |
 | 6c | Voters prove their address with an emailed code; one set of nominations per email; phone fixes | 🟡 | Built and tested on 2026-12-17; not merged or live. Needs the mailbox on the server before voting opens |
+| 6e | Guidance for people taking part: what to do, what is final, and by when | 🟡 | Branch `feat/voting-guidance`. Goes in after the branch that lets people skip awards |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -162,18 +163,66 @@ Asked for on 2026-12-17, to be ready before finalist voting opens.
 | On the server: `git pull`, then `setup.sh --mail`, then `deploy.sh` | Pending merge |
 | Send yourself a real code ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) has the command) and find it in the inbox, not the junk folder | Pending deploy. **Do this before announcing the vote** |
 
+### Phase 6e — Guidance for people taking part 🟡
+
+Asked for on 2026-12-17. On the same day the rule changed after a staff review: nominations may leave awards out, and the guidance says so.
+
+| Part | State |
+|---|---|
+| "How to take part" on `/about`, written for staff; the organisers' steps are in Phase 7 below | Built |
+| Closing dates set on `/admin/ballot`, shown on the home page, `/about`, `/voting` and `/finalists` (migration `008`) | Built, with tests |
+| Home page leads to the ballot while finalist voting is open | Built |
+| Three steps above the email box on `/voting` and `/finalists` | Built |
+| "Check your choices" before a ballot is cast | Built, checked by hand in a browser |
+| Merge | Pending, and only after the branch that lets people skip awards: the wording describes that rule |
+| Two or three colleagues try it on their own phones, without help, before it is announced | Pending |
+
 ### Phase 7 — Awards-cycle operations runbook ⬜
 
 Executed by the Culture Team once Phase 5 is live. The software already supports every step.
 
 1. **Roster.** On `/admin/ballot`, add every department manager with role `manager`. Only they can submit LEGACY nominations.
-2. **Brief staff** with the `/about` link and the nomination window dates (the portal has no date gating; nominations are open whenever the site is up).
+2. **Set the dates and tell staff.** On `/admin/ballot`, set the last day to nominate under "Dates staff see", then send the first message below. The date is information only: nominations stay open whenever the site is up.
 3. **Collate.** Watch `/admin` during the window; export the CSV at close. Hand the LEGACY rows to senior management.
 4. **Build the ballot.** For each of the 14 community categories, add the shortlisted finalists: the most nominated people are offered as one-click suggestions (name, department, details, optional `https://` photo). Disable any category with fewer than two finalists or leave it with 2+.
-5. **Publish.** First send yourself a voting code and see it arrive ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)). Then click "Open voting"; the page says what is missing if it is not ready. `/finalists` unlocks within 15 s. Announce the voting window.
+5. **Publish.** First send yourself a voting code and see it arrive ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)). Then click "Open voting"; the page says what is missing if it is not ready. `/finalists` unlocks within 15 s. Set the last day to vote and send the third message below.
 6. **Monitor** vote totals on `/admin/ballot`. Editing is locked while live.
 7. **Close** with "Close voting". Totals remain visible to admins. There is no vote export yet. **Proposed:** add `GET /api/admin/ballot/export` if a spreadsheet of results is needed.
 8. **Announce** at the end-of-year party. The portal has no results page.
+
+**Messages to send.** Fill in the brackets.
+
+> **When nominations open**
+>
+> Nominations for the Reach All Hub End-of-Year Awards are open.
+>
+> There are 14 awards. Name a colleague for each one and say why. If you don't know who to choose for an award, skip it. You don't have to finish in one go: stop whenever you like and carry on later on the same phone or computer.
+>
+> Send them when you're done. Each email can send one set, so an award you skipped can't be added later.
+>
+> Nominate here: https://ethree10hr.com/culture
+> Use your @r4cglobal.org email. Last day: [day and date].
+>
+> You can't nominate yourself, and please keep it kind. This has nothing to do with appraisals. Stuck? Ask [name, number].
+
+> **Two days before nominations close**
+>
+> Two days left to nominate for the End-of-Year Awards. If you have started, open the link on the same phone or computer and your answers are still there.
+>
+> Nothing counts until you send them and see "Your nominations are in." You can skip any award where you don't know who to choose.
+>
+> https://ethree10hr.com/culture/voting
+> Last day: [day and date]. Stuck? Ask [name, number].
+
+> **When finalist voting opens**
+>
+> The finalists are in. Choose one in every category and cast your ballot:
+> https://ethree10hr.com/culture/finalists
+>
+> We'll email a code to your @r4cglobal.org address, so have your inbox open.
+> You get one ballot and it can't be changed, so check your choices first.
+>
+> Last day: [day and date]. Please keep your choices to yourself until the winners are announced. Stuck? Ask [name, number].
 
 ### Phase 8 — Post-cycle ⚪
 

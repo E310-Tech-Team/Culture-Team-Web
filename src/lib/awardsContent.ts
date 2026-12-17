@@ -46,21 +46,20 @@ export const CHAMPION_STEPS = [
   ["Final selection", "Management evaluates the full pool of departmental and managerial nominees against the LEGACY pillars and selects the Champion."],
 ] as const;
 
-export const SELECTION_STAGES = [
-  ["Brief and share categories", `Brief staff on the LEGACY Champion process and the ${COMMUNITY_AWARD_CATEGORIES.length} staff-voted categories.`],
-  ["Open nominations", "Staff submit entries through the voting channel. List each member's name and department for Best Friendship Clique; a group name is not required."],
-  ["Set clear rules", "Base nominations on genuine appreciation, never jokes or ridicule at anyone's expense."],
-  ["Review submissions", "The Culture Team verifies category fit, removes duplicates, and filters inappropriate entries."],
-  ["Select winners", "Management chooses one method upfront: final staff-wide voting or direct selection by highest valid nominations."],
-  ["Announce winners", "Present the LEGACY Culture Champion and Staff-Voted Award winners at the end-of-year party."],
+/** Written for the person taking part. What organisers do is in docs/06-Implementation-Plan.md, Phase 7. */
+export const TAKE_PART_STEPS = [
+  ["Nominate", "Name a colleague for each award and say why. Skip any where you don't know who to choose. Each email sends one set, so finish before you send: you can stop and come back on the same device."],
+  ["The Culture Team reviews", "They check that each entry fits its award, and remove duplicates and anything inappropriate."],
+  ["Vote for the finalists", "If management calls a final vote, choose one finalist in every category. You get one ballot, and it can't be changed once it is cast. Without a final vote, the most valid nominations win."],
+  ["Hear the winners", "They are announced at the end-of-year party, together with the LEGACY Culture Champion."],
 ] as const;
 
 export const GUIDELINES = [
-  ["Voluntary participation", "Staff participation in community voting is optional; eligibility and deadlines should be shared clearly in advance."],
+  ["Voluntary participation", "Taking part is optional, and you can skip any award. Each one you do fill in needs a name and a reason."],
   ["Respectful conduct", "Never use nominations to mock anyone's appearance, personality, habits, or private life."],
   ["Category adherence", "Follow gender-specific categories strictly; all other community categories are open to everyone."],
-  ["No self-nominations", "Staff cannot nominate themselves unless organisers explicitly permit it."],
-  ["Upfront eligibility", "Communicate eligibility clearly. Managers are eligible for the LEGACY Champion through management review."],
+  ["No self-nominations", "Staff cannot nominate themselves."],
+  ["Managers", "Managers are eligible for the LEGACY Champion through management review."],
   ["Confidentiality", "Keep nominee lists, vote counts, and winners private until the official announcement."],
   ["Separate from HR appraisals", "Awards carry zero impact on formal HR performance reviews, promotions, or salaries."],
 ] as const;

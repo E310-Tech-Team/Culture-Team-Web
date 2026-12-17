@@ -19,7 +19,7 @@ export default function AwardsInformationPage() {
 
         <section aria-labelledby="awards-heading" className="wrap pb-16 sm:pb-24">
           <h2 id="awards-heading" className="wide text-title">{COMMUNITY_AWARD_CATEGORIES.length} community awards</h2>
-          <p className="mt-3 max-w-[60ch] text-lead text-muted">Anyone on staff can nominate. Pick one to start there.</p>
+          <p className="mt-3 max-w-[60ch] text-lead text-muted">Anyone on staff can nominate. Pick one to start there, and skip any where you don&apos;t know who to choose.</p>
           <ul className="mt-8 border-b-2 border-ink">
             {COMMUNITY_AWARD_CATEGORIES.map((category) => (
               <li key={category} className="border-t-2 border-ink">

@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BallotCategoryEditor, needsFinalists, type CategoryDraft } from "@/components/admin/BallotCategoryEditor";
+import { ClosingDatesForm } from "@/components/admin/ClosingDatesForm";
 import { ManagerRoster, type RosterMember } from "@/components/admin/ManagerRoster";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import type { ClosingDates } from "@/lib/closingDates";
 import { RequestError, requestJson, sendJson } from "@/lib/requestJson";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/savedDraft";
 import { tallyByAward, type Standing } from "@/lib/tally";
@@ -56,6 +58,7 @@ export default function AdminBallotPage() {
   const [access, setAccess] = useState<"checking" | "signed-out" | "ready">("checking");
   const [ballot, setBallot] = useState<Ballot | null>(null);
   const [isLive, setIsLive] = useState(false);
+  const [dates, setDates] = useState<ClosingDates>({ nominationsCloseOn: null, votingClosesOn: null });
   const [edited, setEdited] = useState(false);
   const [unsaved, setUnsaved] = useState<UnsavedEdits | null>(null);
   const [savedVersion, setSavedVersion] = useState("");
@@ -67,7 +70,7 @@ export default function AdminBallotPage() {
 
   const loadBallot = useCallback(async () => {
     const data = await requestJson("/api/admin/ballot");
-    const settings = data.settings as { title?: string; instructions?: string; isLive?: boolean } | undefined;
+    const settings = data.settings as ({ title?: string; instructions?: string; isLive?: boolean } & ClosingDates) | undefined;
     const saved = {
       title: settings?.title || "End-of-Year Finalists",
       instructions: settings?.instructions || "",
@@ -76,6 +79,7 @@ export default function AdminBallotPage() {
     setBallot(saved);
     setSavedVersion(JSON.stringify(saved, (key, value) => (key === "votes" ? undefined : value)));
     setIsLive(settings?.isLive === true);
+    if (settings) setDates({ nominationsCloseOn: settings.nominationsCloseOn, votingClosesOn: settings.votingClosesOn });
     setEdited(false);
   }, []);
 
@@ -150,6 +154,12 @@ export default function AdminBallotPage() {
     });
   };
 
+  const saveDates = (next: ClosingDates) => run(async () => {
+    await requestJson("/api/admin/dates", sendJson("PUT", next));
+    setDates(next);
+    return "Dates saved.";
+  });
+
   const saveMember = (member: Omit<RosterMember, "active">) => run(async () => {
     await requestJson("/api/admin/roster", sendJson("POST", member));
     await loadRoster();
@@ -212,6 +222,8 @@ export default function AdminBallotPage() {
                 </div>
               </section>
             )}
+
+            <ClosingDatesForm dates={dates} busy={busy} onSave={saveDates} />
 
             <form id="ballot-form" onSubmit={saveBallot} noValidate className="mt-12">
               <fieldset disabled={isLive || busy} className="min-w-0">

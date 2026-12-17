@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { StageNote } from "@/components/ClosingDays";
 import { nominateHref } from "@/lib/awardsContent";
 import { countComplete, loadNominationDraft, saveNominationDraft, withNameLeft, withNominee } from "@/lib/nominationDraft";
 import { COMMUNITY_AWARD_CATEGORIES } from "@/lib/types";
@@ -93,9 +94,12 @@ export function AwardCitation() {
           />
         </div>
         <div className="mt-7 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <p className="max-w-[34ch] text-lead">
-            Reach All Hub&apos;s End-of-Year Awards are written by the people who work here.
-          </p>
+          <div>
+            <p className="max-w-[34ch] text-lead">
+              Reach All Hub&apos;s End-of-Year Awards are written by the people who work here.
+            </p>
+            <div className="mt-2 min-h-[1.6em] font-bold"><StageNote /></div>
+          </div>
           <div className="flex flex-wrap gap-3">
             <button type="submit" className="btn">
               {firstName ? `Nominate ${firstName.length > 14 ? "them" : firstName}` : completed ? `Continue, ${completed} of ${TOTAL} done` : "Start nominating"}
