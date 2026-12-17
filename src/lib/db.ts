@@ -2,6 +2,13 @@ import { Pool } from "pg";
 
 const globalForPostgres = globalThis as typeof globalThis & { culturePool?: Pool };
 
+export function getDatabaseConnectionString(
+  databaseUrl: string | undefined,
+  postgresUrl: string | undefined,
+): string | undefined {
+  return databaseUrl || postgresUrl;
+}
+
 export function getDatabasePoolOptions(
   connectionString: string,
   caCertificate: string | undefined,
@@ -26,8 +33,12 @@ export function getDatabasePoolOptions(
 }
 
 export function getPool(): Pool {
-  if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL is not configured.");
+  const connectionString = getDatabaseConnectionString(
+    process.env.DATABASE_URL,
+    process.env.POSTGRES_URL,
+  );
+  if (!connectionString) {
+    throw new Error("DATABASE_URL or POSTGRES_URL is not configured.");
   }
   const maxConnections = Number(process.env.DATABASE_POOL_MAX || "10");
   if (!Number.isInteger(maxConnections) || maxConnections < 1 || maxConnections > 100) {
@@ -36,7 +47,7 @@ export function getPool(): Pool {
 
   if (!globalForPostgres.culturePool) {
     const databaseOptions = getDatabasePoolOptions(
-      process.env.DATABASE_URL,
+      connectionString,
       process.env.DATABASE_SSL_CA,
       process.env.DATABASE_SSL === "true",
     );

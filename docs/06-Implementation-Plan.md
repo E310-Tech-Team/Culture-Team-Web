@@ -197,10 +197,10 @@ Asked for on 2026-12-17: names should come from HR instead of being typed, and t
 
 | Part | State |
 |---|---|
-| Upload, staff list, and linking nominees (migration `009`) ([05](05-Backend-Schema.md)) | Built, with tests |
+| Upload, staff list, and linking nominees (migration `010`) ([05](05-Backend-Schema.md)) | Built, with tests |
 | One sign-in for nominating and voting, with sign-out ([03 §3](03-App-Flow.md#3-key-user-flows)) | Built, with tests |
 | Suggestions while typing, department filled in, ready-made reasons | Built, with tests; walked through in a browser at phone and desktop size |
-| Merge, then `git pull` and `deploy.sh` on the server, which also runs `009` | Pending approval |
+| Merge, then `git pull` and `deploy.sh` on the server, which also runs `009` and `010` | Pending approval |
 | Upload HR's file on the live site, and mark the managers | Pending, before nominations are announced |
 | Two or three colleagues try it on their own phones, without help | Pending |
 
@@ -208,7 +208,7 @@ Asked for on 2026-12-17: names should come from HR instead of being typed, and t
 
 Executed by the Culture Team once Phase 5 is live. The software already supports every step.
 
-1. **Staff list.** In E310HR, open the Directory, tick everyone on each page, and choose Export CSV. Upload that file on `/admin/ballot`, read what it left out, and save. Then open the list and choose "Make manager" for every department manager: only they can submit LEGACY nominations. Upload again if HR adds people, and turn off anyone who leaves. Delete the exported file from your computer afterwards, because it holds phone numbers.
+1. **Staff list.** In E310HR, open the Directory, tick everyone on each page, and choose Export CSV. Upload that file on `/admin/ballot`, read what it left out, and save. Uploading also replaces the guessed names of the managers that migration `009` put on the list with HR's. Then open the list, check who is marked as a manager, and choose "Make manager" for any who is missing: only active managers can submit LEGACY nominations. Upload again if HR adds people, and turn off anyone who leaves. Delete the exported file from your computer afterwards, because it holds phone numbers.
 2. **Set the dates and tell staff.** On `/admin/ballot`, set the last day to nominate under "Dates staff see", then send the first message below. The date is information only: nominations stay open whenever the site is up.
 3. **Collate.** Watch `/admin` during the window; export the CSV at close. Hand the LEGACY rows to senior management.
 4. **Build the ballot.** For each of the 14 community categories, add the shortlisted finalists: the most nominated people are offered as one-click suggestions (name, department, details, optional `https://` photo). Disable any category with fewer than two finalists or leave it with 2+.

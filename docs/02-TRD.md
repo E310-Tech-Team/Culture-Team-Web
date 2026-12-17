@@ -51,13 +51,14 @@ Culture-Team-Web/
 │   ├── 005_remove_admin_passwords.sql
 │   ├── 006_remove_ultimate_team_player.sql
 │   ├── 008_closing_dates.sql
-│   └── 009_nominee_emails.sql
+│   ├── 009_seed_legacy_managers.sql
+│   └── 010_nominee_emails.sql
 ├── deploy/
 │   ├── production.env.example          # template for .env.production (Docker Compose)
 │   └── vps/                            # production: setup.sh, deploy.sh, nginx snippet, systemd unit, backup cron (§5.5)
 ├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
 ├── scripts/
-│   ├── migrate.mjs                     # runs migrations 001–009, seeds 14 categories and optional JSON import
+│   ├── migrate.mjs                     # runs migrations 001–010, seeds 14 categories and optional JSON import
 │   └── test.mjs                        # requires a disposable test DB; resets schema, migrates, builds and tests
 ├── public/                             # logos
 ├── src/
@@ -118,9 +119,11 @@ All configuration is by environment variable. Nothing is read from files at runt
 
 | Variable | Required | Used by | Meaning |
 |---|---|---|---|
-| `DATABASE_URL` | Yes | `getPool()`, `migrate.mjs` | Postgres connection string. The app throws at first query if missing. |
-| `DATABASE_SSL` | No | same | `"true"` enables TLS with `rejectUnauthorized: true`; anything else disables it |
-| `DATABASE_SSL_CA` | No | `getPool()` | PEM root CA certificate. When set, the app verifies the database TLS certificate against this CA and ignores `sslmode` from the URL to avoid driver-mode ambiguity. |
+| `DATABASE_URL` | Required unless `POSTGRES_URL` is set | `getPool()`, `migrate.mjs` | Preferred Postgres connection string. |
+| `POSTGRES_URL` | No | `getPool()`, `migrate.mjs` | Pooled Postgres connection URL; used by the app when `DATABASE_URL` is absent. |
+| `POSTGRES_URL_NON_POOLING` | No | `migrate.mjs` | Direct Postgres URL used for migrations when `DATABASE_URL` is absent; preferred over `POSTGRES_URL`. |
+| `DATABASE_SSL` | No | `getPool()`, `migrate.mjs` | `"true"` enables TLS with `rejectUnauthorized: true`; anything else disables it |
+| `DATABASE_SSL_CA` | No | `getPool()`, `migrate.mjs` | PEM root CA certificate. When set, the app verifies the database TLS certificate against this CA and ignores `sslmode` from the URL to avoid driver-mode ambiguity. |
 | `DATABASE_POOL_MAX` | No (default `10`) | `getPool()` | Maximum pool connections per app instance (`1`–`100`); use a low value with a serverless pooled DB endpoint |
 | `ADMIN_EMAILS` | Yes for admin | `isAdminEmail` | Comma-separated allowlist, compared lower-cased |
 | `ADMIN_ACCESS_PASSWORD` | Yes for admin | `security.ts` | Shared temporary password; set a random value of at least 32 bytes and keep it server-side |
@@ -177,7 +180,7 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 ### 5.4 Migration strategy
 
-`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`009` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, the emailed codes, the closing dates, and who was nominated. The files are listed by name in the script, so a new one has to be added there. It is safe to run on every deploy.
+`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`010` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, the emailed codes, the closing dates, the seeded managers, and who was nominated. The files are listed by name in the script, so a new one has to be added there. It is safe to run on every deploy.
 
 Because every migration runs every time, `001` recreates the retired OTP tables and `003` drops them again on each deploy. A new table must never reuse their names; `vote_email_proofs` does not, and a test replays the migrations to prove codes survive a deploy.
 
