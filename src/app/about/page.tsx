@@ -43,8 +43,9 @@ export default function AboutPage() {
     <>
       <Navbar />
       <main className="wrap">
-        <header className="py-12 sm:py-20">
-          <h1 className="wide max-w-[18ch] text-display">Leadership and community, celebrated together.</h1>
+        <header className="my-8 rounded-3xl bg-ink px-6 py-12 text-white shadow-xl sm:my-12 sm:px-12 sm:py-20">
+          <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.24em] text-brand sm:text-sm">Reach All Hub Culture Team</p>
+          <h1 className="wide max-w-[18ch] text-display text-white">Leadership and community, celebrated together.</h1>
         </header>
 
         <div className="gap-x-16 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
@@ -63,15 +64,15 @@ export default function AboutPage() {
             </Section>
 
             <Section id="awards">
-              <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
-                <div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8">
                   <h3 className="text-lead font-bold">LEGACY Culture Champion</h3>
                   <p className="mt-2 text-muted">
                     The flagship award recognizes individuals who consistently embody our core leadership and cultural
                     principles in their daily work.
                   </p>
                 </div>
-                <div>
+                <div className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8">
                   <h3 className="text-lead font-bold">Staff-voted community awards</h3>
                   <p className="mt-2 text-muted">
                     {COMMUNITY_AWARD_CATEGORIES.length} community-focused categories celebrate office culture and
@@ -83,11 +84,11 @@ export default function AboutPage() {
             </Section>
 
             <Section id="values">
-              <dl className="space-y-7">
+              <dl className="space-y-3">
                 {LEGACY_PILLAR_DETAILS.map(({ letter, title, meaning }) => (
-                  <div key={letter} className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-center sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+                  <div key={letter} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center rounded-2xl border border-line bg-white p-4 shadow-sm sm:grid-cols-[5rem_minmax(0,1fr)] sm:p-6">
                     <dt className="contents">
-                      <span aria-hidden="true" className="wide row-span-2 text-[clamp(3rem,2rem+3vw,5.25rem)]">{letter}</span>
+                      <span aria-hidden="true" className="row-span-2 flex h-12 w-12 items-center justify-center rounded-xl bg-ink font-serif text-3xl font-bold text-brand sm:h-16 sm:w-16 sm:text-4xl">{letter}</span>
                       <span className="self-end text-lead font-bold">{title}</span>
                     </dt>
                     <dd className="col-start-2 self-start text-muted">{meaning}</dd>

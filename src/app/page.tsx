@@ -28,15 +28,20 @@ export default function HomePage() {
               </h2>
               <Link href="/nominate" className="link py-2.5">What each one means</Link>
             </div>
-            <ul className="wide group/wall mt-8 flex flex-col items-start gap-y-[0.14em] text-[clamp(1.75rem,0.9rem+3.6vw,4.25rem)]">
-              {COMMUNITY_AWARD_CATEGORIES.map((category) => (
+            <ul className="group/wall mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {COMMUNITY_AWARD_CATEGORIES.map((category, index) => (
                 <li key={category} className="min-w-0">
                   <Link
                     href={nominateHref(category)}
                     aria-label={`Nominate for ${category}`}
-                    className="-mx-[0.12em] inline-block px-[0.12em] pb-[0.06em] transition-colors max-md:py-[0.32em] duration-150 hover:inked! group-hover/wall:text-faint"
+                    className="group/card flex min-h-24 items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-lime-400 hover:shadow-lg"
                   >
-                    {shortAwardName(category)}
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink font-mono text-xs font-bold text-brand transition-colors group-hover/card:bg-brand group-hover/card:text-ink">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="font-serif text-lg font-bold leading-tight text-ink sm:text-xl">
+                      {shortAwardName(category)}
+                    </span>
                   </Link>
                 </li>
               ))}

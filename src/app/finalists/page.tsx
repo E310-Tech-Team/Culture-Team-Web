@@ -260,11 +260,11 @@ function CheckChoices({ ballot, choices, email, onChange, onCast }: CheckProps) 
       <p className="mt-6 max-w-[56ch] text-lead text-muted">
         Voting as <span className="wrap-anywhere">{email}</span>. You get one ballot, and it can&apos;t be changed once you cast it.
       </p>
-      <ul className="mt-10 border-b-2 border-ink">
+      <ul className="mt-10 space-y-3">
         {ballot.categories.map((category) => {
           const finalist = category.finalists.find(({ id }) => id === choices[category.id]);
           return (
-            <li key={category.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-t-2 border-ink py-3">
+            <li key={category.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold">{category.title}</h2>
                 <p className="hand text-3xl wrap-anywhere">{finalist?.displayName}</p>
@@ -286,15 +286,15 @@ function Contest({ category, chosen, onChoose }: { category: BallotCategory; cho
   const description = category.description || (award && COMMUNITY_AWARD_DESCRIPTIONS[award]);
 
   return (
-    <fieldset className="grid gap-x-12 gap-y-6 border-t-2 border-ink py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <fieldset className="grid gap-x-12 gap-y-6 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:p-8">
       <legend className="sr-only">{category.title}</legend>
       <div>
         <h2 className="wide text-[clamp(1.5rem,1.1rem+1.6vw,2.375rem)]">{category.title}</h2>
         {description && <p className="mt-3 max-w-[48ch] text-muted">{description}</p>}
       </div>
-      <div className="self-start border-b border-ink">
+      <div className="self-start overflow-hidden rounded-xl border border-line">
         {category.finalists.map((finalist) => (
-          <label key={finalist.id} className="group flex cursor-pointer items-center gap-4 border-t border-ink px-2 py-3 transition-colors duration-150 hover:bg-wash has-checked:inked has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand">
+          <label key={finalist.id} className="group flex cursor-pointer items-center gap-4 border-t border-line px-3 py-3 transition-colors duration-150 first:border-t-0 hover:bg-wash has-checked:inked has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand sm:px-4">
             <input type="radio" name={category.id} value={finalist.id} checked={chosen === finalist.id} onChange={() => onChoose(finalist.id)} className="sr-only" />
             <span aria-hidden="true" className="relative size-10 shrink-0 border-2 border-current">
               {chosen === finalist.id && (
@@ -305,7 +305,7 @@ function Contest({ category, chosen, onChoose }: { category: BallotCategory; cho
             </span>
             {finalist.photoUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={withBasePath(finalist.photoUrl)} alt="" className="size-16 shrink-0 object-cover" />
+              <img src={withBasePath(finalist.photoUrl)} alt="" className="size-16 shrink-0 rounded-lg object-cover" />
             )}
             <span className="min-w-0">
               <span className="block text-lead font-bold">{finalist.displayName}</span>

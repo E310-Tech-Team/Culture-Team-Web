@@ -2,8 +2,10 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { StageNote } from "@/components/ClosingDays";
 import { nominateHref } from "@/lib/awardsContent";
+import { withBasePath } from "@/lib/basePath";
 import { countComplete, loadNominationDraft, saveNominationDraft, withNameLeft, withNominee } from "@/lib/nominationDraft";
 import { COMMUNITY_AWARD_CATEGORIES } from "@/lib/types";
 
@@ -72,44 +74,59 @@ export function AwardCitation() {
   };
 
   return (
-    <section className="wrap flex min-h-[min(48rem,calc(100svh-4.5rem))] flex-col justify-center py-10 sm:py-14">
-      <form onSubmit={nominate}>
-        <h1 className="wide text-display">
-          <span className="flex min-h-[2em] items-end"><span className="min-w-0">{category}</span></span>
-          goes to
-        </h1>
-        <label htmlFor="citation-name" className="sr-only">A colleague&apos;s name for {category}</label>
-        <div className="pen-in mt-2">
-          <input
-            id="citation-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={200}
-            autoComplete="off"
-            autoCapitalize="words"
-            spellCheck={false}
-            placeholder="write a name"
-            className="hand sign-here py-1"
-            style={{ fontSize: `calc(clamp(3.5rem, 10.5vw, 9.5rem) * ${Math.min(1, COMFORTABLE_NAME_LENGTH / Math.max(1, name.length))})`, height: "1.3em", minHeight: "clamp(4.5rem, 13.5vw, 12rem)" }}
-          />
-        </div>
-        <div className="mt-7 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="max-w-[34ch] text-lead">
-              Reach All Hub&apos;s End-of-Year Awards are written by the people who work here.
-            </p>
-            <div className="mt-2 min-h-[1.6em] font-bold"><StageNote /></div>
+    <section className="relative isolate flex min-h-[min(48rem,calc(100svh-5rem))] flex-col justify-center overflow-hidden bg-navy-900 py-12 text-white sm:py-16">
+      <Image
+        src={withBasePath("/images/hero-african-team.jpg")}
+        alt=""
+        fill
+        priority
+        unoptimized
+        sizes="100vw"
+        className="absolute inset-0 -z-10 object-cover object-center"
+      />
+      <div className="absolute inset-0 -z-10 bg-navy-950/65" aria-hidden="true" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-navy-950/45 via-transparent to-navy-950/85" aria-hidden="true" />
+      <div className="wrap relative z-10 w-full">
+        <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.24em] text-brand sm:text-sm">
+          Celebrating leadership and community
+        </p>
+        <form onSubmit={nominate}>
+          <h1 className="wide max-w-[16ch] text-[clamp(2.5rem,7vw,5.75rem)] text-white drop-shadow-lg">
+            {category} goes to
+          </h1>
+          <label htmlFor="citation-name" className="sr-only">A colleague&apos;s name for {category}</label>
+          <div className="pen-in mt-3 max-w-5xl">
+            <input
+              id="citation-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={200}
+              autoComplete="off"
+              autoCapitalize="words"
+              spellCheck={false}
+              placeholder="write a name"
+              className="hand sign-here py-1 placeholder:text-slate-200"
+              style={{ fontSize: `calc(clamp(3.5rem, 10.5vw, 9.5rem) * ${Math.min(1, COMFORTABLE_NAME_LENGTH / Math.max(1, name.length))})`, height: "1.3em", minHeight: "clamp(4.5rem, 13.5vw, 12rem)" }}
+            />
           </div>
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" className="btn">
-              {firstName ? `Nominate ${firstName.length > 14 ? "them" : firstName}` : completed ? `Continue, ${completed} of ${TOTAL} done` : "Start nominating"}
-            </button>
-            <button type="button" onClick={() => setAward((current) => (current + 1) % TOTAL)} className="btn btn-quiet">
-              Another award
-            </button>
+          <div className="mt-7 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="max-w-[34ch] text-lead text-slate-100 drop-shadow-sm">
+                Reach All Hub&apos;s End-of-Year Awards are written by the people who work here.
+              </p>
+              <div className="mt-2 min-h-[1.6em] font-bold text-brand"><StageNote /></div>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button type="submit" className="btn">
+                {firstName ? `Nominate ${firstName.length > 14 ? "them" : firstName}` : completed ? `Continue, ${completed} of ${TOTAL} done` : "Start nominating"}
+              </button>
+              <button type="button" onClick={() => setAward((current) => (current + 1) % TOTAL)} className="btn btn-quiet">
+                Another award
+              </button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </section>
   );
 }

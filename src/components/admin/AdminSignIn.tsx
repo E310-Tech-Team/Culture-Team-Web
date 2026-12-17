@@ -24,7 +24,8 @@ export function AdminSignIn({ onSignedIn }: { onSignedIn: () => Promise<void> })
   };
 
   return (
-    <form onSubmit={signIn} className="max-w-md">
+    <form onSubmit={signIn} className="max-w-md rounded-3xl border border-line bg-white p-6 shadow-lg sm:p-9">
+      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-ink font-serif text-2xl font-bold text-brand" aria-hidden="true">R</div>
       <h1 className="wide text-title">Culture Team sign-in</h1>
       <div className="mt-8 space-y-5">
         <div>

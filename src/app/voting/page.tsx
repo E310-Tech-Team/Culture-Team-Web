@@ -140,7 +140,9 @@ export default function VotingPage() {
                 ))}
               </div>
             </div>
-            {draft.track === "community" ? <CommunityForm {...formProps} /> : <LegacyForm {...formProps} />}
+            <div className="mt-8 rounded-3xl border border-line bg-white p-4 shadow-sm sm:p-8 lg:p-10">
+              {draft.track === "community" ? <CommunityForm {...formProps} /> : <LegacyForm {...formProps} />}
+            </div>
           </>
         )}
       </main>

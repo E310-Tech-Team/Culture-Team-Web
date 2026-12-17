@@ -9,26 +9,30 @@ export default function AwardsInformationPage() {
     <>
       <Navbar />
       <main>
-        <header className="wrap py-12 sm:py-20">
-          <h1 className="wide max-w-[16ch] text-display">Celebrate leadership. Celebrate community.</h1>
-          <p className="mt-6 max-w-[52ch] text-lead text-muted">
-            Reach All Hub Limited will recognize the people who live the LEGACY framework and the personalities
-            that make our office community special.
-          </p>
+        <header className="bg-ink py-12 text-white sm:py-20">
+          <div className="wrap">
+            <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.24em] text-brand sm:text-sm">End-of-Year Awards</p>
+            <h1 className="wide max-w-[24ch] text-display text-white">Celebrate leadership. Celebrate community.</h1>
+            <p className="mt-6 max-w-[52ch] text-lead text-slate-200">
+              Reach All Hub Limited will recognize the people who live the LEGACY framework and the personalities
+              that make our office community special.
+            </p>
+          </div>
         </header>
 
         <section aria-labelledby="awards-heading" className="wrap pb-16 sm:pb-24">
-          <h2 id="awards-heading" className="wide text-title">{COMMUNITY_AWARD_CATEGORIES.length} community awards</h2>
+          <h2 id="awards-heading" className="wide pt-12 text-title sm:pt-16">{COMMUNITY_AWARD_CATEGORIES.length} community awards</h2>
           <p className="mt-3 max-w-[60ch] text-lead text-muted">Anyone on staff can nominate. Pick one to start there, and skip any where you don&apos;t know who to choose.</p>
-          <ul className="mt-8 border-b-2 border-ink">
-            {COMMUNITY_AWARD_CATEGORIES.map((category) => (
-              <li key={category} className="border-t-2 border-ink">
+          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {COMMUNITY_AWARD_CATEGORIES.map((category, index) => (
+              <li key={category} className="min-w-0">
                 <Link
                   href={nominateHref(category)}
-                  className="group grid gap-x-12 gap-y-2 py-5 transition-colors duration-150 hover:inked md:-mx-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-baseline md:px-5"
+                  className="group flex h-full flex-col gap-3 rounded-2xl border border-line bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-lime-400 hover:shadow-lg"
                 >
-                  <span className="wide text-[clamp(1.375rem,1.05rem+1.3vw,2.125rem)]">{category}</span>
-                  <span className="text-muted group-hover:text-paper/80">{COMMUNITY_AWARD_DESCRIPTIONS[category]}</span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink font-mono text-xs font-bold text-brand transition-colors group-hover:bg-brand group-hover:text-ink">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="font-serif text-xl font-bold leading-tight text-ink">{category}</span>
+                  <span className="text-sm leading-relaxed text-muted">{COMMUNITY_AWARD_DESCRIPTIONS[category]}</span>
                 </Link>
               </li>
             ))}

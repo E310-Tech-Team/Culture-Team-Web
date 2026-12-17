@@ -1,34 +1,48 @@
-/* Hallmark · Reach All Hub awards · redesign: full · theme: brand (public/logo-official.png) · idea: "you sign a colleague's name onto an award" · genre: editorial · surface: absolute · paper #fff · ink #000 · accent: purple #450f67, chosen by the client (what you press, pick or write) · faces: Archivo (wide), Oooh Baby (handwriting, one role: a person's name) */
-/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V4 · weakest: R, the pen ticks, the typed names and the purple bands all ask for attention; kept purple for names, choices and actions only */
-/* Hallmark · waive 7b · stamp surface: absolute, 21:1 contrast · the Reach All Hub logo file is exactly #000 on white, and the client asked for the logo's own colours, later adding one purple */
 @import "tailwindcss";
 
 @theme {
-  /* The logo's black and white, and one purple. Tailwind's own colours are removed so nothing else can creep in. */
   --color-*: initial;
-  --color-ink: #000000;
-  --color-paper: #ffffff;
-  /* What you can press, what you picked and what you wrote. Headings and the logo stay black. */
-  --color-brand: #450f67;
-  --color-brand-bright: #6a1b9a;
-  --color-wash: #f5effa;
-  --color-line: #cfcfcf;
-  --color-muted: #555555;
-  --color-faint: #767676;
-  /* Errors only. */
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-navy-950: #050b12;
+  --color-navy-900: #091420;
+  --color-navy-800: #122238;
+  --color-navy-700: #1e2d42;
+  --color-navy-600: #2c3e55;
+  --color-lime-500: #d2f844;
+  --color-lime-400: #defa66;
+  --color-lime-300: #e7fc8c;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-ink: #091420;
+  --color-paper: #f8fafc;
+  --color-brand: #d2f844;
+  --color-brand-bright: #defa66;
+  --color-wash: #f1f5f9;
+  --color-line: #e2e8f0;
+  --color-muted: #475569;
+  --color-faint: #64748b;
   --color-alert: #b3121d;
 
-  --radius-*: initial;
-  --shadow-*: initial;
-
-  --font-sans: var(--font-archivo), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, sans-serif;
+  --font-serif: var(--font-cormorant), Georgia, serif;
   --font-hand: var(--font-oooh-baby), "Segoe Script", cursive;
 
   --text-display: clamp(2.25rem, 1.2rem + 5.4vw, 6.25rem);
   --text-title: clamp(1.875rem, 1.2rem + 2.6vw, 3.5rem);
   --text-lead: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
 
-  --ease-pen: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-pen: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
@@ -36,21 +50,35 @@
     overflow-x: clip;
     scroll-padding-top: 6rem;
     font-synthesis: none;
-    accent-color: var(--color-brand);
-    /* The colour you act and write in, and what is behind it. `inked` swaps them. */
-    --pen: var(--color-brand);
-    --pen-hover: var(--color-brand-bright);
+    accent-color: var(--color-ink);
+    --pen: var(--color-ink);
+    --pen-hover: var(--color-navy-700);
     --page: var(--color-paper);
   }
-  body { overflow-x: clip; }
-  ::selection { background: var(--pen); color: var(--page); }
+  body {
+    overflow-x: clip;
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  ::selection { background: var(--color-brand); color: var(--color-ink); }
 
-  :focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }
 
   button, summary, select, [role="tab"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   h1, h2, h3 { overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
   p { text-wrap: pretty; }
+
+  html, body, * { scrollbar-width: thin; scrollbar-color: var(--color-ink) var(--color-slate-100); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--color-slate-100); }
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid var(--color-slate-100);
+    border-radius: 6px;
+    background: var(--color-ink);
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-navy-700); }
+  ::-webkit-scrollbar-thumb:active { background: var(--color-brand); }
 }
 
 @utility wrap {
@@ -60,17 +88,15 @@
   padding-inline: clamp(1.125rem, 4vw, 3rem);
 }
 
-/* Wide and heavy, after the spaced-out LIMITED under the logo's signature. */
 @utility wide {
-  font-stretch: 125%;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 0.98;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
 }
 
-/* A person's name, in a hand like the logo's. The stroke thickens the pen to the logo's weight. */
 @utility hand {
-  color: var(--pen);
+  color: var(--color-brand);
   font-family: var(--font-hand);
   font-weight: 400;
   font-stretch: 100%;
@@ -79,61 +105,72 @@
   -webkit-text-stroke: 0.014em currentColor;
 }
 
-/* Filled with purple: a band, or a row you picked. Only what is inside changes pen, so the
-   focus ring of a picked row still shows against the page around it. */
 @utility inked {
-  background: var(--color-brand);
-  color: var(--color-paper);
+  background: var(--color-ink);
+  color: white;
   & * {
-    --pen: var(--color-paper);
-    --pen-hover: color-mix(in srgb, var(--color-paper) 84%, var(--color-brand));
-    --page: var(--color-brand);
+    --pen: white;
+    --pen-hover: var(--color-slate-200);
+    --page: var(--color-ink);
   }
 }
 
 @layer components {
   .btn {
     display: inline-flex;
-    min-height: 3.25rem;
+    min-height: 3rem;
     align-items: center;
     justify-content: center;
     gap: 0.625rem;
-    border: 2px solid var(--pen);
-    background: var(--pen);
-    padding: 0.75rem 1.625rem;
-    color: var(--page);
+    border: 2px solid var(--color-brand);
+    border-radius: 0.75rem;
+    background: var(--color-brand);
+    padding: 0.75rem 1.5rem;
+    color: var(--color-ink);
     font-weight: 700;
     text-align: center;
-    transition: background-color 160ms, border-color 160ms, color 160ms, transform 160ms var(--ease-pen);
+    box-shadow: 0 1px 2px rgb(9 20 32 / 0.12);
+    transition: background-color 160ms, border-color 160ms, color 160ms, transform 160ms var(--ease-pen), box-shadow 160ms;
   }
-  .btn:active { transform: scale(0.98); }
-  .btn:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-muted); transform: none; }
-  .btn-quiet { background: transparent; color: var(--pen); }
-  .btn-small { min-height: 2.75rem; padding: 0.5rem 1.125rem; font-size: 0.9375rem; }
+  .btn:active { transform: translateY(1px) scale(0.99); }
+  .btn:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-muted); transform: none; box-shadow: none; }
+  .btn-quiet { border-color: var(--color-line); background: white; color: var(--color-ink); }
+  .btn-small { min-height: 2.625rem; padding: 0.5rem 1.125rem; font-size: 0.9375rem; }
   @media (hover: hover) {
-    .btn:hover:enabled, a.btn:hover, summary.btn:hover { border-color: var(--pen-hover); background: var(--pen-hover); color: var(--page); }
+    .btn:hover:enabled, a.btn:hover, summary.btn:hover {
+      border-color: var(--color-lime-400);
+      background: var(--color-lime-400);
+      color: var(--color-ink);
+      box-shadow: 0 8px 20px rgb(9 20 32 / 0.14);
+      transform: translateY(-1px);
+    }
   }
 
+  .inked .btn { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-ink); }
+  .inked .btn-quiet { border-color: rgb(255 255 255 / 0.32); background: rgb(255 255 255 / 0.1); color: white; }
+
   .link { color: var(--pen); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
-  @media (hover: hover) { .link:hover { text-decoration-thickness: 4px; } }
+  @media (hover: hover) { .link:hover { color: var(--color-navy-700); text-decoration-thickness: 3px; } }
+  @media (hover: hover) { .inked .link:hover { color: white; } }
 
   .label { display: block; margin-bottom: 0.5rem; font-weight: 700; }
   .field {
     display: block;
     width: 100%;
-    min-height: 3.25rem;
-    border: 2px solid var(--color-ink);
-    background: var(--color-paper);
+    min-height: 3.125rem;
+    border: 1px solid var(--color-slate-300);
+    border-radius: 0.625rem;
+    background: white;
     padding: 0.75rem 1rem;
     color: var(--color-ink);
     font-size: 1rem;
+    box-shadow: 0 1px 2px rgb(9 20 32 / 0.06);
   }
   .field::placeholder { color: var(--color-faint); }
-  .field:focus-visible { outline-offset: 0; }
+  .field:focus-visible { border-color: var(--color-ink); outline-offset: 2px; }
   .field[aria-invalid="true"] { border-color: var(--color-alert); }
-  .field-small { min-height: 2.75rem; border-width: 1px; padding: 0.5rem 0.75rem; }
+  .field-small { min-height: 2.75rem; padding: 0.5rem 0.75rem; }
 
-  /* The ruled line a name is signed on. */
   .sign-here {
     display: block;
     width: 100%;
@@ -142,19 +179,18 @@
     border-bottom: 3px solid currentColor;
     background: transparent;
     color: inherit;
+    box-shadow: none;
+    border-radius: 0;
   }
   .sign-here::placeholder { color: var(--color-faint); opacity: 1; }
-  .sign-here:focus-visible { outline: none; box-shadow: 0 3px 0 currentColor; }
+  .sign-here:focus-visible { outline: none; box-shadow: 0 3px 0 var(--color-brand); }
 
-  /* A slanted last letter reaches past its box, and truncating would shave it off. */
   .hand.truncate { padding-inline-end: 0.25em; }
   .check { width: 1.375rem; height: 1.375rem; flex: none; margin-top: 0.125rem; }
   .error { color: var(--color-alert); font-weight: 600; }
 }
 
-/* Content is visible without these; they only play when motion is welcome. */
 @media (prefers-reduced-motion: no-preference) {
-  /* A mask, not a clip: a clipped input ignores clicks until the reveal ends. */
   .pen-in { animation: pen-in 800ms 500ms var(--ease-pen) backwards; }
   .pen-tick { stroke-dasharray: 1; animation: pen-tick 320ms var(--ease-pen) both; }
   .step-in { animation: step-in 260ms var(--ease-pen) both; }
@@ -169,3 +205,6 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
+
+.navy-gradient { background: linear-gradient(135deg, #091420 0%, #122238 100%); }
+.lime-glow { box-shadow: 0 0 30px rgb(210 248 68 / 0.25); }
