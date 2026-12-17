@@ -1,18 +1,21 @@
-import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Cormorant_Garamond } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
+import localFont from "next/font/local";
 import { withBasePath } from "@/lib/basePath";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-sans",
+// latin-ext and vietnamese carry the dotted letters in Yoruba and Igbo names (ẹ, ọ, ṣ, ị, ụ).
+const archivo = Archivo({
+  subsets: ["latin", "latin-ext", "vietnamese"],
+  axes: ["wdth"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-serif",
+// Kept here as one file: Google serves it in pieces, and then ṣ falls back to another typeface.
+const ink = localFont({
+  src: "./fonts/oooh-baby.woff",
+  variable: "--font-oooh-baby",
   display: "swap",
 });
 
@@ -24,14 +27,16 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = { themeColor: "#ffffff", colorScheme: "light" };
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${plusJakarta.variable} ${cormorant.variable}`}>
-      <body suppressHydrationWarning className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#091420] antialiased font-sans selection:bg-[#D2F844] selection:text-[#091420]">
+    <html lang="en" suppressHydrationWarning className={`${archivo.variable} ${ink.variable}`}>
+      <body suppressHydrationWarning className="flex min-h-dvh flex-col bg-paper font-sans text-ink antialiased">
         {children}
       </body>
     </html>

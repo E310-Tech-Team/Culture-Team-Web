@@ -124,7 +124,7 @@ disk=$(df -Pm /opt | awk 'NR == 2 {print $4}')
 if (( disk < 3072 )); then bad "$disk MB free on /opt: the build needs about 2 GB"; else ok "$disk MB free on /opt"; fi
 
 # Node itself, its packages and the fonts are downloaded from these.
-for url in https://nodejs.org/dist/index.json https://registry.npmjs.org/next/latest 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond'; do
+for url in https://nodejs.org/dist/index.json https://registry.npmjs.org/next/latest 'https://fonts.googleapis.com/css2?family=Archivo'; do
     name=$(cut -d/ -f3 <<< "$url")
     if curl -fsS -o /dev/null --max-time 15 "$url"; then ok "can reach $name"; else bad "cannot reach $name, which the build needs"; fi
 done

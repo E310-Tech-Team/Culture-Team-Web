@@ -1,99 +1,160 @@
+/* Hallmark · Reach All Hub awards · redesign: full · theme: brand (public/logo-official.png) · idea: "you sign a colleague's name onto an award" · genre: editorial · surface: absolute · paper #fff · ink #000 · accent: none · faces: Archivo (wide), Oooh Baby (handwriting, one role: a person's name) */
+/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V4 · weakest: R, the pen ticks, the typed names and the black bands all ask for attention; kept ink for names and choices only */
+/* Hallmark · waive 7b · stamp surface: absolute, 21:1 contrast · the Reach All Hub logo file is exactly #000 on white, and the client asked for the logo's own colours */
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-serif: var(--font-serif), Georgia, serif;
+  /* The logo is the palette. Tailwind's own colours are removed so nothing else can creep in. */
+  --color-*: initial;
+  --color-ink: #000000;
+  --color-paper: #ffffff;
+  --color-wash: #f3f3f3;
+  --color-line: #cfcfcf;
+  --color-muted: #555555;
+  --color-faint: #767676;
+  --color-smoke: #b8b8b8;
+  --color-coal: #262626;
+  /* Errors only. */
+  --color-alert: #b3121d;
 
-  --color-navy-950: #050B12;
-  --color-navy-900: #091420;
-  --color-navy-800: #122238;
-  --color-navy-700: #1E2D42;
-  --color-navy-600: #2C3E55;
+  --radius-*: initial;
+  --shadow-*: initial;
 
-  --color-lime-500: #D2F844;
-  --color-lime-400: #DEFA66;
-  --color-lime-300: #E7FC8C;
+  --font-sans: var(--font-archivo), ui-sans-serif, sans-serif;
+  --font-hand: var(--font-oooh-baby), "Segoe Script", cursive;
 
-  --color-slate-50: #F8FAFC;
-  --color-slate-100: #F1F5F9;
-  --color-slate-200: #E2E8F0;
-  --color-slate-300: #CBD5E1;
-  --color-slate-400: #94A3B8;
-  --color-slate-500: #64748B;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1E293B;
-  --color-slate-900: #0F172A;
+  --text-display: clamp(2.5rem, 1.2rem + 5.4vw, 6.25rem);
+  --text-title: clamp(1.875rem, 1.2rem + 2.6vw, 3.5rem);
+  --text-lead: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+
+  --ease-pen: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-:root {
-  --background: #F8FAFC;
-  --foreground: #091420;
-}
-
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 5.5rem;
-}
-
-body {
-  background-color: #F8FAFC;
-  color: #091420;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  overflow-x: hidden;
-}
-
-/* Custom Scrollbars / Navigation Tracker */
-html, body, * {
-  scrollbar-width: thin;
-  scrollbar-color: #091420 #F1F5F9;
-}
-
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: #F1F5F9;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #091420;
-  border-radius: 6px;
-  border: 2px solid #F1F5F9;
-  transition: background-color 0.2s ease;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #1E2D42;
-}
-
-::-webkit-scrollbar-thumb:active {
-  background: #D2F844;
-}
-
-.navy-gradient {
-  background: linear-gradient(135deg, #091420 0%, #122238 100%);
-}
-
-.lime-glow {
-  box-shadow: 0 0 30px rgba(210, 248, 68, 0.25);
-}
-
-/* Reduced Motion Override for Accessibility */
-@media (prefers-reduced-motion: reduce) {
+@layer base {
   html {
-    scroll-behavior: auto !important;
+    overflow-x: clip;
+    scroll-padding-top: 6rem;
+    font-synthesis: none;
+    accent-color: var(--color-ink);
   }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  body { overflow-x: clip; }
+  ::selection { background: var(--color-ink); color: var(--color-paper); }
+  .on-ink ::selection { background: var(--color-paper); color: var(--color-ink); }
+
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+  .on-ink :focus-visible { outline-color: var(--color-paper); }
+
+  button, summary, select, [role="tab"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  h1, h2, h3 { overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+  p { text-wrap: pretty; }
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.125rem, 4vw, 3rem);
+}
+
+/* Wide and heavy, after the spaced-out LIMITED under the logo's signature. */
+@utility wide {
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+/* A person's name, in a hand like the logo's. The stroke thickens the pen to the logo's weight. */
+@utility hand {
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  line-height: 1.15;
+  -webkit-text-stroke: 0.014em currentColor;
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    border: 2px solid var(--color-ink);
+    background: var(--color-ink);
+    padding: 0.75rem 1.625rem;
+    color: var(--color-paper);
+    font-weight: 700;
+    text-align: center;
+    transition: background-color 160ms, color 160ms, transform 160ms var(--ease-pen);
   }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-muted); transform: none; }
+  .btn-quiet { background: transparent; color: var(--color-ink); }
+  .btn-small { min-height: 2.75rem; padding: 0.5rem 1.125rem; font-size: 0.9375rem; }
+  .on-ink .btn { border-color: var(--color-paper); background: var(--color-paper); color: var(--color-ink); }
+  .on-ink .btn-quiet { background: transparent; color: var(--color-paper); }
+  @media (hover: hover) {
+    .btn:hover:enabled, a.btn:hover { background: var(--color-coal); }
+    .btn-quiet:hover:enabled, a.btn-quiet:hover { background: var(--color-ink); color: var(--color-paper); }
+    .on-ink a.btn:hover, .on-ink .btn:hover:enabled { background: var(--color-smoke); }
+    .on-ink a.btn-quiet:hover, .on-ink .btn-quiet:hover:enabled { background: var(--color-paper); color: var(--color-ink); }
+  }
+
+  .link { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  @media (hover: hover) { .link:hover { text-decoration-thickness: 4px; } }
+
+  .label { display: block; margin-bottom: 0.5rem; font-weight: 700; }
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 3.25rem;
+    border: 2px solid var(--color-ink);
+    background: var(--color-paper);
+    padding: 0.75rem 1rem;
+    color: var(--color-ink);
+    font-size: 1rem;
+  }
+  .field::placeholder { color: var(--color-faint); }
+  .field:focus-visible { outline-offset: 0; }
+  .field[aria-invalid="true"] { border-color: var(--color-alert); }
+  .field-small { min-height: 2.75rem; border-width: 1px; padding: 0.5rem 0.75rem; }
+
+  /* The ruled line a name is signed on. */
+  .sign-here {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    border-bottom: 3px solid currentColor;
+    background: transparent;
+    color: inherit;
+  }
+  .sign-here::placeholder { color: var(--color-faint); opacity: 1; }
+  .sign-here:focus-visible { outline: none; box-shadow: 0 3px 0 currentColor; }
+
+  /* A slanted last letter reaches past its box, and truncating would shave it off. */
+  .hand.truncate { padding-inline-end: 0.25em; }
+  .check { width: 1.375rem; height: 1.375rem; flex: none; margin-top: 0.125rem; }
+  .error { color: var(--color-alert); font-weight: 600; }
+}
+
+/* Content is visible without these; they only play when motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  /* A mask, not a clip: a clipped input ignores clicks until the reveal ends. */
+  .pen-in { animation: pen-in 800ms 500ms var(--ease-pen) backwards; }
+  .pen-tick { stroke-dasharray: 1; animation: pen-tick 320ms var(--ease-pen) both; }
+  .step-in { animation: step-in 260ms var(--ease-pen) both; }
+  html:focus-within { scroll-behavior: smooth; }
+}
+@keyframes pen-in {
+  from { mask: linear-gradient(var(--color-ink) 0 0) 0 0 / 0% 100% no-repeat; }
+  to { mask: linear-gradient(var(--color-ink) 0 0) 0 0 / 100% 100% no-repeat; }
+}
+@keyframes pen-tick { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes step-in { from { opacity: 0.4; transform: translateX(var(--from, 0)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
