@@ -24,7 +24,7 @@ Behind the public pages sits an admin portal where the Culture Team collates nom
 | Track | Who nominates | What is collected | How a winner is chosen |
 |---|---|---|---|
 | **LEGACY Culture Champion** | Active **managers** only (checked against the admin-maintained staff roster) | At least two nominee names, approved departments and one evidence-based response per nominee to the guiding question | Senior management reviews each nominee across the LEGACY pillars off-platform. The portal collates and exports. |
-| **Staff-Voted Community Awards** (14 categories) | Any staff member with an `@r4cglobal.org` address | One nominee and reason for every category in a single batch; Best Friendship Clique requires at least two named members with departments | Nominations are collated, then the Culture Team publishes a finalist ballot and staff vote once per category |
+| **Staff-Voted Community Awards** (14 categories) | Any staff member with an `@r4cglobal.org` address | One nominee and reason for each award they want to nominate in, sent together; any award can be skipped. Best Friendship Clique requires at least two named members with departments | Nominations are collated, then the Culture Team publishes a finalist ballot and staff vote once per category |
 
 The six LEGACY pillars are **L**ead by Example, **E**quipping Others, **G**uide with Wisdom, **A**ctivating Potential, **C**oaching Intentionally and **Y**ielding Results.
 
@@ -64,7 +64,8 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F3 | Awards overview page listing both tracks and all 14 categories | ✅ Built | `/nominate` |
 | F4 | Staff email gate (`@r4cglobal.org` pattern) before nominating or voting | ✅ Built | Client and server both validate the pattern |
 | F4a | A 6-digit code emailed to the address before a finalist vote | 🟡 Built, not live | Decided 2026-12-17: voting only. Needs a mailbox on the server ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) |
-| F5 | Community nomination form for all categories, reasons, clique members and rules acknowledgement | ✅ Built | `/voting`; submits one complete batch and does not accept anonymous or self-nominations |
+| F5 | Community nomination form for all categories, reasons, clique members and rules acknowledgement | ✅ Built | `/voting`; everything is sent together, and anonymous or self-nominations are not accepted |
+| F5a | Skip any award where you don't know who to nominate | 🟡 Built, not live | Asked for by staff, 2026-12-17. At least one award is needed |
 | F6 | LEGACY nomination form for multiple nominees with departments and evidence-based responses, manager-only | ✅ Built | Server checks roster role `manager` and active |
 | F7 | Nominations, ballots and unsaved ballot edits kept on the device | ✅ Built | 14 days, survives closing the browser; see [03 §4](03-App-Flow.md#4-saving-and-recovery) |
 | F7a | A submission is delivered once however poor the connection | ✅ Built | Re-sent automatically with the same id; the server records it once |
@@ -88,7 +89,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 **Staff**
 
 - As a staff member, I can read the LEGACY pillars, the 14 categories, the selection stages and the conduct rules in one place so I know how to participate.
-- As a staff member, I can submit a complete batch of respectful nominations, one for each community category.
+- As a staff member, I can nominate a colleague for each community award, and skip the awards where I don't know who to choose.
 - As a staff member, I can leave the page and come back without losing my half-written nomination.
 - As a staff member on a poor connection, I can press send once and trust that it arrives, and is not counted twice.
 - As a staff member, once voting opens I can pick one finalist in each category and submit a single ballot.
@@ -119,10 +120,11 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | A code has 6 digits, works for 10 minutes, for 5 tries, once, and only in the browser that asked for it. At most 5 codes an hour per address. Entering it is good for 60 minutes | `src/lib/voteProof.ts` |
 | One community set and one LEGACY set of nominations per email | `POST /api/nominations` → 409 |
 | Nominee name ≤ 200 chars; reason ≤ 5000 chars; nominator name ≤ 160 chars | `POST /api/nominations` |
+| An award with nothing written for it is skipped. One that is started must be finished or cleared, so it is never left out by accident | Client |
 | Self-nominations are rejected | Client and API |
 | Rules acknowledgement checkbox is mandatory | Client and API |
 | LEGACY track: at least two nominees, each with a name, approved department and evidence-based response; submitter must be an **active manager** in `staff_roster` | API (403 if not a manager) |
-| Community track: submit exactly one nomination for each of the 14 categories; "Best Friendship Clique" requires at least two members with names and departments | API |
+| Community track: at least one of the 14 categories, and at most one nomination in each; "Best Friendship Clique" requires at least two members with names and departments | API |
 | One nomination per (voter email, track, category, nominee name), case- and whitespace-insensitive | Database unique index → 409 |
 | Community nominations cannot be anonymous; current submissions record the nominator's name and entered work email | API |
 | Admin sign-in requires an address in `ADMIN_EMAILS` and the server-side `ADMIN_ACCESS_PASSWORD`; successful sign-in creates an 8-hour session | `POST /api/auth/login` |

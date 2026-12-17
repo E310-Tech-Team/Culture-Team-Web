@@ -30,6 +30,9 @@ const DRAFT_KEY = "culture-awards:nomination-draft:v2";
 const MINIMUM_PEOPLE = 2;
 
 const emptyMember = (): CliqueMember => ({ name: "", department: "" });
+export const emptyNomination = (category: string): CommunityNomination => ({
+  nomineeName: "", nomineeDepartment: "", reason: "", cliqueMembers: category === CLIQUE ? [emptyMember(), emptyMember()] : [],
+});
 export const emptyLegacyNominee = (): LegacyNominee => ({ nomineeName: "", nomineeDepartment: "", response: "" });
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -108,6 +111,12 @@ export function withNameLeft(draft: NominationDraft, category: string, name: str
   return withNominee(draft, category, name.trim());
 }
 
+/** Whether a name or a reason was written for this award. If neither was, it is skipped and not sent. */
+export const isStarted = (category: string, entry: CommunityNomination) => Boolean(nomineeLabel(category, entry) || entry.reason.trim());
+
+const startedAwards = (draft: NominationDraft) =>
+  COMMUNITY_AWARD_CATEGORIES.filter((category) => isStarted(category, draft.community[category]));
+
 /** What is still needed before this category can be sent, or "" when it is complete. */
 export function missingFrom(category: string, entry: CommunityNomination): string {
   if (category === CLIQUE) {
@@ -133,7 +142,10 @@ export const countComplete = (draft: NominationDraft) =>
 /** The first thing stopping the community batch from being sent, and the step that fixes it. */
 export function communityProblem(draft: NominationDraft): { step: number; message: string } | null {
   const self = normalizeName(draft.nominatorName);
-  for (const [step, category] of COMMUNITY_AWARD_CATEGORIES.entries()) {
+  const started = startedAwards(draft);
+  if (!started.length) return { step: 0, message: "Choose someone for at least one award." };
+  for (const category of started) {
+    const step = COMMUNITY_AWARD_CATEGORIES.indexOf(category);
     const entry = draft.community[category];
     const message = missingFrom(category, entry);
     if (message) return { step, message };
@@ -169,7 +181,7 @@ export function communityBody(draft: NominationDraft) {
     nominatorDepartment: draft.nominatorDepartment.trim(),
     acceptedRules: draft.acceptedRules,
     confirmedNoSelfNominations: draft.confirmedNoSelfNominations,
-    nominations: COMMUNITY_AWARD_CATEGORIES.map((awardCategory) => {
+    nominations: startedAwards(draft).map((awardCategory) => {
       const entry = draft.community[awardCategory];
       const members = entry.cliqueMembers.map((member) => ({ name: member.name.trim(), department: member.department.trim() }));
       return {

@@ -7,6 +7,7 @@ import {
   communityNomination,
   legacyNomination,
   loginAsAdmin,
+  queryDatabase,
   staffEmail,
 } from "./helpers.mts";
 
@@ -60,6 +61,27 @@ describe("POST /api/nominations", () => {
       assert.equal(result.status, 201, JSON.stringify(result.body));
       assert.equal(result.body.success, true);
       assert.equal(result.body.submittedCount, COMMUNITY_AWARD_CATEGORIES.length);
+    });
+
+    it("accepts a set that leaves awards out, and stores only what was sent", async () => {
+      const voterEmail = staffEmail("some-awards");
+      const body = communityNomination({ voterEmail });
+      const chosen = (body.nominations as Array<Record<string, unknown>>).slice(3, 5);
+      const result = await submit({ ...body, nominations: chosen });
+      assert.equal(result.status, 201, JSON.stringify(result.body));
+      assert.equal(result.body.submittedCount, 2);
+      const rows = await queryDatabase("SELECT award_category FROM nominations WHERE voter_email = $1 ORDER BY award_category", [voterEmail]);
+      assert.deepEqual(rows.map((row) => row.award_category), chosen.map((item) => item.awardCategory).sort());
+
+      const theRest = await submit({ ...body, nominations: (body.nominations as unknown[]).slice(5) });
+      assert.equal(theRest.status, 409, "one set per email, so the awards left out cannot follow later");
+    });
+
+    it("rejects a set with nobody in it, or with the same award twice (400)", async () => {
+      const body = communityNomination();
+      const [first, second] = body.nominations as Array<Record<string, unknown>>;
+      assert.equal((await submit({ ...body, nominations: [] })).status, 400);
+      assert.equal((await submit({ ...body, nominations: [first, { ...second, awardCategory: first.awardCategory }] })).status, 400);
     });
 
     it("rejects a duplicate for the same voter, category and nominee, ignoring case and whitespace (409)", async () => {
