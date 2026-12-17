@@ -10,10 +10,17 @@ export function isCalendarDay(value: unknown): value is string {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
+const inLagos = (now: Date) => new Date(now.getTime() + LAGOS_OFFSET_MS).toISOString().slice(0, 10);
+
+/** Today at this hour in Lagos, or null when it is not that late yet. */
+export function sinceHourToday(hour: number, now = new Date()): Date | null {
+  const moment = new Date(Date.parse(`${inLagos(now)}T00:00:00Z`) + hour * 60 * 60 * 1000 - LAGOS_OFFSET_MS);
+  return moment <= now ? moment : null;
+}
+
 /** "Friday 8 January" until that day is over in Lagos, then "". */
 export function upcomingDay(day: string | null, now = new Date()): string {
-  const today = new Date(now.getTime() + LAGOS_OFFSET_MS).toISOString().slice(0, 10);
-  if (!day || day < today) return "";
+  if (!day || day < inLagos(now)) return "";
   const date = new Date(`${day}T00:00:00Z`);
   const part = (options: Intl.DateTimeFormatOptions) => date.toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
   return `${part({ weekday: "long" })} ${date.getUTCDate()} ${part({ month: "long" })}`;

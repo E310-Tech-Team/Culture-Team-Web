@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { exactPerson, findPeople, type Person } from "@/lib/people";
 
 type Props = {
@@ -21,7 +21,19 @@ type Props = {
 const LETTERS_NEEDED = 2;
 const MOST_SHOWN = 6;
 
+/** The name is uncovered from the left, the way a pen writes it. The line under it stays. */
+function sign(line: HTMLInputElement | null): void {
+  if (!line || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const underline = "100% 6px";
+  const mask = { maskImage: "linear-gradient(#000 0 0), linear-gradient(#000 0 0)", maskPosition: "0 0, 0 100%", maskRepeat: "no-repeat" };
+  line.animate(
+    [{ ...mask, maskSize: `0% calc(100% - 6px), ${underline}` }, { ...mask, maskSize: `100% calc(100% - 6px), ${underline}` }],
+    { duration: 650, easing: "cubic-bezier(0.5, 0, 0.3, 1)" },
+  );
+}
+
 export function NameLine({ id, label, value, onChange, placeholder = "Full name", people = [], department, onPick, hasStaffList = false }: Props) {
+  const line = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [active, setActive] = useState(0);
   const isSearching = people.length > 0 && value.trim().length >= LETTERS_NEEDED;
@@ -32,6 +44,7 @@ export function NameLine({ id, label, value, onChange, placeholder = "Full name"
   const pick = (person: Person) => {
     onPick?.(person);
     setIsOpen(false);
+    sign(line.current);
   };
 
   const move = (by: number) => {
@@ -59,6 +72,7 @@ export function NameLine({ id, label, value, onChange, placeholder = "Full name"
     <div className="relative min-w-0">
       <label htmlFor={id} className="font-bold">{label}</label>
       <input
+        ref={line}
         id={id}
         {...(people.length > 0 && {
           role: "combobox",

@@ -37,8 +37,7 @@ export function ManagerRoster({ roster, busy, onSave, onUpload, onToggle }: Prop
   };
 
   return (
-    <section aria-labelledby="roster-heading" className="mt-20">
-      <h2 id="roster-heading" className="wide text-title">Staff list</h2>
+    <>
       <p className="mt-4 max-w-[62ch] text-muted">
         These names are suggested when people nominate, and only to someone signed in with a company email. Managers on the
         list can also send LEGACY Champion nominations. Turning someone off takes their name away and signs them out.
@@ -46,7 +45,7 @@ export function ManagerRoster({ roster, busy, onSave, onUpload, onToggle }: Prop
 
       <StaffUpload listed={roster.filter(({ active }) => active).map(({ email }) => email)} busy={busy} onUpload={onUpload} />
 
-      <h3 className="mt-12 text-lead font-bold">Add or correct one person</h3>
+      <h2 className="mt-12 text-lead font-bold">Add or correct one person</h2>
       <form onSubmit={save} className="mt-4 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto]">
         <div>
           <label htmlFor="roster-name" className="label">Full name</label>
@@ -72,7 +71,7 @@ export function ManagerRoster({ roster, busy, onSave, onUpload, onToggle }: Prop
 
       {roster.length === 0 ? <p className="mt-8 border-t-2 border-ink pt-5 text-muted">Nobody is on the list yet.</p> : (
         <>
-          <h3 className="mt-12 mb-4 text-lead font-bold">{managers.length} {managers.length === 1 ? "manager" : "managers"}</h3>
+          <h2 className="mt-12 mb-4 text-lead font-bold">{managers.length} {managers.length === 1 ? "manager" : "managers"}</h2>
           {managers.length > 0 ? <Members members={managers} {...rows} /> : <p className="max-w-[62ch] text-muted">Nobody can nominate a LEGACY Champion yet. Open the list below and make someone a manager.</p>}
           {others.length > 0 && (
             <details className="mt-8">
@@ -82,7 +81,7 @@ export function ManagerRoster({ roster, busy, onSave, onUpload, onToggle }: Prop
           )}
         </>
       )}
-    </section>
+    </>
   );
 }
 

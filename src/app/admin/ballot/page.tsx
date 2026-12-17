@@ -4,13 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BallotCategoryEditor, needsFinalists, type CategoryDraft } from "@/components/admin/BallotCategoryEditor";
 import { ClosingDatesForm } from "@/components/admin/ClosingDatesForm";
-import { ManagerRoster, type RosterMember } from "@/components/admin/ManagerRoster";
+import { NomineeNotices } from "@/components/admin/NomineeNotices";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import type { ClosingDates } from "@/lib/closingDates";
 import { RequestError, requestJson, sendJson } from "@/lib/requestJson";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/savedDraft";
-import type { StaffRow } from "@/lib/staffFile";
 import { tallyByAward, type Standing } from "@/lib/tally";
 import type { NominationSubmission } from "@/lib/types";
 
@@ -60,18 +59,18 @@ export default function AdminBallotPage() {
   const [ballot, setBallot] = useState<Ballot | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [dates, setDates] = useState<ClosingDates>({ nominationsCloseOn: null, votingClosesOn: null });
+  const [notices, setNotices] = useState({ tellNominees: false, peopleTold: 0 });
   const [edited, setEdited] = useState(false);
   const [unsaved, setUnsaved] = useState<UnsavedEdits | null>(null);
   const [savedVersion, setSavedVersion] = useState("");
   const [tally, setTally] = useState<Map<string, Standing[]>>(new Map());
-  const [roster, setRoster] = useState<RosterMember[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
   const loadBallot = useCallback(async () => {
     const data = await requestJson("/api/admin/ballot");
-    const settings = data.settings as ({ title?: string; instructions?: string; isLive?: boolean } & ClosingDates) | undefined;
+    const settings = data.settings as ({ title?: string; instructions?: string; isLive?: boolean; tellNominees: boolean; peopleTold: number } & ClosingDates) | undefined;
     const saved = {
       title: settings?.title || "End-of-Year Finalists",
       instructions: settings?.instructions || "",
@@ -80,18 +79,17 @@ export default function AdminBallotPage() {
     setBallot(saved);
     setSavedVersion(JSON.stringify(saved, (key, value) => (key === "votes" ? undefined : value)));
     setIsLive(settings?.isLive === true);
-    if (settings) setDates({ nominationsCloseOn: settings.nominationsCloseOn, votingClosesOn: settings.votingClosesOn });
+    if (settings) {
+      setDates({ nominationsCloseOn: settings.nominationsCloseOn, votingClosesOn: settings.votingClosesOn });
+      setNotices({ tellNominees: settings.tellNominees, peopleTold: settings.peopleTold });
+    }
     setEdited(false);
-  }, []);
-
-  const loadRoster = useCallback(async () => {
-    setRoster((await requestJson("/api/admin/roster")).staff as RosterMember[]);
   }, []);
 
   const open = useCallback(async () => {
     setError("");
     try {
-      const [nominations] = await Promise.all([requestJson("/api/nominations"), loadBallot(), loadRoster()]);
+      const [nominations] = await Promise.all([requestJson("/api/nominations"), loadBallot()]);
       setTally(tallyByAward(nominations.nominations as NominationSubmission[]));
       setUnsaved(readUnsavedEdits());
       setAccess("ready");
@@ -99,7 +97,7 @@ export default function AdminBallotPage() {
       if (openError instanceof RequestError && openError.status === 401) setAccess("signed-out");
       else setError(openError instanceof Error ? openError.message : "Unable to open the ballot.");
     }
-  }, [loadBallot, loadRoster]);
+  }, [loadBallot]);
 
   useEffect(() => {
     const first = window.setTimeout(() => void open(), 0);
@@ -161,23 +159,15 @@ export default function AdminBallotPage() {
     return "Dates saved.";
   });
 
-  const saveMember = (member: Omit<RosterMember, "active">) => run(async () => {
-    await requestJson("/api/admin/roster", sendJson("POST", member));
-    await loadRoster();
-    return `${member.displayName} is on the list${member.role === "manager" ? " as a manager" : ""}.`;
-  });
-
-  const uploadStaff = (people: StaffRow[]) => run(async () => {
-    const { added, updated, turnedOff } = await requestJson("/api/admin/roster/import", sendJson("POST", { people }));
-    await loadRoster();
-    return `Staff list saved: ${added} added, ${updated} updated.${turnedOff ? ` ${turnedOff} of them stay turned off.` : ""}`;
-  });
-
-  const toggleMember = (member: RosterMember) => void run(async () => {
-    await requestJson("/api/admin/roster", sendJson("PATCH", { email: member.email, active: !member.active }));
-    await loadRoster();
-    return `${member.displayName} is turned ${member.active ? "off" : "on"}.`;
-  });
+  const toggleNotices = () => {
+    const tellNominees = !notices.tellNominees;
+    if (tellNominees && !window.confirm("Email nominees from today? Everyone nominated before 4 pm today gets a message this afternoon or evening.")) return;
+    void run(async () => {
+      await requestJson("/api/admin/notices", sendJson("PUT", { tellNominees }));
+      setNotices({ ...notices, tellNominees });
+      return tellNominees ? "Nominees will be told from 4 pm each day." : "Nominees will not be told.";
+    });
+  };
 
   const changeCategory = (index: number, change: Partial<CategoryDraft>) => ballot && edit({
     ...ballot,
@@ -231,6 +221,7 @@ export default function AdminBallotPage() {
             )}
 
             <ClosingDatesForm dates={dates} busy={busy} onSave={saveDates} />
+            <NomineeNotices isOn={notices.tellNominees} peopleTold={notices.peopleTold} busy={busy} onToggle={toggleNotices} />
 
             <form id="ballot-form" onSubmit={saveBallot} noValidate className="mt-12">
               <fieldset disabled={isLive || busy} className="min-w-0">
@@ -267,8 +258,6 @@ export default function AdminBallotPage() {
                 </button>
               </fieldset>
             </form>
-
-            <ManagerRoster roster={roster} busy={busy} onSave={saveMember} onUpload={uploadStaff} onToggle={toggleMember} />
 
             <div className={`sticky bottom-0 z-10 flex flex-col gap-3 bg-paper sm:flex-row sm:items-center sm:justify-between ${edited || notice || error ? "mt-10 border-t-2 border-ink py-4" : ""}`}>
               {error && <p role="alert" className="error">{error}</p>}

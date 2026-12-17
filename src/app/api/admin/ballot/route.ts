@@ -9,7 +9,8 @@ export async function GET() {
     const [settings, categories] = await Promise.all([
       pool.query(
         `SELECT title, instructions, is_live AS "isLive", to_char(nominations_close_on, 'YYYY-MM-DD') AS "nominationsCloseOn",
-                to_char(voting_closes_on, 'YYYY-MM-DD') AS "votingClosesOn"
+                to_char(voting_closes_on, 'YYYY-MM-DD') AS "votingClosesOn", tell_nominees AS "tellNominees",
+                (SELECT count(DISTINCT email)::int FROM nominee_notices) AS "peopleTold"
            FROM ballot_settings WHERE singleton = TRUE`,
       ),
       pool.query(

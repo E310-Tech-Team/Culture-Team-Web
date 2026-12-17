@@ -53,7 +53,7 @@ export function StaffEmailGate({ onContinue, knownEmail = "" }: Props) {
           required
           readOnly={Boolean(knownEmail)}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? "staff-work-email-error" : undefined}
+          aria-describedby={error ? "staff-work-email-error staff-work-email-why" : "staff-work-email-why"}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="name@r4cglobal.org"
@@ -62,6 +62,7 @@ export function StaffEmailGate({ onContinue, knownEmail = "" }: Props) {
         <button type="submit" disabled={loading} className="btn whitespace-nowrap">{loading ? "Sending" : "Email me a code"}</button>
       </div>
       {error && <p id="staff-work-email-error" role="alert" className="error mt-4">{error}</p>}
+      <p id="staff-work-email-why" className="mt-4 text-muted">The code goes to your own inbox, so nobody can use your name for cruise.</p>
     </form>
   );
 }

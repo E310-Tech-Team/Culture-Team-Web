@@ -1,7 +1,7 @@
 # 05 · Backend Schema and API Surface
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** current hardening branch · schema from `db/migrations/001_awards.sql` as modified by `002`–`009`
+**Verified against:** current hardening branch · schema from `db/migrations/001_awards.sql` as modified by `002`–`010`
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -68,7 +68,13 @@ erDiagram
     boolean is_live
     date nominations_close_on
     date voting_closes_on
+    boolean tell_nominees
     timestamptz updated_at
+  }
+  nominee_notices {
+    text email PK
+    text award_category PK
+    timestamptz told_at
   }
   ballot_categories {
     uuid id PK
@@ -190,6 +196,7 @@ Indexes:
 | `is_live` | BOOLEAN | NOT NULL | FALSE |
 | `nominations_close_on` | DATE | Added by `008`. Last day to nominate, shown to staff only | NULL |
 | `voting_closes_on` | DATE | Added by `008`. Last day to vote, shown to staff only | NULL |
+| `tell_nominees` | BOOLEAN | NOT NULL. Added by `010`. Nominees are written to while this is on | FALSE |
 | `updated_at` | TIMESTAMPTZ | NOT NULL | `now()` |
 
 ### 2.6 `ballot_categories`
@@ -248,7 +255,19 @@ One row for each code sent. Entering the code turns the same row into that brows
 
 Index: `vote_email_proofs_email_idx (email, created_at)`. Codes never entered are deleted after a day, which is how long they count towards the daily limit, and sign-ins once they run out, whenever a code is asked for. Signing out deletes the row; turning someone off in the staff list deletes all of theirs. To let someone blocked by a limit try again at once: `DELETE FROM vote_email_proofs WHERE email = '<address>'`.
 
-### 2.10 Dropped tables
+### 2.10 `nominee_notices` — who was told about which award
+
+Added by `010`. A row is written just before the email goes out, and removed again if the mail server says "not now".
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `email` | TEXT | PK with `award_category` | The nominee's address on the staff list |
+| `award_category` | TEXT | PK with `email` | So nobody hears about the same award twice, however many people chose them |
+| `told_at` | TIMESTAMPTZ | NOT NULL, default `now()` | |
+
+No foreign keys, and no column that points at a nomination: the table cannot say who nominated anyone.
+
+### 2.11 Dropped tables
 
 `001_awards.sql` still creates `staff_email_otp_challenges` and `staff_email_sessions`; `003_remove_staff_email_otp.sql` drops them in the same migration run. They do not exist in a migrated database and nothing references them. Because this happens on every deploy, a new table must never take either name. **Proposed:** remove them from `001` once every environment has run `003`.
 
@@ -260,7 +279,7 @@ Index: `vote_email_proofs_email_idx (email, created_at)`. Codes never entered ar
 2. Seed the 14 community categories with keys, titles, descriptions and sort order (`ON CONFLICT (category_key) DO NOTHING`).
 3. If `data/nominations.json` exists, import each record into `nominations` keyed by `source_id` (`ON CONFLICT DO NOTHING`). The file is absent in this repository.
 4. Execute `002` (delete known demo rows by `source_id`) and `003` (drop retired OTP tables).
-5. Execute `004` (department-aware LEGACY duplicate key), `005` (drop admin password hashes), `006` (disable the retired award and update its description), `007` (codes and sign-ins), `008` (closing dates) and `009` (who was nominated). A new file has to be added to the list in the script.
+5. Execute `004` (department-aware LEGACY duplicate key), `005` (drop admin password hashes), `006` (disable the retired award and update its description), `007` (codes and sign-ins), `008` (closing dates), `009` (who was nominated) and `010` (who was told). A new file has to be added to the list in the script.
 
 Safe to run on every deploy. The community list contains 14 categories.
 
@@ -306,6 +325,7 @@ The login route requires both an allowlisted email and the server-side `ADMIN_AC
 | `GET /api/admin/roster` | Admin | — | `200 { staff: [{ email, displayName, department, role, active }] }` ordered by name | `401` · `500` |
 | `POST /api/admin/roster` | Admin | `{ email, displayName, department?, role: "staff"\|"manager" }` | `200 { staff }` (upsert by email, sets `active = true`) | `400` bad email/name/role · `401` · `500` |
 | `POST /api/admin/roster/import` | Admin | `{ people: [{ email, name, department }] }`, 1 to 2000, each email once. Other fields are ignored | `200 { added, updated, turnedOff }`; `turnedOff` counts the people in the file who stay turned off. New people join as `staff`; `role` and `active` of people already listed are left alone | `400` if any person is not valid, and then nothing is saved · `401` · `500` |
+| `GET /api/staff/mail` | Proof | — | `200 { awards: string[] }`: the awards this person was told about, oldest first. `Cache-Control: private, no-store` | `401` `codeNeeded` · `500` |
 | `GET /api/staff` | Proof | — | `200 { email, me: { name, department } \| null, people: [{ name, department }] }`: who is signed in, and every other active person, without email addresses. `Cache-Control: private, no-store` | `401` `codeNeeded` · `500` |
 | `POST /api/staff/sign-out` | Public (acts on cookie) | — | `200 { success }`; deletes this browser's sign-in and clears the staff part of the cookie | `500` |
 | `PATCH /api/admin/roster` | Admin | `{ email, active: boolean }` | `200 { success }`. `false` also signs the person out everywhere | `400` · `404` unknown email · `401` · `500` |
@@ -314,10 +334,11 @@ The login route requires both an allowlisted email and the server-side `ADMIN_AC
 
 | Method & path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `GET /api/admin/ballot` | Admin | — | `200 { settings: { title, instructions, isLive, nominationsCloseOn, votingClosesOn }, categories: [{ id, categoryKey, title, description, isEnabled, sortOrder, finalists: [{ id, displayName, department, details, photoUrl, isActive, sortOrder, votes }] }] }` | `401` · `500` |
+| `GET /api/admin/ballot` | Admin | — | `200 { settings: { title, instructions, isLive, nominationsCloseOn, votingClosesOn, tellNominees, peopleTold }, categories: [{ id, categoryKey, title, description, isEnabled, sortOrder, finalists: [{ id, displayName, department, details, photoUrl, isActive, sortOrder, votes }] }] }` | `401` · `500` |
 | `PUT /api/admin/ballot` | Admin | `{ title?, instructions?, categories: [{ categoryKey, title, description, isEnabled?, finalists: [{ displayName, department, details, photoUrl, isActive? }] }] }` | `200 { success }`; one transaction: upsert categories by key, upsert finalists by `(category, name)`, deactivate finalists not listed, disable categories not listed, update settings | `400` limits/shape · `409` ballot is live · `401` · `500` |
 | `PATCH /api/admin/ballot` | Admin | `{ isLive: boolean }` | `200 { isLive }` | `400` readiness check fails when opening · `401` · `500` |
 | `PUT /api/admin/dates` | Admin | `{ nominationsCloseOn, votingClosesOn }`, each `YYYY-MM-DD` or `null` | `200 { nominationsCloseOn, votingClosesOn }`; allowed while voting is open | `400` not a real day · `401` · `500` |
+| `PUT /api/admin/notices` | Admin | `{ tellNominees: boolean }` | `200 { tellNominees }`. Anything due is sent right after the reply | `400` not a boolean · `401` · `500` |
 
 ### 4.5 Public finalists
 

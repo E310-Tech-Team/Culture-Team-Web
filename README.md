@@ -34,7 +34,9 @@ The `docs/` folder holds the six core documents, each verified against the code.
 - Community nominations use a 14-step flow: staff nominate someone for an award or skip it, then send everything together at the final step. At least one award is needed. Each category displays its recognition criteria during nominations and finalist voting. Best Friendship Clique is a group nomination: staff enter each member's full name and department plus one reason, without a separate nominee or group name. Best Catchphrase requires the exact phrase, the colleague who says it, and their department. The batch is stored in one database transaction, and answers are kept on the device for 14 days, even if the browser is closed.
 - Each email can send one set of community nominations and one set of LEGACY nominations.
 - Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and proven work email, and link nominees to their staff record. Existing anonymous records retain their original status.
-- LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. Migrations 009–010 seed the manager roster supplied for this cycle; review display names in the admin portal. The form asks the PDF's single guiding question, requires at least two nominee entries with a department selected from the approved list and an evidence-based response for each, and submits the group in one transaction. Managers can submit nominees across departments, including the same nominee in different departments, but may list a nominee only once per department. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
+- LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two nominee entries with a department selected from the approved list and an evidence-based response for each, and submits the group in one transaction. Managers can submit nominees across departments, including the same nominee in different departments, but may list a nominee only once per department. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
+- Each award starts as a card: flick it right to nominate someone or left to skip, or use the two buttons.
+- Once an admin turns it on, people who were nominated for a community award get one email a day naming the award, never who chose them or why. `/mail` shows the same as sealed letters to open.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
 - **Server-side admin access**: Admins sign in with an email from the three-address allowlist; sessions use an HttpOnly cookie.
@@ -105,7 +107,7 @@ For production, configure `DATABASE_URL` (or `POSTGRES_URL` when using the Verce
 
 On Vercel, add these values under **Project Settings → Environment Variables** for each environment you deploy (Preview and Production are separate). `ADMIN_EMAILS` is not a database setting and must contain exactly three unique email addresses. Use the pooled `POSTGRES_URL` provided by the Supabase integration for app requests, or configure `DATABASE_URL` with a pooled connection endpoint, and set `DATABASE_POOL_MAX` low (typically `1` or `2`) for serverless instances. The migration script uses `POSTGRES_URL_NON_POOLING` when `DATABASE_URL` is absent. Apply migrations with `npm run db:migrate:deploy` before switching traffic. Admin sign-in does not need a mail server, but finalist voting does: set the `SMTP_` variables too. Vercel's serverless instances do not share in-memory rate-limit state, so use a high-entropy password and rotate it after temporary access ends.
 
-The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL` or the supported Vercel Postgres URL variables, run `npm run db:migrate:deploy` before starting the application. The script is idempotent and safe to rerun: it applies `db/migrations/001_awards.sql`, seeds the 14 community categories, removes early demo nominations (`002`) and retired email-code tables (`003`), and applies updates `004`–`010`, including the nominee-email and LEGACY manager roster updates. If a `data/nominations.json` export from the pre-database version is placed next to the script it is imported once; the repository does not ship one. The sample Docker password is for local development only.
+The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL` or the supported Vercel Postgres URL variables, run `npm run db:migrate:deploy` before starting the application. The script is idempotent and safe to rerun: it applies `db/migrations/001_awards.sql`, seeds the 14 community categories, removes early demo nominations (`002`) and retired email-code tables (`003`), and applies updates `004`–`009`. Managers are marked on `/admin/ballot`, never in a migration: the repository is public, and a migration would undo an admin's changes on every update. If a `data/nominations.json` export from the pre-database version is placed next to the script it is imported once; the repository does not ship one. The sample Docker password is for local development only.
 
 Community nominations are not controlled by the finalist ballot's open/closed setting. If a submission returns a server error, verify the production PostgreSQL service and `DATABASE_URL`, then ensure migrations have been applied; that error does not mean nominations are closed.
 
@@ -172,7 +174,7 @@ npm test
 
 The suite covers the rules in [PRD §7](docs/01-PRD.md#7-functional-rules-the-system-enforces): the company-email gate, manager-only LEGACY nominations, duplicate nominations and votes, ballot publish readiness, edit locking while live, vote completeness, the codes that prove an address, who can read the staff list, admin 401s and the rate limits. Type-check with `npx tsc --noEmit` and lint with `npm run lint`.
 
-Every push to `main` and every pull request runs lint, type-check, build and the tests in GitHub Actions against a `postgres:17-alpine` service.
+The live site follows the `production` branch, so send changes for it there. Every push to `main` or `production` and every pull request runs lint, type-check, build and the tests in GitHub Actions against a `postgres:17-alpine` service.
 
 ---
 
@@ -203,9 +205,11 @@ Culture-Team-Web/
 │   │   ├── nominate/page.tsx        # Awards overview
 │   │   ├── voting/page.tsx          # Staff nomination form
 │   │   ├── finalists/page.tsx       # Public finalist ballot
+│   │   ├── mail/page.tsx            # Letters to people who were nominated
 │   │   ├── admin/
 │   │   │   ├── page.tsx             # Sign-in, nominations dashboard, inspector, CSV export
-│   │   │   └── ballot/page.tsx      # Ballot editor, publish/close, staff list
+│   │   │   ├── staff/page.tsx       # Staff list and the upload from HR
+│   │   │   └── ballot/page.tsx      # Ballot editor, publish/close
 │   │   └── api/
 │   │       ├── auth/{login,logout,me}/route.ts
 │   │       ├── nominations/route.ts          # GET (admin) and POST (staff)
@@ -213,7 +217,8 @@ Culture-Team-Web/
 │   │       ├── admin/ballot/route.ts         # GET, PUT, PATCH (admin)
 │   │       ├── admin/roster/route.ts         # GET, POST, PATCH (admin)
 │   │       ├── admin/roster/import/route.ts  # POST: HR's staff file (admin)
-│   │       ├── staff/{route,sign-out/route}.ts  # Who is signed in, and colleagues to pick from
+│   │       ├── admin/notices/route.ts        # PUT: start or stop the emails to nominees (admin)
+│   │       ├── staff/{route,sign-out/route,mail/route}.ts  # Who is signed in, colleagues to pick from, their letters
 │   │       └── finalists/{route,status/route,code/route,code/verify/route,vote/route}.ts
 │   ├── components/
 │   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx
@@ -223,6 +228,8 @@ Culture-Team-Web/
 │       ├── auth.ts                  # Admin sessions (HttpOnly cookie, 8 h)
 │       ├── sessionCookie.ts         # The one cookie: admin session and staff sign-in
 │       ├── voteProof.ts, voteMail.ts  # The code that proves an address, and sending it
+│       ├── nomineeNotices.ts, nomineeMail.ts  # Who is told they were nominated, when, and in what words
+│       ├── mailer.ts                # The one connection to the mail server
 │       ├── companyEmail.ts          # The @r4cglobal.org pattern
 │       ├── db.ts                    # pg Pool singleton
 │       ├── useReliableSubmit.ts     # Keeps a submission and re-sends it until it is answered
