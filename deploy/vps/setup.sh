@@ -53,7 +53,7 @@ status_of() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 --resolve "$H
 # Prints FILE with the include line added after server_name in the server block that has both
 # HOST and port 443. With "find" as $2, prints only that line's number.
 site_with_include() {
-    awk -v host="$HOST" -v include="    $INCLUDE" -v mode="${2:-}" '
+    awk -v host="$HOST" -v added="    $INCLUDE" -v mode="${2:-}" '
         { text[NR] = $0; line = $0; sub(/#.*/, "", line) }
         depth == 0 && line ~ /^[ \t]*server[ \t]*(\{|$)/ { name = 0; tls = 0 }
         line ~ /^[ \t]*server_name[ \t]/ {
@@ -68,7 +68,7 @@ site_with_include() {
         }
         END {
             if (mode == "find") { if (found) print found; exit }
-            for (i = 1; i <= NR; i++) { print text[i]; if (i == found) print include }
+            for (i = 1; i <= NR; i++) { print text[i]; if (i == found) print added }
         }' "$1"
 }
 
