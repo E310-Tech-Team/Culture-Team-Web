@@ -98,7 +98,7 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
         <p className="font-bold lg:mb-3">{done} of {TOTAL} done</p>
         <progress value={done} max={TOTAL} aria-label="Awards completed" className="mt-2 block h-2 w-full appearance-none border border-ink bg-paper lg:hidden [&::-moz-progress-bar]:bg-ink [&::-webkit-progress-bar]:bg-paper [&::-webkit-progress-value]:bg-ink" />
         <details key={step} className="mt-3 lg:hidden">
-          <summary className="link inline-block list-none py-2 text-sm [&::-webkit-details-marker]:hidden">See all awards</summary>
+          <summary className="link inline-block list-none py-3 text-sm [&::-webkit-details-marker]:hidden">See all awards</summary>
           <nav aria-label="Awards" className="mt-2">{steps}</nav>
         </details>
         <nav aria-label="Awards" className="hidden lg:block">{steps}</nav>

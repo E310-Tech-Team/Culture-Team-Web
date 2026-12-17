@@ -30,6 +30,11 @@ services:
       SESSION_COOKIE_SECURE: "true"
       ADMIN_EMAILS: ${ADMIN_EMAILS:?Set ADMIN_EMAILS in .env.production}
       ADMIN_ACCESS_PASSWORD: ${ADMIN_ACCESS_PASSWORD:?Set ADMIN_ACCESS_PASSWORD in .env.production}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
       RATE_LIMIT_TRUSTED_PROXIES: ${RATE_LIMIT_TRUSTED_PROXIES:-1}
     ports:
       # Loopback only: Docker-published ports bypass ufw, and the rate limiter trusts the proxy.

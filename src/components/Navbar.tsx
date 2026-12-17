@@ -35,7 +35,7 @@ export function Navbar() {
               key={href}
               href={href}
               aria-current={pathname === href ? "page" : undefined}
-              className="py-2 font-semibold decoration-2 underline-offset-8 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-4"
+              className="py-2.5 font-semibold decoration-2 underline-offset-8 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-4"
             >
               {label}
             </Link>

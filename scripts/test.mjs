@@ -8,8 +8,8 @@
  *      tests exercise exactly the tables, indexes and seed data production gets.
  *   3. Builds the app unless SKIP_BUILD=1, then starts the standalone production server
  *      (the same `server.js` the Dockerfile runs) on TEST_PORT (default 3177) with test-only
- *      admin allowlist. Static assets are not copied next to it, so the API is what is
- *      under test, not the pages' images or styles.
+ *      admin allowlist and a fake mail server (scripts/testMailServer.mjs). Static assets are
+ *      not copied next to it, so the API is what is under test, not the pages' images or styles.
  *   4. Runs every tests/api/*.test.mts file with the Node test runner, one file at a time,
  *      so files that reconfigure the ballot cannot interfere with each other.
  *   5. Stops the server and exits with the test runner's exit code.
@@ -18,14 +18,17 @@
  * the connection string, so no extra database or CREATEDB privilege is needed.
  */
 import { spawn } from "node:child_process";
-import { readdir } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { startTestMailServer } from "./testMailServer.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TEST_SCHEMA = "culture_test";
 const TEST_PORT = Number(process.env.TEST_PORT || 3177);
+const TEST_MAIL_PORT = TEST_PORT + 1;
 const TEST_HOST = "127.0.0.1";
 const TEST_ADMIN_EMAIL = "admin@r4cglobal.org";
 const TEST_ADMIN_EMAILS = [
@@ -154,6 +157,9 @@ if (process.env.SKIP_BUILD === "1") {
   if (buildExit !== 0) process.exit(buildExit);
 }
 
+const mailFolder = await mkdtemp(path.join(tmpdir(), "culture-test-mail-"));
+const mailServer = await startTestMailServer(TEST_MAIL_PORT, TEST_HOST, mailFolder);
+
 console.log(`[test] starting the app on ${baseUrl}`);
 const server = spawn(process.execPath, [standaloneServer], {
   cwd: root,
@@ -167,11 +173,18 @@ const server = spawn(process.execPath, [standaloneServer], {
     ADMIN_EMAILS: TEST_ADMIN_EMAILS,
     ADMIN_ACCESS_PASSWORD: TEST_ADMIN_ACCESS_PASSWORD,
     SESSION_COOKIE_SECURE: "false",
+    SMTP_HOST: TEST_HOST,
+    SMTP_PORT: String(TEST_MAIL_PORT),
+    SMTP_USER: "awards@r4cglobal.org",
+    SMTP_PASSWORD: "test-only-mail-password",
+    SMTP_FROM: "awards@r4cglobal.org",
   },
 });
 
 const shutdown = async (code) => {
   await stopServer(server);
+  mailServer.close();
+  await rm(mailFolder, { recursive: true, force: true });
   process.exit(code);
 };
 process.on("SIGINT", () => void shutdown(130));
@@ -192,6 +205,7 @@ try {
         TEST_ADMIN_EMAIL,
         TEST_ADMIN_ACCESS_PASSWORD,
         TEST_DATABASE_URL: testDatabaseUrl,
+        TEST_MAIL_FOLDER: mailFolder,
       },
     },
   );

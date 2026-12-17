@@ -7,6 +7,9 @@
  */
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import pg from "pg";
 import { COMMUNITY_AWARD_CATEGORIES, LEGACY_DEPARTMENTS } from "../../src/lib/types.ts";
 
 export const BASE_URL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3177";
@@ -239,6 +242,46 @@ export function publishBallot(cookie: string): Promise<ApiResult<ApiEnvelope>> {
   return api("/api/admin/ballot", { method: "PATCH", cookie, body: { isLive: true } });
 }
 
+export interface CodeEnvelope extends ApiEnvelope {
+  alreadySent?: boolean;
+}
+
+export function requestCode(email: string, options: Pick<ApiOptions, "cookie" | "ip"> = {}): Promise<ApiResult<CodeEnvelope>> {
+  return api("/api/finalists/code", { method: "POST", body: { email }, ...options });
+}
+
+export function enterCode(code: string, cookie?: string): Promise<ApiResult<ApiEnvelope & { email?: string }>> {
+  return api("/api/finalists/code/verify", { method: "POST", body: { code }, cookie });
+}
+
+/** The code in the latest message to this address. */
+export async function mailedCode(email: string): Promise<string> {
+  const message = await readFile(path.join(process.env.TEST_MAIL_FOLDER ?? "", email.trim().toLowerCase()), "utf8");
+  const code = /^Subject: (\d{6}) /m.exec(message)?.[1];
+  assert.ok(code, `expected a code in the message to ${email}`);
+  return code;
+}
+
+/** Goes through the real steps: ask for a code, read it from the mailbox, enter it. Returns the cookie to vote with. */
+export async function proveEmail(email: string, cookie?: string): Promise<string> {
+  const asked = await requestCode(email, { cookie });
+  assert.equal(asked.status, 200, `asking for a code failed: ${JSON.stringify(asked.body)}`);
+  const entered = await enterCode(await mailedCode(email), sessionCookie(asked.headers));
+  assert.equal(entered.status, 200, `entering the code failed: ${JSON.stringify(entered.body)}`);
+  return sessionCookie(entered.headers);
+}
+
+/** For what only time can do otherwise, such as a code running out. */
+export async function queryDatabase(sql: string, values: unknown[]): Promise<Array<Record<string, unknown>>> {
+  const client = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+  await client.connect();
+  try {
+    return (await client.query(sql, values)).rows;
+  } finally {
+    await client.end();
+  }
+}
+
 export interface PublicFinalist {
   id: string;
   displayName: string;
@@ -256,7 +299,7 @@ export interface PublicBallotEnvelope extends ApiEnvelope {
 }
 
 export async function readPublicBallot(): Promise<PublicCategory[]> {
-  const result = await api<PublicBallotEnvelope>(`/api/finalists?email=${encodeURIComponent(staffEmail("reader"))}`);
+  const result = await api<PublicBallotEnvelope>("/api/finalists", { cookie: await proveEmail(staffEmail("reader")) });
   assert.equal(result.status, 200, `reading the public ballot failed: ${JSON.stringify(result.body)}`);
   assert.ok(result.body.ballot, "expected a live ballot");
   return result.body.ballot.categories;

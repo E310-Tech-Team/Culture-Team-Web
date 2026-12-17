@@ -41,7 +41,7 @@ describe("POST /api/nominations", () => {
 
   describe("company-email gate", () => {
     it("rejects addresses outside @r4cglobal.org (400)", async () => {
-      for (const voterEmail of ["someone@gmail.com", "someone@r4cglobal.org.evil.com", "someone@r4cglobal.com", ""]) {
+      for (const voterEmail of ["someone@gmail.com", "someone@r4cglobal.org.evil.com", "someone@r4cglobal.com", "someone+2@r4cglobal.org", ""]) {
         const result = await submit(communityNomination({ voterEmail }));
         assert.equal(result.status, 400, `expected ${JSON.stringify(voterEmail)} to be rejected`);
         assert.equal(result.body.success, false);
@@ -74,20 +74,26 @@ describe("POST /api/nominations", () => {
       assert.equal(second.body.success, false);
     });
 
-    it("lets the same voter nominate the same person in a different category (201)", async () => {
-      const voterEmail = staffEmail("multi");
-      const first = await submit(communityNomination({
-        voterEmail,
-        awardCategory: "Foodie of the Year",
-        nomineeName: "Ada Lovelace",
-      }));
-      const second = await submit(communityNomination({
-        voterEmail,
-        awardCategory: "Office Celebrity",
-        nomineeName: "Ada Lovelace",
-      }));
-      assert.equal(first.status, 201);
-      assert.equal(second.status, 201);
+    it("lets one set name the same person in two categories (201)", async () => {
+      const body = communityNomination({ awardCategory: "Foodie of the Year", nomineeName: "Ada Lovelace" });
+      const nominations = (body.nominations as Array<Record<string, unknown>>).map((item) =>
+        item.awardCategory === "Office Celebrity" ? { ...item, nomineeName: "Ada Lovelace" } : item);
+      const result = await submit({ ...body, nominations });
+      assert.equal(result.status, 201, JSON.stringify(result.body));
+    });
+
+    it("takes one set from each address, even when the second names other people (409)", async () => {
+      const voterEmail = staffEmail("twice");
+      assert.equal((await submit(communityNomination({ voterEmail }))).status, 201);
+      const second = await submit(communityNomination({ voterEmail: ` ${voterEmail.toUpperCase()} ` }));
+      assert.equal(second.status, 409);
+      assert.match(second.body.error ?? "", /already sent/i);
+    });
+
+    it("takes one set when two different ones arrive together", async () => {
+      const voterEmail = staffEmail("together");
+      const replies = await Promise.all([submit(communityNomination({ voterEmail })), submit(communityNomination({ voterEmail }))]);
+      assert.deepEqual(replies.map((reply) => reply.status).sort(), [201, 409]);
     });
 
     it("rejects an unknown community category (400)", async () => {
@@ -138,6 +144,16 @@ describe("POST /api/nominations", () => {
     it("accepts a LEGACY nomination from an active manager (201)", async () => {
       const result = await submit(legacyNomination({ voterEmail: managerEmail }));
       assert.equal(result.status, 201, JSON.stringify(result.body));
+    });
+
+    it("takes one LEGACY set from each manager, beside their community set", async () => {
+      const voterEmail = staffEmail("both-tracks");
+      await addRosterMember(adminCookie, { email: voterEmail, role: "manager", displayName: "Busy Manager" });
+      assert.equal((await submit(communityNomination({ voterEmail }))).status, 201);
+      assert.equal((await submit(legacyNomination({ voterEmail }))).status, 201);
+      const second = await submit(legacyNomination({ voterEmail, nomineeName: "Buchi Emecheta" }));
+      assert.equal(second.status, 409);
+      assert.match(second.body.error ?? "", /already sent/i);
     });
 
     it("requires at least two LEGACY nominees (400)", async () => {

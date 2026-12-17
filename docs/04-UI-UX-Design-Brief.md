@@ -77,6 +77,7 @@ Test any type change with a name such as "Ṣọlá Adébáyọ̀".
 | `.link`, `.label`, `.field`, `.check`, `.error` | `globals.css` | Underlined link, form label, 2 px field, checkbox, red error text |
 | `.sign-here` | `globals.css` | The ruled line for a name; always paired with `hand` |
 | `Navbar`, `Footer`, `StaffEmailGate` | `src/components/` | Phone menu is a native `<details>`; below 352 px "Nominate" moves into it |
+| `StaffCodeStep` | `src/components/` | Second half of the email step before a vote. One field, not six boxes: it can be pasted into, read out as one, and filled in by the phone from the email |
 | `AwardCitation` | Home | The "goes to" line. Saves the name to the nomination draft |
 | `LegacyLetters` | Home | Six letters as tabs, with arrow, Home and End keys |
 | `HoldingNotice`, `SavedNote` | `Delivery.tsx` | "Sending", "Still trying" and "You're offline"; "Saved on this device" with a way to clear |
@@ -105,7 +106,7 @@ Slow or dropped connections are normal for this audience, so the interface is de
 2. **Never lose an answer.** Closing the page, a reload or a dead connection all lead back to the same answers.
 3. **Never ask "did that go through?"** An unconfirmed submission keeps trying, says so, and cannot be counted twice.
 4. **Point at the problem.** A blocked submit opens the award or field that needs attention and puts the cursor there.
-5. **Shared computers.** "Clear and start again" sits next to every saved note, and the ballot asks for the email again before showing earlier choices.
+5. **Shared computers.** "Clear and start again" sits next to every saved note, and the ballot asks for the email, and a code sent to it, before showing earlier choices.
 
 How it works is in [03-App-Flow §4](03-App-Flow.md#4-saving-and-recovery).
 

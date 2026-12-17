@@ -7,6 +7,7 @@ import type { HttpMethod } from "./helpers.mts";
 const LOGIN_LIMIT = 10;
 const NOMINATION_LIMIT = 30;
 const VOTE_LIMIT = 20;
+const CODE_LIMIT = 100;
 
 interface Scenario {
   path: string;
@@ -61,8 +62,14 @@ describe("rate limiting", () => {
       method: "POST",
       body: { email: "flood@gmail.com", votes: [] },
       limit: VOTE_LIMIT,
-      processedStatus: 400,
+      processedStatus: 401,
     });
+  });
+
+  it(`processes ${CODE_LIMIT} requests for a code, and ${CODE_LIMIT} tries at one, then answers 429`, async () => {
+    const shared = { method: "POST", limit: CODE_LIMIT, processedStatus: 400 } as const;
+    await expectLimitAfter({ ...shared, path: "/api/finalists/code", body: { email: "flood@gmail.com" } });
+    await expectLimitAfter({ ...shared, path: "/api/finalists/code/verify", body: { code: "000000" } });
   });
 
   it("counts malformed requests against the limit too", async () => {

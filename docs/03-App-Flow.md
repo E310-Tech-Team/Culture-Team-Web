@@ -16,7 +16,7 @@ Routes are written from the app's root. In production everything sits under `/cu
 | `/about` | `src/app/about/page.tsx` | Everyone | How it works, on one page with a side index: the two awards, the LEGACY values, choosing the Champion, how staff voting runs, guidelines | None |
 | `/nominate` | `src/app/nominate/page.tsx` | Everyone | The 14 awards and what each means; each opens the form on that award. Then the LEGACY Champion | None |
 | `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email gate, then the nomination form. Community: one award per step with an index, skip and a review. LEGACY: all nominees on one page | `POST /api/nominations` |
-| `/finalists` | `src/app/finalists/page.tsx` | Staff | Closed screen until the ballot is live, then email gate, then one choice per award | `GET /api/finalists/status` (every 15 s), `GET /api/finalists?email=`, `POST /api/finalists/vote` |
+| `/finalists` | `src/app/finalists/page.tsx` | Staff | Closed screen until the ballot is live, then email and the code sent to it, then one choice per award | `GET /api/finalists/status` (every 15 s), `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `GET /api/finalists`, `POST /api/finalists/vote` |
 | `/admin` | `src/app/admin/page.tsx` | Culture Team | Admin email + temporary password sign-in, then who is leading each award, one award's full ranking, a searchable table, one nomination in a dialog, CSV export, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
 | `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), ballot title and instructions, award and finalist editor with one-click suggestions from the nominations, manager roster | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `GET/POST/PATCH /api/admin/roster` |
 
@@ -86,8 +86,8 @@ sequenceDiagram
   alt Same submissionId already stored for this address
     API-->>Page: 200 alreadySaved
     Page->>Staff: Thank-you screen, draft cleared
-  else Someone already nominated by this voter
-    API-->>Page: 409 duplicate nomination, shown on the form
+  else This address already sent a set
+    API-->>Page: 409 one set for each email, shown on the form
   else Inserted
     API-->>Page: 201 submittedCount
     Page->>Staff: Thank-you screen, draft cleared
@@ -95,6 +95,8 @@ sequenceDiagram
     Page->>Staff: "Still trying", and the same submission is sent again
   end
 ```
+
+Each email can send one set of community nominations and one set of LEGACY nominations. The thank-you screen therefore offers no second round.
 
 ### 3.2 LEGACY Culture Champion nomination (managers only)
 
@@ -129,7 +131,10 @@ stateDiagram-v2
   StatusError --> CheckingStatus: Try again
   CheckingStatus --> EmailGate: isLive = true
   Locked --> EmailGate: status poll (15 s) returns live
-  EmailGate --> LoadingBallot: valid company email
+  EmailGate --> CodeStep: code emailed
+  CodeStep --> CodeStep: wrong code, or a new one asked for
+  CodeStep --> EmailGate: Use a different email
+  CodeStep --> LoadingBallot: right code
   LoadingBallot --> Locked: GET /api/finalists says not live
   LoadingBallot --> Ballot: categories + finalists
   Ballot --> Ballot: choose one finalist per category
@@ -137,10 +142,15 @@ stateDiagram-v2
   Submitting --> Submitting: no answer, 429 or 5xx, sent again with the same id
   Submitting --> Submitted: 200
   Submitting --> Ballot: 400 / 403 / 409 shown inline
+  Submitting --> ReadyToSend: 401, the proof ran out
+  ReadyToSend --> Submitting: new code entered, same ballot sent
+  ReadyToSend --> Ballot: Go back to the ballot
   Ballot --> Locked: status poll returns closed (access reset)
 ```
 
-Server rules on submit: ballot must be live (`FOR SHARE` lock), the votes array must contain exactly one entry for every enabled category, every finalist must be active in its category, and the `(voter_email, category_id)` unique index blocks a second ballot with **409** "You have already voted in one or more categories." All inserts happen in one transaction, so a partial ballot is never stored.
+The code proves the address for 60 minutes. Within that time, entering the email again on the same browser still asks for a code, so the next person at a shared computer cannot vote as the last one.
+
+Server rules on submit: the browser must hold a proof, and the vote counts for the proven address; a ballot written for another address gets 401. The ballot must be live (`FOR SHARE` lock), the votes array must contain exactly one entry for every enabled category, every finalist must be active in its category, and the `(voter_email, category_id)` unique index blocks a second ballot with **409** "You have already voted in one or more categories." All inserts happen in one transaction, so a partial ballot is never stored.
 
 ### 3.4 Admin sign-in and collation
 
@@ -202,6 +212,7 @@ Connections here drop often, so work is never held only on the page.
 |---|---|---|
 | Nomination draft, including the email | `culture-awards:nomination-draft:v2` | Sent, cleared, or 14 days |
 | Ballot choices | `culture-awards:ballot-draft:v1` | Sent, cleared, or 14 days. The email is asked for again before they are shown |
+| The voter's proof | Cookie `culture_session`, beside the admin session | 60 minutes after entering the code |
 | A submission with no answer yet | `culture-awards:nomination-pending:v1`, `culture-awards:ballot-pending:v1` | The server gives a definite answer |
 | Unsaved ballot edits (admin) | `culture-awards:ballot-edits:v1` | Saved, discarded, or 14 days |
 | Admin session | Cookie `culture_session`, limited to the base path | 8 hours |
@@ -214,7 +225,8 @@ How a submission survives a bad connection (`src/lib/useReliableSubmit.ts`):
 2. Only the app's own JSON reply counts as an answer. A dropped connection, a Wi-Fi sign-in page, `429` or `5xx` leaves it unknown, so the same submission is sent again: after 5 seconds, doubling to at most 60, or as soon as the connection returns.
 3. Closing the page is fine. It is sent the next time that page is opened on that device.
 4. The server recognises the `submissionId` ([05 §4](05-Backend-Schema.md#4-api-surface)), so it is recorded once. The browser then shows the thank-you screen.
-5. If someone goes back, edits and sends again after the first copy had already arrived, the first copy counts and the screen says so.
+5. If a ballot is answered with `401` because the proof ran out, it is not dropped. The page says the ballot is ready to send, asks for a new code for the same address, and then sends the same ballot with the same `submissionId`.
+6. If someone goes back, edits and sends again after the first copy had already arrived, the first copy counts and the screen says so.
 
 Drafts stay on the device and are not stored on the server, because an email address is not proof of who is typing. The limit of this: a draft does not follow a person to another device or browser.
 
@@ -229,6 +241,13 @@ Drafts stay on the device and are not stored on the server, because an email add
 | `/voting` | Server refuses (4xx) | The server's message beside the send button, brought into view |
 | `/finalists` | Closed | "Finalist voting is closed". The page opens by itself when voting opens |
 | `/finalists` | Status check failed | "We can't reach the ballot" + Try again |
+| `/finalists` | Code sent | "Enter the code we sent to …", with the cursor in the code box |
+| `/finalists` | Wrong or expired code | "That code didn't work. Check it against the newest email, or send a new code." |
+| `/finalists` | New code within a minute | "We sent a code less than a minute ago. Give it a moment to arrive." |
+| `/finalists` | Sixth code in an hour | "Too many codes were requested for this address", with the minutes to wait |
+| `/finalists` | Mail server down or not set up | "We can't send codes right now. Try again in a few minutes, or tell the Culture Team." |
+| `/finalists` | Proof ran out while sending | "Your ballot is ready to send", with the email step |
+| `/voting` | This email already sent a set | "… has already sent its community nominations. Each email can send one set" |
 | `/finalists` | Incomplete ballot | "Choose a finalist for …", with the cursor moved to that award |
 | `/admin` | Email not allowlisted | "Admin access is restricted." (403) |
 | `/admin` | No nominations yet | "Nobody has been nominated yet." / "Nominations will appear here as staff send them." |

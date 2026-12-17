@@ -73,9 +73,10 @@ Culture-Team-Web/
 │   │           ├── auth/{login,logout,me}/route.ts
 │   │       ├── nominations/route.ts, nominations/export/route.ts
 │   │       ├── admin/{roster,ballot}/route.ts
-│   │       └── finalists/route.ts, finalists/status/route.ts, finalists/vote/route.ts
+│   │       ├── finalists/route.ts, finalists/status/route.ts, finalists/vote/route.ts
+│   │       └── finalists/code/route.ts, finalists/code/verify/route.ts  # the voter's emailed code
 │   ├── components/
-│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, Delivery.tsx, FinalistStatus.tsx
+│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx, FinalistStatus.tsx
 │   │   ├── AwardCitation.tsx, LegacyLetters.tsx  # home page
 │   │   ├── NominationInspectionDialog.tsx  # native dialog used by /admin
 │   │   ├── nominate/                   # CommunityForm, LegacyForm
@@ -84,7 +85,12 @@ Culture-Team-Web/
 │       ├── basePath.ts      # BASE_PATH and withBasePath() for addresses Next.js does not prefix
 │       ├── db.ts            # getPool()
 │       ├── auth.ts          # createSession, destroySession, getCurrentUser, requireAdmin
-│       ├── security.ts      # opaque tokens, admin allowlist and password checks
+│       ├── sessionCookie.ts # the one cookie: the admin session and the voter's proof
+│       ├── voteProof.ts     # issues and checks the code that proves a voter's address
+│       ├── voteMail.ts      # sends that code over SMTP
+│       ├── codeNeeded.ts    # the 401 that asks for a code
+│       ├── readJsonBody.ts  # reads a JSON request, and ignores a form posted by another website
+│       ├── security.ts      # opaque tokens, codes, admin allowlist and password checks
 │       ├── submissionReceipt.ts  # recognises a re-sent submission
 │       ├── savedDraft.ts, nominationDraft.ts  # drafts on the device, and the nomination form's rules
 │       ├── sendOnce.ts, useReliableSubmit.ts  # one delivery however poor the connection
@@ -115,9 +121,12 @@ All configuration is by environment variable. Nothing is read from files at runt
 | `ADMIN_ACCESS_PASSWORD` | Yes for admin | `security.ts` | Shared temporary password; set a random value of at least 32 bytes and keep it server-side |
 | `SESSION_COOKIE_SECURE` | No | `createSession` | `"true"` forces the Secure flag; it is also forced when `NODE_ENV=production` |
 | `RATE_LIMIT_TRUSTED_PROXIES` | No (default `1`) | `clientIdentifier` | How many reverse proxies append to `X-Forwarded-For`; the client is that many addresses from the right. Passed through by `docker-compose.production.yml` |
+| `SMTP_HOST`, `SMTP_PORT` (default `587`) | Yes for voting | `voteMail.ts` | Mail server that sends the codes. Use the name on its certificate. `587` uses STARTTLS and `465` TLS from the start; without encryption nothing is sent, unless the host is this machine's loopback address |
+| `SMTP_USER`, `SMTP_PASSWORD` | Yes for voting | same | The mailbox's sign-in. Leave both empty for a server that needs none |
+| `SMTP_FROM` | Yes for voting | same | Address the codes come from |
 | `TEST_DATABASE_URL` | Required for tests | `scripts/test.mjs` | Explicit disposable database; the runner drops and recreates only its `culture_test` schema and never falls back to `DATABASE_URL` |
 | `ALLOW_REMOTE_TEST_DATABASE` | Tests only | `scripts/test.mjs` | Must be `1` to allow a remote test database; use only with a dedicated disposable database |
-| `TEST_PORT`, `SKIP_BUILD` | Tests only | `scripts/test.mjs` | Test server port (default `3177`) and `1` to reuse an existing build |
+| `TEST_PORT`, `SKIP_BUILD` | Tests only | `scripts/test.mjs` | Test server port (default `3177`; the fake mail server takes the next one) and `1` to reuse an existing build |
 | `NEXT_PUBLIC_BASE_PATH` | No (default empty) | `next.config.ts`, `basePath.ts`, the session cookie's path, `scripts/test.mjs` | Path the app is served under, e.g. `/culture`. **Build time only:** it is compiled into the browser code, so changing it needs a rebuild |
 | `NODE_ENV`, `PORT`, `HOSTNAME` | Set by Docker or the systemd unit | Next standalone server | `production`, `3000`, `0.0.0.0` in the image; `production`, `3200`, `127.0.0.1` on the server |
 | `NEXT_TELEMETRY_DISABLED` | Set by Docker | Next | `1` |
@@ -149,7 +158,7 @@ Local development reads `.env.local` (Next.js loads it; `npm run db:migrate` pas
 
 ```bash
 cp deploy/production.env.example .env.production
-# edit .env.production: POSTGRES_PASSWORD, ADMIN_EMAILS, ADMIN_ACCESS_PASSWORD, APP_PORT
+# edit .env.production: POSTGRES_PASSWORD, ADMIN_EMAILS, ADMIN_ACCESS_PASSWORD, APP_PORT and the SMTP_ settings
 docker compose -f docker-compose.production.yml --env-file .env.production build app
 docker compose -f docker-compose.production.yml --env-file .env.production run --rm app npm run db:migrate:deploy
 docker compose -f docker-compose.production.yml --env-file .env.production up -d
@@ -163,7 +172,9 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 ### 5.4 Migration strategy
 
-`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`006` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, and the retired community award. It is safe to run on every deploy.
+`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`007` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, and the voters' codes. It is safe to run on every deploy.
+
+Because every migration runs every time, `001` recreates the retired OTP tables and `003` drops them again on each deploy. A new table must never reuse their names; `vote_email_proofs` does not, and a test replays the migrations to prove codes survive a deploy.
 
 ### 5.5 Production: `/culture` on the HR platform's host
 
@@ -184,7 +195,7 @@ A systemd service rather than Docker: it needs nothing on the shared server beyo
 | Source clone (owned by root) | `/opt/culture-portal/repo` |
 | Releases, newest 5 kept | `/opt/culture-portal/releases/<UTC time>-<commit>`, with a `current` link |
 | Node 22, for this app only | `/opt/culture-portal/node` |
-| Settings | `/etc/culture-portal/env` (`root:culture`, `640`): `DATABASE_URL`, `ADMIN_EMAILS`, `ADMIN_ACCESS_PASSWORD` |
+| Settings | `/etc/culture-portal/env` (`root:culture`, `640`): `DATABASE_URL`, `ADMIN_EMAILS`, `ADMIN_ACCESS_PASSWORD` and the `SMTP_` settings |
 | Service | `culture-portal.service`, runs as the `culture` system user |
 | nginx | `/etc/nginx/snippets/culture-portal.conf`, pulled in by `include snippets/culture-portal*.conf;` in the host's server block |
 | Backups | `/var/backups/culture-portal`: nightly at 02:45 UTC (14 days) and before each deploy (newest 10) |
@@ -197,7 +208,7 @@ sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --check
 sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh
 ```
 
-`--check` changes nothing. The setup asks for the three admin addresses and the shared password, builds and starts the portal, and only then shows the one line it adds to the host's nginx site and asks before adding it. It saves a copy of that file first, and puts it back if the HR platform's home page stops answering as before, the portal does not answer, or the setup is interrupted. After any stop, fix the cause and run it again: finished steps are skipped.
+`--check` changes nothing. The setup asks for the three admin addresses, the shared password and the mailbox for voting codes, builds and starts the portal, and only then shows the one line it adds to the host's nginx site and asks before adding it. It saves a copy of that file first, and puts it back if the HR platform's home page stops answering as before, the portal does not answer, or the setup is interrupted. After any stop, fix the cause and run it again: finished steps are skipped.
 
 **Each update** (a few minutes; the live release keeps serving until the new one is built)
 
@@ -208,6 +219,27 @@ sudo bash /opt/culture-portal/repo/deploy/vps/deploy.sh
 
 It dumps the database, runs the migrations, switches and checks `/culture/api/finalists/status`, which reads the database. If that fails, the previous release goes back by itself.
 
+**The mailbox that sends voting codes** (needed before voting opens)
+
+```bash
+sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --mail
+```
+
+It asks for the mail server, mailbox and password, signs in once to check them, saves them and restarts the portal. It sends no mail and changes nothing on the mail server. Use a mailbox made for this, so its password can be changed without affecting anyone. Check two things on the mail server first:
+
+- **How many messages an hour it lets one mailbox send.** When voting is announced, most of the staff may ask for a code within the hour.
+- **That it has no catch-all mailbox for the domain.** Whoever reads one could vote as any made-up address.
+
+`deploy.sh` ends with a reminder while the settings are missing: the site works without them, but nobody can get a code.
+
+Then have one real code sent to yourself. This works before voting opens, when the page does not ask for an email yet:
+
+```bash
+curl -s https://ethree10hr.com/culture/api/finalists/code -H 'Content-Type: application/json' -d '{"email":"you@r4cglobal.org"}'
+```
+
+`{"success":true}` means the mail server took it. Check that it reached the inbox and not the junk folder.
+
 **Undo**
 
 | To | Run |
@@ -216,7 +248,7 @@ It dumps the database, runs the migrations, switches and checks `/culture/api/fi
 | Take the portal offline; nothing else changes | `sudo rm /etc/nginx/snippets/culture-portal.conf && sudo systemctl reload nginx` |
 | Put back the data from before a deploy | `sudo systemctl stop culture-portal`, then `sudo -u postgres pg_restore --clean --if-exists -d culture_awards <dump>`, then `sudo systemctl start culture-portal` |
 
-Migrations only move forward, so a rollback does not touch the database. To change an admin setting, edit `/etc/culture-portal/env` and run `sudo systemctl restart culture-portal`.
+Migrations only move forward, so a rollback does not touch the database. A release from before the codes ignores them and accepts typed addresses again, so do not go back past it while voting is open. To change an admin setting, edit `/etc/culture-portal/env` and run `sudo systemctl restart culture-portal`.
 
 **Checks after going live**
 
@@ -225,6 +257,7 @@ Migrations only move forward, so a rollback does not touch the database. To chan
 | `/culture`, `/culture/about`, `/culture/voting`, `/culture/finalists`, `/culture/admin` | Pages with images and fonts, no errors in the browser console |
 | `/culture/api/finalists/status` | `{"success":true,"isLive":false}` |
 | Sign in at `/culture/admin`, then look at the cookie | `culture_session` with path `/culture`, `Secure`, `HttpOnly` |
+| Ask for a voting code at `/culture/finalists` while a test ballot is open | It arrives within a minute, not in the junk folder |
 | Port 3200 from another machine | Refused or times out |
 | The HR platform's sign-in page | Still works |
 | `/var/backups/culture-portal` the next morning | A `nightly-<date>.dump` |
@@ -233,9 +266,10 @@ Migrations only move forward, so a rollback does not touch the database. To chan
 
 | Integration | Status |
 |---|---|
-| PostgreSQL | The only external dependency |
+| PostgreSQL | Required for everything |
 | Analytics, error tracking | None configured |
-| Identity provider / SSO | No SSO; admin sign-in uses a shared temporary password plus the server-side email allowlist. Staff are gated by email pattern only |
+| SMTP mailbox | Sends voting codes, over an encrypted connection (`nodemailer`). Decided 2026-12-17: the organisation's own mail server, so no new provider sees staff addresses |
+| Identity provider / SSO | No SSO; admin sign-in uses a shared temporary password plus the server-side email allowlist. Voters prove their address with a code; nominators are gated by email pattern only |
 
 ## 7. Security posture
 
@@ -244,23 +278,30 @@ Migrations only move forward, so a rollback does not touch the database. To chan
 - Admin sign-in requires an address on `ADMIN_EMAILS` and the server-side `ADMIN_ACCESS_PASSWORD`. The allowlist is configuration, not a database seed; admin rows are created after successful authentication.
 - The temporary password is shared by the allowlisted admins. Use a high-entropy random value, share it privately, and rotate it after the short-term need ends.
 - Session tokens are 48 random bytes (base64url); only their SHA-256 hash is stored. Cookie is HttpOnly, SameSite=Lax, Secure in production, and its path is the base path, so another app on the same host never receives it.
+- **Voters prove their address.** A 6-digit code goes to the mailbox, and the vote is recorded for the address it was sent to, never for one in the request.
+  - The browser gets a random token in the cookie at the same time. The database keeps SHA-256 of the token, and of the token and code together, so a copy of the database reveals no code and a code is useless in any other browser.
+  - 10 minutes, 5 tries, one use. Tries are counted before comparing, so parallel guesses gain nothing. Five codes an hour per address allow at most 25 guesses in a million, and each code is also an email its owner sees.
+  - The token is replaced when the code is accepted, and that proof ends after 60 minutes.
+  - The reply is the same, and takes at least a second, whether or not the mailbox exists.
+  - The admin session and the voter's proof share the cookie `culture_session` as `<admin>.<vote>`, because nginx passes on that cookie only. Each half is looked up in its own table, so neither can stand in for the other.
 - `requireAdmin()` re-checks the allowlist on every request, so removing an address from `ADMIN_EMAILS` revokes access immediately even with a live session.
 - All SQL is parameterised. Ballot writes run in explicit transactions with `FOR UPDATE` / `FOR SHARE` on the settings row.
 - CSV export prefixes cells starting with `= + - @ \t \r` with `'` to defeat spreadsheet formula injection, escapes quotes and adds a UTF-8 BOM.
 - Finalist photo URLs are restricted to `https://` or root-relative paths.
 - Length caps on every free-text field; category and pillar values are validated against fixed lists.
 - Secrets are never committed: `.env*` is ignored by git and by `.dockerignore`.
-- Rate limiting on sign-in requests (10 per 15 min), nominations (30 per min) and votes (20 per min) per client address, enforced before the body is read; excess requests get `429` with `Retry-After`. IP buckets remain in-process and are not shared across instances. The limiter identifies clients from `X-Forwarded-For` / `X-Real-IP`, so the reverse proxy must set one of them or every client shares one bucket.
+- Rate limiting on sign-in requests (10 per 15 min), nominations (30 per min), votes (20 per min), and code requests and code checks (100 each per 10 min) per client address, enforced before the body is read; excess requests get `429` with `Retry-After`. IP buckets remain in-process and are not shared across instances. The limiter identifies clients from `X-Forwarded-For` / `X-Real-IP`, so the reverse proxy must set one of them or every client shares one bucket.
 
 - In production the portal shares a browser origin with the HR platform. The nginx snippet passes on only the `culture_session` cookie, sets a Content-Security-Policy that limits scripts, requests and form posts to `/culture`, and turns off camera, microphone and location for portal pages. It also sends HSTS, `nosniff`, `X-Frame-Options: DENY` and a referrer policy. **Do not add raw-HTML rendering or third-party scripts here without reviewing that policy:** on a shared origin a script injection would not stop at the portal.
 
 **Not in place (Proposed hardening)**
 
 - No per-account lockout on sign-in (limits are per address only) and no shared rate-limit store for multi-instance deployments.
-- No CSRF token. Mitigated partly by SameSite=Lax and JSON bodies, but state-changing admin routes rely on that alone.
+- No CSRF token. The three voting routes ignore anything not sent as `application/json`, which another website cannot send. Sign-in, nominations and the admin routes rely on SameSite=Lax and JSON bodies alone.
+- Any IPv6 address counts as a client of its own, and the limiter refuses new clients once it tracks 10,000. Counting IPv6 by its /64 block would close both.
 - No audit log of admin actions (publish/close, roster changes).
 - Security headers come from the production nginx snippet only. Vercel and Compose deployments send none. The policy allows inline scripts, which Next.js needs for its static pages.
-- Staff identity is unverified (see PRD §9.2).
+- Nominators are unverified, which was accepted on 2026-12-17 (see PRD §9.1).
 
 ## 8. Non-functional requirements
 
@@ -271,6 +312,7 @@ Migrations only move forward, so a rollback does not touch the database. To chan
 | Poor connections | No answer is lost and nothing is counted twice | Drafts and unsent submissions are kept on the device; see [03 §4](03-App-Flow.md#4-saving-and-recovery) |
 | Data durability | No loss of nominations or votes | Nightly and pre-deploy `pg_dump` on the server (§5.5). **No off-site copy yet.** The Compose setup has no backup job |
 | Privacy | New community nominations require a named submitter | Anonymous submissions are rejected; historical rows marked anonymous still have nominator fields blanked when read |
+| Phones | Every page usable from 320 px wide, with touch areas of 44 px | Measured on every page at 320, 360, 375, 414, 768 and 820 px on 2026-12-17; no automated check |
 | Accessibility | Keyboard-operable forms, visible focus, reduced-motion respect | Met in code and checked by hand; no automated check or staff screen-reader test yet, see [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) §9 |
 | Browser support | Current Chrome, Edge, Safari, Firefox; mobile Safari and Chrome | Responsive layouts; native `<details>` used for menus |
 | Observability | Errors visible to operators | `console.error` only; read with `journalctl -u culture-portal` (or `docker compose logs app`) |

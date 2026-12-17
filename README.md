@@ -31,6 +31,7 @@ The `docs/` folder holds the six core documents, each verified against the code.
 ### 3. Staff Nominations (`/voting`)
 - Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.
 - Community nominations use a 14-step flow: staff nominate in every category, then submit the full batch at the final step. Each category displays its recognition criteria during nominations and finalist voting. Best Friendship Clique is a group nomination: staff enter each member's full name and department plus one reason, without a separate nominee or group name. Best Catchphrase requires the exact phrase, the colleague who says it, and their department. The batch is stored in one database transaction, and answers are kept on the device for 14 days, even if the browser is closed.
+- Each email can send one set of community nominations and one set of LEGACY nominations.
 - Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and entered work email; the email is not independently verified. Existing anonymous records retain their original status.
 - LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two nominee entries with a department selected from the approved list and an evidence-based response for each, and submits the group in one transaction. Managers can submit nominees across departments, including the same nominee in different departments, but may list a nominee only once per department. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
 
@@ -42,7 +43,7 @@ The `docs/` folder holds the six core documents, each verified against the code.
 
 ### 5. Finalist Voting (`/finalists`, `/admin/ballot`)
 - The finalist ballot remains closed until an admin publishes it. Admins edit finalist categories, descriptions, names, departments, details, and optional photo URLs.
-- Staff enter their `@r4cglobal.org` address to view the live ballot and submit one choice per enabled category. PostgreSQL enforces one ballot per normalised address and category; as with nominations, the address is not independently verified.
+- Staff enter their `@r4cglobal.org` address and the 6-digit code emailed to it, then submit one choice per enabled category. The vote counts for the address that received the code, and PostgreSQL enforces one ballot per address and category.
 - Admins can view finalist vote totals, close the ballot, and maintain the manager eligibility roster.
 
 ### 6. Poor connections
@@ -91,7 +92,7 @@ npm install
 
 ### Database Setup
 
-Copy `.env.example` to `.env.local`, configure `ADMIN_EMAILS` with the three permitted admin addresses, and set `ADMIN_ACCESS_PASSWORD` to a random secret of at least 32 bytes. Generate it with `openssl rand -base64 32`; keep it in environment variables or a password manager, never in source code. Admins enter an allowlisted email and this shared temporary password. Admin user rows are created automatically after a successful login. Staff can continue by entering an address at `@r4cglobal.org`; staff nomination identities are not independently verified.
+Copy `.env.example` to `.env.local`, configure `ADMIN_EMAILS` with the three permitted admin addresses, and set `ADMIN_ACCESS_PASSWORD` to a random secret of at least 32 bytes. Generate it with `openssl rand -base64 32`; keep it in environment variables or a password manager, never in source code. Admins enter an allowlisted email and this shared temporary password. Admin user rows are created automatically after a successful login. Staff can continue by entering an address at `@r4cglobal.org`; nominators are not verified, finalist voters are. To send voting codes, fill in the `SMTP_` settings; everything else works without them.
 
 ```bash
 cp .env.example .env.local
@@ -101,9 +102,9 @@ npm run db:migrate
 
 For production, configure `DATABASE_URL`, the comma-separated `ADMIN_EMAILS` allowlist, and `ADMIN_ACCESS_PASSWORD` as server-side environment variables or secrets. If the database provider requires a custom CA, set `DATABASE_SSL_CA` to its PEM certificate; certificate verification remains enabled. The shared admin password should be random, at least 32 bytes, and changed after temporary access is no longer needed. Never commit production credentials, admin addresses, or database URLs. Production cookies are marked secure automatically.
 
-On Vercel, add these values under **Project Settings → Environment Variables** for each environment you deploy (Preview and Production are separate). `ADMIN_EMAILS` is not a database setting and must contain exactly three unique email addresses. Point `DATABASE_URL` at a persistent external PostgreSQL service's pooled connection endpoint and set `DATABASE_POOL_MAX` low (typically `1` or `2`) for serverless instances. Apply migrations with `npm run db:migrate:deploy` before switching traffic. Login does not require an email or SMS provider. Vercel's serverless instances do not share in-memory rate-limit state, so use a high-entropy password and rotate it after temporary access ends.
+On Vercel, add these values under **Project Settings → Environment Variables** for each environment you deploy (Preview and Production are separate). `ADMIN_EMAILS` is not a database setting and must contain exactly three unique email addresses. Point `DATABASE_URL` at a persistent external PostgreSQL service's pooled connection endpoint and set `DATABASE_POOL_MAX` low (typically `1` or `2`) for serverless instances. Apply migrations with `npm run db:migrate:deploy` before switching traffic. Admin sign-in does not need a mail server, but finalist voting does: set the `SMTP_` variables too. Vercel's serverless instances do not share in-memory rate-limit state, so use a high-entropy password and rotate it after temporary access ends.
 
-The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. The script is idempotent and safe to rerun: it applies `db/migrations/001_awards.sql`, seeds the 14 community categories, removes early demo nominations (`002`) and retired email-code tables (`003`), and applies updates `004`–`006`. If a `data/nominations.json` export from the pre-database version is placed next to the script it is imported once; the repository does not ship one. The sample Docker password is for local development only.
+The local migration command reads `.env.local`. For a deployed/self-hosted environment that already provides `DATABASE_URL`, run `npm run db:migrate:deploy` before starting the application. The script is idempotent and safe to rerun: it applies `db/migrations/001_awards.sql`, seeds the 14 community categories, removes early demo nominations (`002`) and retired email-code tables (`003`), and applies updates `004`–`007`. If a `data/nominations.json` export from the pre-database version is placed next to the script it is imported once; the repository does not ship one. The sample Docker password is for local development only.
 
 Community nominations are not controlled by the finalist ballot's open/closed setting. If a submission returns a server error, verify the production PostgreSQL service and `DATABASE_URL`, then ensure migrations have been applied; that error does not mean nominations are closed.
 
@@ -133,7 +134,7 @@ npm start
 
 Do not copy `.env.local` or production database credentials into the repository.
 
-Staff never sign in. The nomination and finalist pages ask for an `@r4cglobal.org` address, check its shape in the browser and again in the API, and use it to prevent duplicate submissions. No code or link is sent, so the address is asserted rather than verified; see [PRD §9](docs/01-PRD.md#9-known-gaps-and-open-questions) for the accepted risk. Only admins have accounts and sessions (HttpOnly cookie, 8 hours).
+Staff never sign in. The nomination and finalist pages ask for an `@r4cglobal.org` address, check its shape in the browser and again in the API, and use it to prevent duplicate submissions. Before a finalist vote, a one-time code sent to the address proves it is theirs. Nominations ask for no code, so there the address is asserted rather than verified; see [PRD §9](docs/01-PRD.md#9-known-gaps-and-open-questions) for the accepted risk. Only admins have accounts and sessions (HttpOnly cookie, 8 hours).
 
 ### Development Server
 
@@ -166,9 +167,9 @@ npm test
 
 1. Set `TEST_DATABASE_URL` to a disposable local PostgreSQL database. The runner refuses remote hosts unless `ALLOW_REMOTE_TEST_DATABASE=1` is explicitly set, and drops/recreates only the `culture_test` schema. It never falls back to the app's `DATABASE_URL`.
 2. It runs `scripts/migrate.mjs` against that schema, so the tests see exactly the tables, indexes and seed data production gets.
-3. It builds the app (skip with `SKIP_BUILD=1` when a fresh build exists), starts the standalone server on `TEST_PORT` (default `3177`) with a test-only admin allowlist, and runs every `*.test.mts` file with Node's test runner.
+3. It builds the app (skip with `SKIP_BUILD=1` when a fresh build exists), starts a small fake mail server and the standalone server on `TEST_PORT` (default `3177`; the mail server takes the next port) with a test-only admin allowlist, and runs every `*.test.mts` file with Node's test runner.
 
-The suite covers the rules in [PRD §7](docs/01-PRD.md#7-functional-rules-the-system-enforces): the company-email gate, manager-only LEGACY nominations, duplicate nominations and votes, ballot publish readiness, edit locking while live, vote completeness, admin 401s and the rate limits. Type-check with `npx tsc --noEmit` and lint with `npm run lint`.
+The suite covers the rules in [PRD §7](docs/01-PRD.md#7-functional-rules-the-system-enforces): the company-email gate, manager-only LEGACY nominations, duplicate nominations and votes, ballot publish readiness, edit locking while live, vote completeness, the codes that prove a voter's address, admin 401s and the rate limits. Type-check with `npx tsc --noEmit` and lint with `npm run lint`.
 
 Every push to `main` and every pull request runs lint, type-check, build and the tests in GitHub Actions against a `postgres:17-alpine` service.
 
@@ -181,8 +182,8 @@ Culture-Team-Web/
 ├── .github/workflows/ci.yml         # Lint, type-check, build and tests on push and PR
 ├── db/migrations/
 │   ├── 001_awards.sql               # Schema (idempotent)
-│   ├── 002_remove_demo_nominations.sql
-│   └── 003_remove_staff_email_otp.sql
+│   ├── 002 to 006                   # Later changes, each safe to run again
+│   └── 007_vote_email_proofs.sql    # Voters' codes
 ├── deploy/production.env.example    # Template for .env.production (Docker Compose)
 ├── deploy/vps/                      # Production setup, deploy, nginx, service and backup files
 ├── docs/                            # The six core documents (see top of this file)
@@ -190,7 +191,8 @@ Culture-Team-Web/
 │   └── logo*.png                    # Reach All Hub logo variants
 ├── scripts/
 │   ├── migrate.mjs                  # Applies migrations and seeds the 14 categories
-│   └── test.mjs                     # Integration test runner (schema, migrate, build, serve, test)
+│   ├── test.mjs                     # Integration test runner (schema, migrate, build, serve, test)
+│   └── testMailServer.mjs           # Fake mail server the tests read codes from
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx               # Root layout, metadata and fonts
@@ -209,19 +211,21 @@ Culture-Team-Web/
 │   │       ├── nominations/export/route.ts   # CSV export (admin)
 │   │       ├── admin/ballot/route.ts         # GET, PUT, PATCH (admin)
 │   │       ├── admin/roster/route.ts         # GET, POST, PATCH (admin)
-│   │       └── finalists/{route,status/route,vote/route}.ts
+│   │       └── finalists/{route,status/route,code/route,code/verify/route,vote/route}.ts
 │   ├── components/
-│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, Delivery.tsx
+│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx
 │   │   ├── nominate/                # Community and LEGACY nomination forms
 │   │   └── admin/                   # Sign-in, standings, records, ballot editor, manager list
 │   └── lib/
 │       ├── auth.ts                  # Admin sessions (HttpOnly cookie, 8 h)
+│       ├── sessionCookie.ts         # The one cookie: admin session and voter's proof
+│       ├── voteProof.ts, voteMail.ts  # The code that proves a voter's address, and sending it
 │       ├── companyEmail.ts          # The @r4cglobal.org pattern
 │       ├── db.ts                    # pg Pool singleton
 │       ├── useReliableSubmit.ts     # Keeps a submission and re-sends it until it is answered
 │       ├── submissionReceipt.ts     # Server side of the same: a re-sent submission is stored once
 │       ├── savedDraft.ts            # Drafts kept on the device
-│       ├── rateLimit.ts             # In-memory limits for login, nominations and votes
+│       ├── rateLimit.ts             # In-memory limits for login, nominations, codes and votes
 │       ├── rateLimitCore.ts         # Client identification and bounded fixed-window buckets
 │       ├── security.ts              # opaque tokens and admin allowlist checks
 │       └── types.ts                 # Categories, LEGACY pillars and submission type
@@ -238,10 +242,10 @@ Culture-Team-Web/
 ## 🔒 Security & Data Privacy
 
 - **Nominator identity**: New nominations record the submitter's name and entered work email.
-- **Admin Authentication**: Admins must verify a single-use link sent to an address in the server-side allowlist. Nomination, roster, ballot configuration, and export APIs require an active session.
-- **Staff email domain gate**: Nomination and finalist forms require an address at `@r4cglobal.org`. Because no verification code is sent, the address is not proven to belong to the person entering it; duplicate-vote limits apply to the supplied address.
+- **Admin Authentication**: Admins sign in with an address on the server-side allowlist and the shared admin password. Nomination, roster, ballot configuration, and export APIs require an active session.
+- **Voters prove their address**: A one-time code is emailed before the ballot opens. Only hashes are stored, codes last 10 minutes and 5 tries, and the proof lasts an hour in an HttpOnly cookie. Nominations only require an address at `@r4cglobal.org`, which is not proven.
 - **Sanitized Export**: Form exports strip insecure characters and include UTF-8 BOM encoding to protect spreadsheet formulas and ensure universal character compatibility.
-- **Rate limiting**: `POST /api/auth/login` allows 10 attempts per client address per 15 minutes; `POST /api/nominations` 30 and `POST /api/finalists/vote` 20 per minute. Admin email sends also have a shared per-address database cooldown. IP counters are in-process and are not shared between replicas; the client address is read from `X-Forwarded-For` (`RATE_LIMIT_TRUSTED_PROXIES` hops from the right, default 1) or `X-Real-IP`.
+- **Rate limiting**: `POST /api/auth/login` allows 10 attempts per client address per 15 minutes; `POST /api/nominations` 30 and `POST /api/finalists/vote` 20 per minute; asking for and entering codes 100 each per 10 minutes. Each mailbox gets at most 5 codes an hour, counted in the database. IP counters are in-process and are not shared between replicas; the client address is read from `X-Forwarded-For` (`RATE_LIMIT_TRUSTED_PROXIES` hops from the right, default 1) or `X-Real-IP`.
 
 ---
 

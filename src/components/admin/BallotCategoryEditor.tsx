@@ -59,7 +59,7 @@ export function BallotCategoryEditor({ category, standings, onChange, onRemove }
       </summary>
 
       <div className="space-y-6 px-2 pt-6 pb-12">
-        <label className="flex gap-3">
+        <label className="flex min-h-11 items-center gap-3">
           <input type="checkbox" checked={category.isEnabled} onChange={(event) => onChange({ isEnabled: event.target.checked })} className="check" />
           <span className="font-bold">Staff vote on this award</span>
         </label>
@@ -111,13 +111,13 @@ export function BallotCategoryEditor({ category, standings, onChange, onRemove }
                   <input id={`${field}-photo`} value={finalist.photoUrl} onChange={(event) => changeFinalist(index, { photoUrl: event.target.value })} placeholder="https://" maxLength={1000} className="field" />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-8 gap-y-3 sm:col-span-2">
-                  <label className="flex gap-3">
+                  <label className="flex min-h-11 items-center gap-3">
                     <input type="checkbox" checked={finalist.isActive} onChange={(event) => changeFinalist(index, { isActive: event.target.checked })} className="check" />
                     <span>On the ballot</span>
                   </label>
                   {typeof finalist.votes === "number" && <span className="text-muted tabular-nums">{finalist.votes} {finalist.votes === 1 ? "vote" : "votes"}</span>}
                   {!finalist.id && (
-                    <button type="button" onClick={() => onChange({ finalists: finalists.filter((_, at) => at !== index) })} className="link py-2">
+                    <button type="button" onClick={() => onChange({ finalists: finalists.filter((_, at) => at !== index) })} className="link py-2.5">
                       Remove<span className="sr-only"> {finalist.displayName || `finalist ${index + 1}`}</span>
                     </button>
                   )}

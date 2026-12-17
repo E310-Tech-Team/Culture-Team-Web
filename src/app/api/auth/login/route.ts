@@ -56,9 +56,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Admin access is not available for this account." }, { status: 403 });
     }
 
-    const response = NextResponse.json({ success: true, role: user.role });
-    await createSession(user.id, response);
-    return response;
+    await createSession(user.id);
+    return NextResponse.json({ success: true, role: user.role });
   } catch (error) {
     console.error("Login failed:", error);
     return NextResponse.json({ success: false, error: "Unable to sign in right now." }, { status: 500 });

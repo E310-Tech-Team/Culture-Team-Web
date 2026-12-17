@@ -6,6 +6,7 @@
 #   sudo git clone https://github.com/E310-Tech-Team/Culture-Team-Web.git /opt/culture-portal/repo
 #   sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --check   # checks only, changes nothing
 #   sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh
+#   sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --mail    # only the mailbox that sends voting codes
 #
 # It checks first and changes nothing if a check fails. Finished steps are skipped, so after
 # fixing a problem run it again. The final step adds one include line to the host application's
@@ -37,9 +38,11 @@ trap 'echo "STOPPED: setup.sh line $LINENO failed. Fix the cause and run it agai
 
 [[ $EUID -eq 0 ]] || die "run with sudo"
 check_only=0
+mail_only=0
 case "${1:-}" in
     "") ;;
     --check) check_only=1 ;;
+    --mail) mail_only=1 ;;
     *) die "unknown option: $1" ;;
 esac
 cd /   # the culture and postgres users cannot read root's working folder
@@ -80,6 +83,56 @@ host_site() {
         if [[ -n "$(site_with_include "$file" find)" ]]; then readlink -f "$file"; fi
     done | sort -u
 }
+
+# No spaces, quotes, backslashes or #: systemd and Node read those differently.
+safe_password() { (( ${#1} >= $2 && ${#1} <= 512 )) && [[ "$1" =~ ^[A-Za-z0-9._~+/=@:,!%^*-]+$ ]]; }
+
+# Asks for the mailbox that sends voting codes, signs in to it once to prove the answers, and only
+# then saves them. It sends nothing and changes nothing on the mail server.
+ask_mail_settings() {
+    local email='^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$' host port user from password scheme reply temporary
+    echo "  Staff get a code by email before they can vote. It is sent from a mailbox on your mail server."
+    while true; do
+        read -r -p "  Mail server, the name on its certificate (such as mail.example.org): " host
+        host=${host,,}
+        if [[ ! "$host" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9-]+)+$ || "$host" =~ ^[0-9.]+$ ]]; then echo "  That is not a server name."; continue; fi
+        read -r -p "  Port, 587 or 465 [587]: " port
+        port=${port:-587}
+        case "$port" in 587) scheme=smtp ;; 465) scheme=smtps ;; *) echo "  Use 587 or 465."; continue ;; esac
+        read -r -p "  Mailbox user name, usually its full address: " user
+        if [[ ! "$user" =~ ^[A-Za-z0-9._%+@-]+$ ]]; then echo "  That is not a user name."; continue; fi
+        read -r -p "  Address the codes come from [$user]: " from
+        from=${from:-$user}; from=${from,,}
+        if [[ ! "$from" =~ $email ]]; then echo "  That is not an email address."; continue; fi
+        read -r -s -p "  Mailbox password: " password; echo
+        if ! safe_password "$password" 1; then echo "  Give the mailbox a password of letters, digits or . _ ~ + / = @ : , ! % ^ * - and try again."; continue; fi
+        # On stdin, so the password never shows in the process list.
+        if reply=$(curl -sS --max-time 20 --ssl-reqd --url "$scheme://$host:$port" -X NOOP -K - <<< "user = \"$user:$password\"" 2>&1 >/dev/null); then break; fi
+        echo "  The mail server did not accept that: $reply"
+        echo "  Nothing was saved. Try again, or press Ctrl+C to stop."
+    done
+    temporary=$(mktemp /etc/culture-portal/.env.XXXXXX)
+    chown root:culture "$temporary"
+    chmod 640 "$temporary"
+    {
+        sed '/^SMTP_/d' "$ENV_FILE"
+        printf 'SMTP_%s\n' "HOST=$host" "PORT=$port" "USER=$user" "PASSWORD=$password" "FROM=$from"
+    } > "$temporary"
+    mv "$temporary" "$ENV_FILE"
+    ok "signed in to $host as $user, and saved"
+}
+
+if (( mail_only )); then
+    say "Mail settings ($ENV_FILE)"
+    [[ -f "$ENV_FILE" ]] || die "$ENV_FILE is missing: run this without --mail first"
+    [[ -t 0 ]] || die "run this in a terminal: it asks questions"
+    ask_mail_settings
+    if systemctl is-active --quiet culture-portal; then
+        systemctl restart culture-portal
+        ok "the portal restarted with the new settings"
+    fi
+    exit 0
+fi
 
 # ── Checks ───────────────────────────────────────────────────────────────────
 say "Checks"
@@ -172,11 +225,9 @@ else
         if [[ " ${emails[*]} " == *" $email "* ]]; then echo "  The three must be different."; continue; fi
         emails+=("$email")
     done
-    # No spaces, quotes, backslashes or #: systemd and Node read those differently.
-    allowed='^[A-Za-z0-9._~+/=@:,!%^*-]{32,512}$'
     while true; do
         read -r -s -p "  Shared admin password (32 or more characters, from your password manager): " password; echo
-        if [[ ! "$password" =~ $allowed ]]; then echo "  Use 32 or more letters, digits or . _ ~ + / = @ : , ! % ^ * -"; continue; fi
+        if ! safe_password "$password" 32; then echo "  Use 32 or more letters, digits or . _ ~ + / = @ : , ! % ^ * -"; continue; fi
         read -r -s -p "  Again: " again; echo
         if [[ "$password" == "$again" ]]; then break; fi
         echo "  They do not match."
@@ -191,6 +242,13 @@ else
     } > "$temporary"
     mv "$temporary" "$ENV_FILE"
     ok "written, readable by root and the portal only; the database password was generated"
+fi
+
+say "Mail settings ($ENV_FILE)"
+if grep -q '^SMTP_HOST=.' "$ENV_FILE"; then
+    ok "already written: left as they are (change them with --mail)"
+else
+    ask_mail_settings
 fi
 
 # ── Software ─────────────────────────────────────────────────────────────────
@@ -292,4 +350,5 @@ echo "  Open https://$HOST$BASE_PATH and sign in at https://$HOST$BASE_PATH/admi
 echo "  Update later:  sudo git -C $REPO pull --ff-only && sudo bash $REPO/deploy/vps/deploy.sh"
 echo "  Go back:       sudo bash $REPO/deploy/vps/deploy.sh --rollback"
 echo "  Take offline:  sudo rm $SNIPPET && sudo systemctl reload nginx"
+echo "  Change mail:   sudo bash $REPO/deploy/vps/setup.sh --mail"
 echo "  Logs:          sudo journalctl -u culture-portal -n 50"

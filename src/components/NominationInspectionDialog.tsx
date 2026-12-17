@@ -79,7 +79,7 @@ export function NominationInspectionDialog({ submission, onClose }: NominationIn
           <p className="pt-2.5 font-bold">{awardOf(submission)}</p>
           <button type="button" onClick={onClose} className="btn btn-quiet btn-small shrink-0">Close</button>
         </div>
-        <h2 id={titleId} className="hand mt-4 text-[clamp(2.5rem,2rem+3vw,4.25rem)] break-words">{submission.nomineeName}</h2>
+        <h2 id={titleId} className="hand mt-4 text-[clamp(2.125rem,1.4rem+3.6vw,4.25rem)] break-words">{submission.nomineeName}</h2>
         {submission.nomineeDepartment && <p className="mt-1 text-muted">{submission.nomineeDepartment}</p>}
 
         <dl className="mt-7 space-y-6 border-t-2 border-ink pt-6">

@@ -16,6 +16,9 @@ export const RATE_LIMITS = {
   login: { limit: 10, windowMs: 15 * MINUTE_MS },
   nomination: { limit: 30, windowMs: MINUTE_MS },
   vote: { limit: 20, windowMs: MINUTE_MS },
+  // A whole office can share one internet address. Each mailbox has its own, tighter limit in voteProof.ts.
+  code: { limit: 100, windowMs: 10 * MINUTE_MS },
+  codeCheck: { limit: 100, windowMs: 10 * MINUTE_MS },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;
