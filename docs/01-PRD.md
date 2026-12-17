@@ -35,14 +35,14 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 1. **One source of truth for the awards.** Every staff member can read the same rules, categories and timeline.
 2. **Low-friction participation.** One award at a time, no account, and nothing is lost when the page closes or the connection drops.
 3. **Fair and auditable collation.** Every submission is stored with its track, category, timestamps and submitter role, exportable to CSV for the Culture Team.
-4. **Controlled finalist voting.** The ballot is invisible until an admin publishes it, each address votes once per category, and voting can be closed again.
+4. **Controlled finalist voting.** The ballot is invisible until an admin publishes it, each person proves their address with an emailed code and votes once, and voting can be closed again.
 5. **Respectful by design.** Nominators must confirm the nomination is appreciative rather than mocking; self-nominations are rejected; current community nominations are not anonymous and record the submitter's name and entered work email.
 
 ## 3. Non-goals (as of this version)
 
 - No HR integration. The awards are explicitly separate from appraisals, promotions or salary.
-- No identity verification of staff. The staff gate is a domain check on the typed address, not a login (see §7).
-- No email sending of any kind. The OTP flow that once existed was removed in migration 003.
+- No staff accounts or passwords. Voters prove their address with a one-time code; nominators do not (see §7 and §9.1).
+- No email other than that code. No announcements, reminders or receipts.
 - No public results page. Winners are announced at the end-of-year party, not on the portal.
 - No multi-tenant or multi-year support. One ballot, one awards cycle, one organisation.
 
@@ -63,11 +63,12 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F2 | Awards charter page: pillars, selection process, 14 categories, selection stages, guidelines | ✅ Built | `/about`, one page with a side index |
 | F3 | Awards overview page listing both tracks and all 14 categories | ✅ Built | `/nominate` |
 | F4 | Staff email gate (`@r4cglobal.org` pattern) before nominating or voting | ✅ Built | Client and server both validate the pattern |
+| F4a | A 6-digit code emailed to the address before a finalist vote | 🟡 Built, not live | Decided 2026-12-17: voting only. Needs a mailbox on the server ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) |
 | F5 | Community nomination form for all categories, reasons, clique members and rules acknowledgement | ✅ Built | `/voting`; submits one complete batch and does not accept anonymous or self-nominations |
 | F6 | LEGACY nomination form for multiple nominees with departments and evidence-based responses, manager-only | ✅ Built | Server checks roster role `manager` and active |
 | F7 | Nominations, ballots and unsaved ballot edits kept on the device | ✅ Built | 14 days, survives closing the browser; see [03 §4](03-App-Flow.md#4-saving-and-recovery) |
 | F7a | A submission is delivered once however poor the connection | ✅ Built | Re-sent automatically with the same id; the server records it once |
-| F8 | Duplicate-nomination prevention per voter, track, category and nominee | ✅ Built | Database unique index; API returns 409 |
+| F8 | One community set and one LEGACY set of nominations per email | 🟡 Built, not live | Decided 2026-12-17. A second set is refused with 409. The unique index on voter, track, category and nominee stays as a second guard |
 | F9 | Admin sign-in with an allowlisted email and temporary shared password | ✅ Built | Server-side password; HttpOnly cookie, 8-hour database session |
 | F10 | Admin collation: who is leading each award, full ranking per award, searchable table, inspection dialog | ✅ Built | Accessible dialog shows nomination metadata and available LEGACY responses |
 | F11 | CSV export of all nominations, spreadsheet-safe | ✅ Built | UTF-8 BOM, formula-injection guard |
@@ -79,7 +80,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F17 | Production container deployment (Postgres + app) | ✅ Built | `docker-compose.production.yml` |
 | F17a | Served under a path of another site (`/culture`) with setup, deploy, rollback and backup scripts | ✅ Live since 2026-12-17 | [02-TRD §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) |
 | F18 | Automated tests and CI | ✅ Built | API integration tests and unit tests for rate limits, saving, retrying and tallies (`npm test`) against a disposable Postgres schema; GitHub Actions runs lint, type-check, build and tests |
-| F19 | Rate limiting on sign-in and submissions | ✅ Built | Per client address, in-memory: 10 sign-ins / 15 min, 30 nominations / min, 20 ballots / min → `429` with `Retry-After` |
+| F19 | Rate limiting on sign-in and submissions | ✅ Built | Per client address, in-memory: 10 sign-ins / 15 min, 30 nominations / min, 20 ballots / min, 100 code requests and 100 code checks / 10 min → `429` with `Retry-After` |
 | F20 | Winner or results publication page | ❌ Not built | Non-goal for this cycle |
 
 ## 6. User stories
@@ -92,6 +93,8 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 - As a staff member on a poor connection, I can press send once and trust that it arrives, and is not counted twice.
 - As a staff member, once voting opens I can pick one finalist in each category and submit a single ballot.
 - As a staff member, if I try to vote twice I am told my ballot was already recorded.
+- As a staff member, I confirm a code sent to my work email before I vote, so nobody can vote in my name.
+- As a staff member, if that confirmation runs out before my ballot arrives, I confirm again and the same ballot is sent.
 
 **Manager**
 
@@ -111,7 +114,10 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 
 | Rule | Enforced where |
 |---|---|
-| Staff addresses must match `^[a-z0-9._%+-]+@r4cglobal\.org$` (case-insensitive) | Client (`StaffEmailGate`) and every public API |
+| Staff addresses must match `^[a-z0-9._-]{1,64}@r4cglobal\.org$` (case-insensitive). No `+` or `%`: mail for `ada+1@` reaches `ada@`, and some servers pass `ada%example.com@` on to `ada@example.com`, so one person could have many votes | Client (`StaffEmailGate`) and every public API |
+| The finalist ballot is shown to, and a vote accepted from, only a browser that entered the code sent to the address. The vote is recorded for that address, never for one in the request | `GET /api/finalists`, `POST /api/finalists/vote` → 401 |
+| A code has 6 digits, works for 10 minutes, for 5 tries, once, and only in the browser that asked for it. At most 5 codes an hour per address. Entering it is good for 60 minutes | `src/lib/voteProof.ts` |
+| One community set and one LEGACY set of nominations per email | `POST /api/nominations` → 409 |
 | Nominee name ≤ 200 chars; reason ≤ 5000 chars; nominator name ≤ 160 chars | `POST /api/nominations` |
 | Self-nominations are rejected | Client and API |
 | Rules acknowledgement checkbox is mandatory | Client and API |
@@ -126,7 +132,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | Max 30 categories, 100 finalists per category; photo URLs must be `https://` or a root-relative path | `PUT /api/admin/ballot` |
 | A vote must cover every enabled category, exactly once each, with finalists that are active on the ballot | `POST /api/finalists/vote` |
 | One vote per (voter email, category) | Database unique index → 409 |
-| Per client address: 10 sign-in attempts per 15 min, 30 nominations and 20 ballots per minute; excess → 429 with `Retry-After` | `src/lib/rateLimit.ts`, called first in the three `POST` handlers |
+| Per client address: 10 sign-in attempts per 15 min, 30 nominations and 20 ballots per minute, 100 code requests and 100 code checks per 10 min; excess → 429 with `Retry-After` | `src/lib/rateLimit.ts`, called first in the five public `POST` handlers |
 
 ## 8. Success metrics
 
@@ -142,7 +148,9 @@ None of these are instrumented in the code today; they are **Proposed** measures
 
 ## 9. Known gaps and open questions
 
-1. **Identity is asserted, not verified.** Duplicate-vote protection keys on whatever address the person types. Anyone who knows a colleague's address could vote as them. Accept this for an internal, low-stakes awards cycle, or add verification (**Proposed**: magic link or OTP via a transactional email provider).
+1. **Nominators are not verified (accepted 2026-12-17).** Votes need a code; nominations do not. Someone who types a colleague's address uses up that colleague's one set, and there is no admin tool to remove it: it takes a database change by the maintainer.
+   - **A mailbox is a vote.** A shared mailbox such as a team address can vote once too, and the portal cannot tell it from a person's. Compare the addresses in `finalist_votes` with the staff list if a result is close.
+   - **Codes can be used up.** Asking five times for a colleague's address blocks new codes for it for up to an hour. Nothing is lost: the newest code still works in the browser that asked, and the address is free again afterwards.
 2. **Hard-coded stage copy.** The admin dashboard's "Current Stage: Collation Phase" card is static text, not derived from ballot state.
 3. **Finalist copy mentions HR.** `/finalists` says "HR will unlock the ballot", while the rest of the product attributes that to the Culture Team.
 4. **Rate limits are per address and in-process.** An office NAT counts as one client, counters reset on restart, and a multi-instance deployment would need a shared store. See [02-TRD §7](02-TRD.md#7-security-posture).

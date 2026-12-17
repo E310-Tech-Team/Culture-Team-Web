@@ -19,8 +19,9 @@
 | 3 | Nomination and voting flow improvements: OTP removed, draft autosave, custom Dropdown, status polling, accessibility passes | ✅ | PR #4 `106bcd4` |
 | 4 | Run locally and document the system (this `docs/` set) | ✅ | Docs are included in PR #6 |
 | 5 | Deploy to the organisation's server at `https://ethree10hr.com/culture` | ✅ | Live since 2026-12-17. Off-site backups (5.6) and the voting-day limit (5.7) are still open |
-| 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 merged in PR #6; 6.7–6.9 done in Phase 6b; 6.10 partly done with Phase 5; 6.11 and 6.12 open |
+| 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 merged in PR #6; 6.7–6.9 done in Phase 6b; 6.10 partly done with Phase 5; 6.11 open; 6.12 built in Phase 6c |
 | 6b | Redesign led by the logo, and saving that survives bad connections | ✅ | PR #19 `c3a3732`; live since 2026-12-17 |
+| 6c | Voters prove their address with an emailed code; one set of nominations per email; phone fixes | 🟡 | Built and tested on 2026-12-17; not merged or live. Needs the mailbox on the server before voting opens |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -99,7 +100,7 @@ Dates for completed phases are approximate; git history carries the real timesta
 | 5.4 | Run `setup.sh --check`, then `setup.sh`, on the server | ✅ 2026-12-17, release `20261217-085829-13659be` |
 | 5.5 | Go through "Checks after going live" in 02-TRD §5.5 from outside, then record the date here | 🟡 2026-12-17: pages, files, API, access rules, headers, closed ports and the HR platform checked. Admin sign-in confirmed the same day. Left: a test nomination and the first nightly backup |
 | 5.6 | Copy the backups off the server | ⬜ Destination not chosen |
-| 5.7 | Decide whether the per-address limits (30 nominations and 20 votes a minute) suit a whole office voting from one connection | ⬜ Before voting opens |
+| 5.7 | Decide whether the per-address limits (30 nominations and 20 votes a minute) suit a whole office voting from one connection. Codes allow 100 requests and 100 tries per 10 minutes for the same reason | ⬜ Before voting opens |
 
 Acceptance: `https://ethree10hr.com/culture` renders; `/culture/api/finalists/status` returns `{ "success": true, "isLive": false }`; an admin can sign in; a test community nomination appears in the dashboard and in the CSV; the HR platform still works.
 
@@ -124,7 +125,7 @@ Independent of Phase 5; can run in parallel. Ordered by value. Items 6.1–6.6 w
 | 6.9 | ✅ | Remove the fixed "Current Stage" card; show the real voting state | Done in Phase 6b | `/admin`, `/finalists` |
 | 6.10 | 🟡 | Security headers (CSP, HSTS, frame-ancestors) and a `GET /api/health` endpoint | Proxy hardening and container health check | Headers: `deploy/vps/nginx-culture-portal.conf`, production only. Deploys check `/api/finalists/status`, so a separate health route has not been needed |
 | 6.11 | ⬜ | Purge expired `auth_sessions` on login or via a scheduled job | Table grows forever | `src/lib/auth.ts` or `scripts/` |
-| 6.12 | ⬜ | Decide on staff identity verification (magic link via a mail provider) or formally accept the risk in the PRD | [PRD §9.2](01-PRD.md#9-known-gaps-and-open-questions) | New provider integration if adopted |
+| 6.12 | 🟡 | Decide on staff identity verification (magic link via a mail provider) or formally accept the risk in the PRD | Decided 2026-12-17: a code by email for the finalist vote; accepted for nominations ([PRD §9.1](01-PRD.md#9-known-gaps-and-open-questions)) | Phase 6c |
 
 ### Phase 6b — Redesign and saving ✅
 
@@ -140,6 +141,27 @@ Asked for on 2026-12-17: a look led by the Reach All Hub logo and its colours, n
 
 No database migration and no new environment variables. The previous version can be put back with the rollback step in 02-TRD §5.5.
 
+### Phase 6c — Codes before voting 🟡
+
+Asked for on 2026-12-17, to be ready before finalist voting opens.
+
+| Decision | Choice |
+|---|---|
+| Who needs a code | Finalist voters only. Nominations keep the typed address |
+| Who sends it | The organisation's own mail server, through a mailbox made for it |
+| One per email | One ballot (as before), one community set and one LEGACY set of nominations |
+
+| Part | State |
+|---|---|
+| Migration `007`, the two code endpoints, votes counted for the proven address ([05](05-Backend-Schema.md)) | Built, with tests at the root and under `/culture` |
+| The code step, and a waiting ballot that survives the proof running out ([03 §3.3](03-App-Flow.md#33-finalist-voting-staff)) | Built, checked by hand in a browser |
+| One set of nominations per email | Built, with tests |
+| `setup.sh --mail` ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) | Built, rehearsed against a throwaway mail server; not yet run on Ubuntu or against the real one |
+| Phones: cut-off award switch, touch areas, headings that broke mid-word | Fixed, measured on every page from 320 px |
+| Merge | Pending approval |
+| On the server: `git pull`, then `setup.sh --mail`, then `deploy.sh` | Pending merge |
+| Send yourself a real code ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) has the command) and find it in the inbox, not the junk folder | Pending deploy. **Do this before announcing the vote** |
+
 ### Phase 7 — Awards-cycle operations runbook ⬜
 
 Executed by the Culture Team once Phase 5 is live. The software already supports every step.
@@ -148,7 +170,7 @@ Executed by the Culture Team once Phase 5 is live. The software already supports
 2. **Brief staff** with the `/about` link and the nomination window dates (the portal has no date gating; nominations are open whenever the site is up).
 3. **Collate.** Watch `/admin` during the window; export the CSV at close. Hand the LEGACY rows to senior management.
 4. **Build the ballot.** For each of the 14 community categories, add the shortlisted finalists: the most nominated people are offered as one-click suggestions (name, department, details, optional `https://` photo). Disable any category with fewer than two finalists or leave it with 2+.
-5. **Publish.** Click "Open voting"; the page says what is missing if it is not ready. `/finalists` unlocks within 15 s. Announce the voting window.
+5. **Publish.** First send yourself a voting code and see it arrive ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)). Then click "Open voting"; the page says what is missing if it is not ready. `/finalists` unlocks within 15 s. Announce the voting window.
 6. **Monitor** vote totals on `/admin/ballot`. Editing is locked while live.
 7. **Close** with "Close voting". Totals remain visible to admins. There is no vote export yet. **Proposed:** add `GET /api/admin/ballot/export` if a spreadsheet of results is needed.
 8. **Announce** at the end-of-year party. The portal has no results page.
