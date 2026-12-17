@@ -19,9 +19,9 @@
 | 3 | Nomination and voting flow improvements: OTP removed, draft autosave, custom Dropdown, status polling, accessibility passes | ✅ | PR #4 `106bcd4` |
 | 4 | Run locally and document the system (this `docs/` set) | ✅ | Docs are included in PR #6 |
 | 5 | Deploy to the organisation's server at `https://ethree10hr.com/culture` | ✅ | Live since 2026-12-17. Off-site backups (5.6) and the voting-day limit (5.7) are still open |
-| 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 merged in PR #6; 6.7–6.9 done in Phase 6b; 6.10 partly done with Phase 5; 6.11 open; 6.12 built in Phase 6c |
+| 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 merged in PR #6; 6.7–6.9 done in Phase 6b; 6.10 partly done with Phase 5; 6.11 open; 6.12 merged in Phase 6c |
 | 6b | Redesign led by the logo, and saving that survives bad connections | ✅ | PR #19 `c3a3732`; live since 2026-12-17 |
-| 6c | Voters prove their address with an emailed code; one set of nominations per email; phone fixes | 🟡 | Built and tested on 2026-12-17; not merged or live. Needs the mailbox on the server before voting opens |
+| 6c | Voters prove their address with an emailed code; one set of nominations per email; phone fixes | 🟡 | Merged on 2026-12-17 in PR #21 `7675060`; not live. Skipping awards and the shared mailbox are built, not merged. Needs the mailbox on the server before voting opens |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -148,18 +148,21 @@ Asked for on 2026-12-17, to be ready before finalist voting opens.
 | Decision | Choice |
 |---|---|
 | Who needs a code | Finalist voters only. Nominations keep the typed address |
-| Who sends it | The organisation's own mail server, through a mailbox made for it |
+| Who sends it | The organisation's own mail server, through the mailbox the HR platform already uses |
 | One per email | One ballot (as before), one community set and one LEGACY set of nominations |
+| Awards a person has no nominee for | Can be skipped, after a staff review. At least one is needed, and skipped ones can't be added later |
 
 | Part | State |
 |---|---|
 | Migration `007`, the two code endpoints, votes counted for the proven address ([05](05-Backend-Schema.md)) | Built, with tests at the root and under `/culture` |
 | The code step, and a waiting ballot that survives the proof running out ([03 §3.3](03-App-Flow.md#33-finalist-voting-staff)) | Built, checked by hand in a browser |
 | One set of nominations per email | Built, with tests |
-| `setup.sh --mail` ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) | Built, rehearsed against a throwaway mail server; not yet run on Ubuntu or against the real one |
+| `setup.sh --mail` ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) | Built, rehearsed on Ubuntu 24.04 against a throwaway mail server; not yet run against the real one |
+| `setup.sh --mail-from`, which copies the HR platform's mailbox | Built, rehearsed the same way; not merged |
+| Skipping awards ([03 §3.1](03-App-Flow.md)) | Built, with tests; not merged |
 | Phones: cut-off award switch, touch areas, headings that broke mid-word | Fixed, measured on every page from 320 px |
-| Merge | Pending approval |
-| On the server: `git pull`, then `setup.sh --mail`, then `deploy.sh` | Pending merge |
+| Merge | Codes, one set per email and phone fixes: PR #21, 2026-12-17. Skipping and the shared mailbox: pending approval |
+| On the server: `git pull`, then `setup.sh --mail-from`, then `deploy.sh` | Pending that merge |
 | Send yourself a real code ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) has the command) and find it in the inbox, not the junk folder | Pending deploy. **Do this before announcing the vote** |
 
 ### Phase 7 — Awards-cycle operations runbook ⬜
