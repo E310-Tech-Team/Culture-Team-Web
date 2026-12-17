@@ -1,7 +1,7 @@
 # 03 · App Flow
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** `main` @ `9153b2e`, 2026-12-16
+**Verified against:** the redesign of 2026-12-17 (branch `feat/ui-redesign`)
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -12,13 +12,13 @@ Routes are written from the app's root. In production everything sits under `/cu
 
 | Route | File | Audience | Purpose | Data calls |
 |---|---|---|---|---|
-| `/` | `src/app/page.tsx` | Everyone | Landing: parallax hero, rotating value words, LEGACY showcase, three purpose cards, recognition feature, nomination CTA | None |
-| `/about` | `src/app/about/page.tsx` | Everyone | Awards charter: two track cards, then five collapsible sections (6 pillars, LEGACY selection process, 14 categories, 6 selection stages, 7 guidelines), CTA to `/voting` | None |
-| `/nominate` | `src/app/nominate/page.tsx` | Everyone | Awards overview: both tracks, numbered list of 14 categories, participation guidelines, CTAs to `/voting` and `/`. Draggable "CHAMPION" letters in the background | None |
-| `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email gate, then the nomination form (Community or LEGACY track) | `POST /api/nominations` |
-| `/finalists` | `src/app/finalists/page.tsx` | Staff | Locked screen until the ballot is live, then email gate, then one-choice-per-category ballot | `GET /api/finalists/status` (every 15 s), `GET /api/finalists?email=`, `POST /api/finalists/vote` |
-| `/admin` | `src/app/admin/page.tsx` | Culture Team | Admin email + temporary password sign-in, then collation dashboard: 4 stat cards, nominee leaderboard, filterable table, inspection modal, CSV export, link to ballot editor, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
-| `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Ballot title and instructions, category and finalist editor with vote counts, publish or close toggle, manager roster | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `GET/POST/PATCH /api/admin/roster` |
+| `/` | `src/app/page.tsx` | Everyone | Landing: write a colleague's name onto an award, the 14 award titles as links, the six LEGACY letters, the house rules, whether finalist voting is open | `GET /api/finalists/status` |
+| `/about` | `src/app/about/page.tsx` | Everyone | How it works, on one page with a side index: the two awards, the LEGACY values, choosing the Champion, how staff voting runs, guidelines | None |
+| `/nominate` | `src/app/nominate/page.tsx` | Everyone | The 14 awards and what each means; each opens the form on that award. Then the LEGACY Champion | None |
+| `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email gate, then the nomination form. Community: one award per step with an index, skip and a review. LEGACY: all nominees on one page | `POST /api/nominations` |
+| `/finalists` | `src/app/finalists/page.tsx` | Staff | Closed screen until the ballot is live, then email gate, then one choice per award | `GET /api/finalists/status` (every 15 s), `GET /api/finalists?email=`, `POST /api/finalists/vote` |
+| `/admin` | `src/app/admin/page.tsx` | Culture Team | Admin email + temporary password sign-in, then who is leading each award, one award's full ranking, a searchable table, one nomination in a dialog, CSV export, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
+| `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), ballot title and instructions, award and finalist editor with one-click suggestions from the nominations, manager roster | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `GET/POST/PATCH /api/admin/roster` |
 
 Every page renders the shared `Navbar` and `Footer`. There is no `not-found.tsx`, `loading.tsx` or `error.tsx`; Next.js defaults apply.
 
@@ -34,28 +34,25 @@ flowchart TD
   Admin["/admin Sign-in + collation"]
   Ballot["/admin/ballot Ballot editor + roster"]
 
-  Home -->|"Explore the Awards / View Awards Information"| Nominate
-  Home -->|"Read About / Learn More / Review the Full Guide"| About
-  About -->|"Submit a nomination"| Voting
-  Nominate -->|"Submit a nomination"| Voting
-  Nominate -->|"View all criteria"| About
-  Nominate -->|"Back to overview / Return to Home"| Home
+  Home -->|"Name written on the line, or an award title"| Voting
+  Home -->|"What each one means"| Nominate
+  Home -->|"How the Champion is chosen"| About
+  Home -->|"Finalist voting status"| Finalists
+  About -->|"Nominate"| Voting
+  Nominate -->|"An award title"| Voting
   Voting -->|"Go to finalist voting"| Finalists
   Voting -->|"Review award rules"| About
-  Finalists -->|"Back to nominations"| Voting
-  Admin -->|"Manage finalist ballot"| Ballot
-  Ballot -->|"Admin portal / Go to admin sign in"| Admin
+  Finalists -->|"Nominate instead"| Voting
+  Admin -->|"Finalist ballot"| Ballot
+  Ballot -->|"Nominations / Go to sign-in"| Admin
 
   subgraph Navbar["Navbar (all pages)"]
     direction LR
-    N1[Home] ~~~ N2[About] ~~~ N3["Vote → /voting"] ~~~ N4["End-of-Year Awards → /nominate"]
-  end
-  subgraph MobileMenu["Mobile menu adds"]
-    M1["Finalist Voting → /finalists"]
+    N1["Logo → home"] ~~~ N2["Awards → /nominate"] ~~~ N3["How it works → /about"] ~~~ N4["Finalist vote → /finalists"] ~~~ N5["Nominate → /voting"]
   end
 ```
 
-Note: `/finalists` is reachable from the desktop navbar only indirectly (via `/voting`); the mobile menu links it directly. `/admin` has no public link and is reached by URL.
+Links can open the form on one award: `/voting?award=3` is the third award. `/admin` has no public link and is reached by URL.
 
 ## 3. Key user flows
 
@@ -65,33 +62,37 @@ Note: `/finalists` is reachable from the desktop navbar only indirectly (via `/v
 sequenceDiagram
   actor Staff
   participant Page as /voting
-  participant SS as sessionStorage
+  participant SS as This device (localStorage)
   participant API as POST /api/nominations
   participant DB as PostgreSQL
 
   Staff->>Page: Open /voting
-  Page->>SS: Read "culture-awards:nomination-draft:v1"
+  Page->>SS: Read "culture-awards:nomination-draft:v2"
   SS-->>Page: Draft or nothing (validated shape, else discarded)
   alt No valid email in draft
     Page->>Staff: StaffEmailGate
     Staff->>Page: name@r4cglobal.org
-    Page->>Page: isCompanyEmail() ok → show form, scroll to it
+    Page->>Page: isCompanyEmail() ok → show form
   end
   loop While editing
     Page->>SS: Save draft on every change
   end
-  Staff->>Page: Complete all 14 community categories, nominee details and reasons; confirm rules
+  Staff->>Page: Fill in 14 awards in any order, check the review, confirm rules
   Page->>Page: Validate complete batch, clique members, and no self-nominations
-  Page->>API: JSON body incl. voterEmail, nominations[], acceptedRules, confirmedNoSelfNominations
+  Page->>SS: Keep the submission with its submissionId
+  Page->>API: JSON body incl. submissionId, voterEmail, nominations[], acceptedRules, confirmedNoSelfNominations
   API->>API: Rate-limit, validate domain, every category exactly once, lengths and rules
   API->>DB: Insert all nominations in one transaction
-  alt Unique index hit (23505)
-    DB-->>API: error
-    API-->>Page: 409 duplicate nomination
+  alt Same submissionId already stored for this address
+    API-->>Page: 200 alreadySaved
+    Page->>Staff: Thank-you screen, draft cleared
+  else Someone already nominated by this voter
+    API-->>Page: 409 duplicate nomination, shown on the form
   else Inserted
-    API-->>Page: submittedCount
-    API-->>Page: 201 success
-    Page->>Staff: Green success banner, form cleared (email kept)
+    API-->>Page: 201 submittedCount
+    Page->>Staff: Thank-you screen, draft cleared
+  else No answer, 429 or 5xx
+    Page->>Staff: "Still trying", and the same submission is sent again
   end
 ```
 
@@ -132,7 +133,8 @@ stateDiagram-v2
   LoadingBallot --> Locked: GET /api/finalists says not live
   LoadingBallot --> Ballot: categories + finalists
   Ballot --> Ballot: choose one finalist per category
-  Ballot --> Submitting: Submit finalist ballot
+  Ballot --> Submitting: Cast your ballot
+  Submitting --> Submitting: no answer, 429 or 5xx, sent again with the same id
   Submitting --> Submitted: 200
   Submitting --> Ballot: 400 / 403 / 409 shown inline
   Ballot --> Locked: status poll returns closed (access reset)
@@ -162,10 +164,10 @@ sequenceDiagram
   Page->>Nom: GET /api/nominations
   Nom->>Nom: requireAdmin() (session + allowlist)
   Nom-->>Page: nominations + stats
-  Page->>Admin: Stat cards, leaderboard, table
-  Admin->>Page: Filter by track / category / search, click a leaderboard card
-  Admin->>Page: "Inspect Response" → accessible dialog with metadata, reason and available LEGACY responses
-  Admin->>Page: "Export CSV / Excel Sheet"
+  Page->>Admin: Who is leading each award, and every nomination
+  Admin->>Page: Choose an award for its ranking, or search the table
+  Admin->>Page: "Read" → dialog with the nomination, its reason and any LEGACY responses
+  Admin->>Page: "Download spreadsheet"
   Page->>Nom: GET /export (cookie sent) → CSV download
   Admin->>Page: Sign out → POST /logout deletes session row and cookie
 ```
@@ -177,40 +179,58 @@ flowchart TD
   S[Open /admin/ballot] --> A{GET /api/auth/me<br/>role admin?}
   A -- no --> L[Admin sign-in required card → /admin]
   A -- yes --> Load[GET /api/admin/ballot + /api/admin/roster]
-  Load --> Edit[Edit title, instructions,<br/>categories, finalists, photo URLs,<br/>enable/disable, on/off ballot]
-  Edit --> Save[PUT /api/admin/ballot]
+  Load --> Edit[Edit title, instructions, awards and finalists,<br/>add the most nominated in one click.<br/>Unsaved edits are kept on the device]
+  Edit --> Save[Save ballot → PUT /api/admin/ballot]
   Save --> Live1{Ballot live?}
   Live1 -- yes --> E409[409 close voting first]
   Live1 -- no --> Upsert[Transaction: upsert categories by key,<br/>upsert finalists by name,<br/>deactivate missing finalists,<br/>disable missing categories,<br/>update settings]
   Upsert --> Reload[Reload data, show vote counts]
-  Reload --> Publish[Publish ballot → PATCH isLive true]
+  Reload --> Publish[Open voting, then confirm → PATCH isLive true]
   Publish --> Check{1+ enabled category AND<br/>every enabled category has<br/>2+ active finalists?}
   Check -- no --> E400[400 needs two finalists]
   Check -- yes --> LiveYes[is_live = true<br/>/finalists opens within 15 s]
-  LiveYes --> Close[Close public voting → PATCH isLive false]
+  LiveYes --> Close[Close voting, then confirm → PATCH isLive false]
 ```
 
 Roster management on the same page: **Add / update** does an upsert keyed by email (role `staff` or `manager`, always sets `active = true`); **Deactivate / Reactivate** flips `active`. Only `active = true` managers pass the LEGACY check in 3.2.
 
-## 4. Client state worth knowing
+## 4. Saving and recovery
 
-| Page | State | Persistence |
+Connections here drop often, so work is never held only on the page.
+
+| What | Kept as (`localStorage`) | Until |
 |---|---|---|
-| `/voting` | Whole form draft including the gated email | `sessionStorage` key `culture-awards:nomination-draft:v1`; cleared when the tab closes; validated on read and discarded if malformed |
-| `/finalists` | `isLive` polled every 15 s; email and ballot reset to the locked state if the poll says closed | Memory only |
-| `/admin`, `/admin/ballot` | Signed-in state derived from `GET /api/auth/me` on load | Cookie `culture_session` (8 h), limited to the base path |
+| Nomination draft, including the email | `culture-awards:nomination-draft:v2` | Sent, cleared, or 14 days |
+| Ballot choices | `culture-awards:ballot-draft:v1` | Sent, cleared, or 14 days. The email is asked for again before they are shown |
+| A submission with no answer yet | `culture-awards:nomination-pending:v1`, `culture-awards:ballot-pending:v1` | The server gives a definite answer |
+| Unsaved ballot edits (admin) | `culture-awards:ballot-edits:v1` | Saved, discarded, or 14 days |
+| Admin session | Cookie `culture_session`, limited to the base path | 8 hours |
+
+How a submission survives a bad connection (`src/lib/useReliableSubmit.ts`):
+
+1. The browser gives the submission a random `submissionId` and keeps both on the device before sending.
+2. Only the app's own JSON reply counts as an answer. A dropped connection, a Wi-Fi sign-in page, `429` or `5xx` leaves it unknown, so the same submission is sent again: after 5 seconds, doubling to at most 60, or as soon as the connection returns.
+3. Closing the page is fine. It is sent the next time that page is opened on that device.
+4. The server recognises the `submissionId` ([05 §4](05-Backend-Schema.md#4-api-surface)), so it is recorded once. The browser then shows the thank-you screen.
+5. If someone goes back, edits and sends again after the first copy had already arrived, the first copy counts and the screen says so.
+
+Drafts stay on the device and are not stored on the server, because an email address is not proof of who is typing. The limit of this: a draft does not follow a person to another device or browser.
 
 ## 5. Error and edge states by screen
 
 | Screen | State | What the user sees |
 |---|---|---|
-| `/voting` | Draft restore in progress | "Restoring your nomination draft..." (role=status) |
-| `/voting` | sessionStorage unavailable | Amber or rose notice; form still works for the current page view |
-| `/voting` | Server 4xx/5xx | Rose box with the server's `error` string |
-| `/finalists` | Closed | Lock icon, "Finalist voting is closed", "HR will unlock the ballot when finalist voting opens." |
-| `/finalists` | Status fetch failed | "Unable to confirm finalist voting" + Try again |
-| `/finalists` | Incomplete ballot | "Choose one finalist in every category before submitting." |
+| `/voting` | Draft loading | "Opening your nominations" |
+| `/voting`, `/finalists` | Browser blocks saving | "This browser won't save your answers. Keep this page open until you submit." |
+| `/voting`, `/finalists` | Offline while filling in | "You're offline. Keep going, every answer is saved on this device." |
+| `/voting`, `/finalists` | Sent, no answer yet | "Still trying" or "You're offline", with Try now and Go back and edit |
+| `/voting` | Server refuses (4xx) | The server's message beside the send button, brought into view |
+| `/finalists` | Closed | "Finalist voting is closed". The page opens by itself when voting opens |
+| `/finalists` | Status check failed | "We can't reach the ballot" + Try again |
+| `/finalists` | Incomplete ballot | "Choose a finalist for …", with the cursor moved to that award |
 | `/admin` | Email not allowlisted | "Admin access is restricted." (403) |
-| `/admin` | No nominations yet | "The nominee tally will appear here after the first submission." / "No nominations have been submitted yet." |
-| `/admin/ballot` | Not signed in | "Admin sign-in required" card linking to `/admin` |
+| `/admin` | No nominations yet | "Nobody has been nominated yet." / "Nominations will appear here as staff send them." |
+| `/admin/ballot` | Not signed in | "Sign in first. Any changes you made here are kept on this device." |
+| `/admin/ballot` | Unsaved edits found | Bring them back or Discard them, with a warning if the ballot has been saved again since |
+| `/admin/ballot` | Not ready to open | What is missing, in words; "Open voting" stays off |
 | `/admin/ballot` | Save while live | "Close finalist voting before editing its categories or finalists." |

@@ -2,7 +2,7 @@
 
 Official web portal and peer nomination system for the **Reach All Hub Limited Culture Awards: Culture Champion ("Lead by Example")**.
 
-Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, and **Framer Motion**, featuring a modern, high-contrast **Crisp White, Midnight Navy & Electric Lime** design system with authentic Black African corporate photography.
+Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript** and **Tailwind CSS v4**. The design follows the Reach All Hub logo: black ink on white paper, with handwriting for people's names.
 
 ---
 
@@ -21,68 +21,39 @@ The `docs/` folder holds the six core documents, each verified against the code.
 
 ## 🌟 Key Features & Architecture
 
-### 1. Interactive Landing Page (`/`)
-- **Editorial Hero Typography**: Sophisticated typographic lockup featuring *"Culture Champion of the Month"* with refined italic styling, delicate hairline dividers, and tracking accents.
-- **Dynamic African Corporate Imagery**: High-definition, authentic corporate photography capturing collaboration, leadership, and team synergy.
-- **Interactive L-E-G-A-C-Y Framework**:
-  - Implements the 6 leadership pillars: **L**ead, **E**quip, **G**uide, **A**ctivate, **C**oach, and **Y**ield.
-  - Bespoke photography per letter with kinetic hover expansion, ambient shadow glow, and scroll-driven watermark parallax.
-- **3-Phase Operational Roadmap**: Visual progression tracking:
-  1. *Phase 1*: Nominations Open (All Staff)
-  2. *Phase 2*: Collation, Vetting & Shortlisting (Culture Team Committee)
-  3. *Phase 3*: Final Company-wide Voting
-- **Cultural Pillars & Core Tenets**: Bento grid highlighting Integrity, Consistency, Work Ethic, Ownership, and Mutual Respect.
-- **Kinetic Physics & Micro-Animations**: Viewport-aware scroll reveals (`whileInView`), subtle parallax depth, and spring-damped interactions.
+### 1. Home (`/`)
+- Opens on an award title, "goes to", and a line to write a colleague's name on. The name carries over into the form.
+- The 14 community awards as links, the six LEGACY pillars, the house rules, and whether finalist voting is open.
 
-### 2. Official Culture Charter (`/about`)
-- **Executive Summary & Operational Vision**: Detailed overview of the Reach All Hub culture recognition mission.
-- **Strategic Objectives**: Building an inspiring, meritocratic workplace where exemplary behavior is recognized and rewarded.
-- **Core Values & Selection Matrix**: Clear evaluation rubrics for team members assessing peer contributions.
-- **SOP Timeline**: Monthly schedule covering nomination windows, vetting cycles, voting stages, and monthly award presentations.
-- **Reward Package**: Comprehensive outline of tangible rewards, company-wide spotlights, executive dinners, and certificates of distinction.
+### 2. Awards (`/nominate`) and How it works (`/about`)
+- What each award recognises, how the LEGACY Champion is chosen, how staff voting runs, and the guidelines.
 
 ### 3. Staff Nominations (`/voting`)
 - Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.
-- Community nominations use a 14-step flow: staff nominate in every category, then submit the full batch at the final step. Each category displays its recognition criteria during nominations and finalist voting. Best Friendship Clique is a group nomination: staff enter each member's full name and department plus one reason, without a separate nominee or group name. Best Catchphrase requires the exact phrase, the colleague who says it, and their department. The batch is stored in one database transaction, and draft progress is restored after a refresh in the same browser tab.
+- Community nominations use a 14-step flow: staff nominate in every category, then submit the full batch at the final step. Each category displays its recognition criteria during nominations and finalist voting. Best Friendship Clique is a group nomination: staff enter each member's full name and department plus one reason, without a separate nominee or group name. Best Catchphrase requires the exact phrase, the colleague who says it, and their department. The batch is stored in one database transaction, and answers are kept on the device for 14 days, even if the browser is closed.
 - Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and entered work email; the email is not independently verified. Existing anonymous records retain their original status.
 - LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two nominee entries with a department selected from the approved list and an evidence-based response for each, and submits the group in one transaction. Managers can submit nominees across departments, including the same nominee in different departments, but may list a nominee only once per department. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
 - **Server-side admin access**: Admins sign in with an email from the three-address allowlist; sessions use an HttpOnly cookie.
-- **Live Participation Analytics**: Summary metric cards tracking total submissions, unique candidates nominated, and completion rates.
-- **Candidate Leaderboard**: Automatic nomination tally per colleague, allowing rapid shortlisting for Phase 2 voting.
+- **Who is leading**: The front-runner for each award, and the full ranking when you choose one. The same tally offers one-click finalists in the ballot editor.
 - **Accessible Submission Inspector**: A keyboard-accessible dialog showing nomination details, nominator identity, the LEGACY guiding-question responses, and the submission timestamp.
 - **One-Click CSV Export**: Instant download of all nomination records formatted with UTF-8 BOM encoding for seamless out-of-the-box compatibility with **Microsoft Excel** and **Google Sheets**.
-- **Responsive Table Layout**: Swipeable table viewport with mobile indicator for seamless review on smartphones and tablets.
 
 ### 5. Finalist Voting (`/finalists`, `/admin/ballot`)
 - The finalist ballot remains closed until an admin publishes it. Admins edit finalist categories, descriptions, names, departments, details, and optional photo URLs.
 - Staff enter their `@r4cglobal.org` address to view the live ballot and submit one choice per enabled category. PostgreSQL enforces one ballot per normalised address and category; as with nominations, the address is not independently verified.
 - Admins can view finalist vote totals, close the ballot, and maintain the manager eligibility roster.
 
-### 6. Global Navigation & Layout
-- **Glassmorphic Sticky Navbar**: Includes brand logo, quick links, and a top-edge spring-damped reading progress bar (`useScroll` + `useSpring`).
-- **Responsive Mobile Drawer**: Optimized touch navigation drawer for mobile devices.
-- **Brand Footer**: Links, legal copyright, social channels, and Culture Team attribution.
+### 6. Poor connections
+- Nominations, ballot choices and unsaved ballot edits are kept on the device as people type.
+- A submission is re-sent until the server answers, even if the page was closed, and is never counted twice. Details are in [App Flow §4](docs/03-App-Flow.md#4-saving-and-recovery).
 
 ---
 
-## 🎨 Color Theme & Design Tokens
+## 🎨 Design
 
-| Token | Hex Value | Application |
-|---|---|---|
-| **Canvas / Background** | `#FFFFFF` | Crisp, modern pure white background across all main sections |
-| **Secondary Canvas** | `#F8FAFC` (`slate-50`) | Soft contrast backgrounds for bento cards and form panels |
-| **Brand Midnight Navy** | `#091420` | High-contrast editorial typography, primary buttons, and dark accents |
-| **Brand Electric Lime** | `#D2F844` | High-energy kinetic badges, focus rings, active steps, and primary CTA accents |
-| **Muted Slate Typography** | `#64748B` / `#475569` | Secondary descriptions, labels, and helper text |
-| **Subtle Borders** | `#E2E8F0` (`slate-200`) | Clean 1px architectural divider lines and card borders |
-| **Success Emerald** | `#10B981` | Completed form steps, status pills, and verified badges |
-
-### Typography & Asset Guidelines
-- **Primary Typography**: Modern, crisp sans-serif UI typography (Plus Jakarta Sans / Inter).
-- **Display Typography**: Editorial italic serifs utilized strategically for sophisticated typographic contrast (e.g. *"of the"*).
-- **Strict Visual Inclusivity**: All photographic imagery across the portal exclusively features high-resolution, professional Black African corporate executives and team members.
+Colours, typefaces, components and the rules behind them are in the [UI/UX Design Brief](docs/04-UI-UX-Design-Brief.md). The tokens are in `src/app/globals.css`. Use the logo files exactly as supplied.
 
 ---
 
@@ -91,8 +62,6 @@ The `docs/` folder holds the six core documents, each verified against the code.
 - **Framework**: [Next.js 16](https://nextjs.org/) (App Router, Turbopack)
 - **Library**: [React 19](https://react.dev/)
 - **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
-- **Animation & Physics**: [Framer Motion 14](https://www.framer.com/motion/)
-- **Icons**: [Lucide React](https://lucide.dev/)
 - **Language**: [TypeScript 5](https://www.typescriptlang.org/)
 - **Database**: [PostgreSQL](https://www.postgresql.org/) 15+ via [`pg`](https://node-postgres.com/)
 - **Tests**: Node's built-in test runner against a disposable PostgreSQL schema (`npm test`)
@@ -218,7 +187,6 @@ Culture-Team-Web/
 ├── deploy/vps/                      # Production setup, deploy, nginx, service and backup files
 ├── docs/                            # The six core documents (see top of this file)
 ├── public/
-│   ├── images/                      # Hero and L-E-G-A-C-Y photography
 │   └── logo*.png                    # Reach All Hub logo variants
 ├── scripts/
 │   ├── migrate.mjs                  # Applies migrations and seeds the 14 categories
@@ -227,7 +195,7 @@ Culture-Team-Web/
 │   ├── app/
 │   │   ├── layout.tsx               # Root layout, metadata and fonts
 │   │   ├── globals.css              # Tailwind v4 tokens and global styles
-│   │   ├── page.tsx                 # Landing page with the L-E-G-A-C-Y showcase
+│   │   ├── page.tsx                 # Landing page: sign a name onto an award
 │   │   ├── about/page.tsx           # Culture charter
 │   │   ├── nominate/page.tsx        # Awards overview
 │   │   ├── voting/page.tsx          # Staff nomination form (company-email gate)
@@ -243,17 +211,21 @@ Culture-Team-Web/
 │   │       ├── admin/roster/route.ts         # GET, POST, PATCH (admin)
 │   │       └── finalists/{route,status/route,vote/route}.ts
 │   ├── components/
-│   │   ├── Navbar.tsx, Footer.tsx, Dropdown.tsx, StaffEmailGate.tsx
-│   │   └── motion/                  # LegacyShowcase, WordRotator, ScatteredChampionBg
+│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, Delivery.tsx
+│   │   ├── nominate/                # Community and LEGACY nomination forms
+│   │   └── admin/                   # Sign-in, standings, records, ballot editor, manager list
 │   └── lib/
 │       ├── auth.ts                  # Admin sessions (HttpOnly cookie, 8 h)
 │       ├── companyEmail.ts          # The @r4cglobal.org pattern
 │       ├── db.ts                    # pg Pool singleton
+│       ├── useReliableSubmit.ts     # Keeps a submission and re-sends it until it is answered
+│       ├── submissionReceipt.ts     # Server side of the same: a re-sent submission is stored once
+│       ├── savedDraft.ts            # Drafts kept on the device
 │       ├── rateLimit.ts             # In-memory limits for login, nominations and votes
 │       ├── rateLimitCore.ts         # Client identification and bounded fixed-window buckets
 │       ├── security.ts              # opaque tokens and admin allowlist checks
 │       └── types.ts                 # Categories, LEGACY pillars and submission type
-├── tests/api/                       # API integration and rate-limit unit tests (*.test.mts) and helpers
+├── tests/api/                       # API integration and unit tests (*.test.mts) and helpers
 ├── Dockerfile                       # Two-stage standalone image
 ├── docker-compose.yml               # Local PostgreSQL only
 ├── docker-compose.production.yml    # PostgreSQL + app for a single VM

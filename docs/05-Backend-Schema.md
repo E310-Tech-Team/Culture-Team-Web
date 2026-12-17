@@ -43,7 +43,7 @@ erDiagram
   }
   nominations {
     uuid id PK
-    text source_id UK "legacy JSON id, nullable"
+    text source_id UK "submission receipt or legacy id, nullable"
     text award_track "CHECK IN ('legacy','community')"
     text award_category
     text nominee_name
@@ -140,7 +140,7 @@ Indexes: `auth_sessions_user_id_idx (user_id)`, `auth_sessions_expiry_idx (expir
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
 | `id` | UUID | PK | |
-| `source_id` | TEXT | UNIQUE, nullable | Original id from the legacy JSON import; `NULL` for live submissions |
+| `source_id` | TEXT | UNIQUE, nullable | `web:<submissionId>:<index>` for a submission from the website, which is what stops a re-sent batch being stored twice. Original id for rows from the legacy JSON import. `NULL` when no `submissionId` was sent |
 | `award_track` | TEXT | NOT NULL, `CHECK IN ('legacy','community')` | |
 | `award_category` | TEXT | NOT NULL | `LEGACY Culture Champion` or one of the 14 community titles |
 | `nominee_name` | TEXT | NOT NULL | ≤ 200 chars enforced by API |
@@ -288,12 +288,15 @@ The login route requires both an allowlisted email and the server-side `ADMIN_AC
 | `GET /api/finalists?email=` | Public (company email) | query `email` | `200 { isLive: false, ballot: null }` or `200 { isLive: true, ballot: { title, instructions, categories: [{ id, title, description, finalists: [{ id, displayName, department, details, photoUrl }] }] } }` (enabled categories, active finalists only) | `400` bad email · `500` |
 | `POST /api/finalists/vote` | Public (company email) | `{ email, votes: [{ categoryId, finalistId }] }` | `200 { success }` after a single transaction | `429` more than 20 per address per minute · `400` shape, duplicate category, incomplete coverage, inactive finalist · `403` ballot not live · `409` already voted · `500` |
 
+**Re-sent submissions.** `POST /api/nominations` and `POST /api/finalists/vote` accept an optional `submissionId` (a UUID made by the browser; anything else is ignored). When the same id arrives again from the same email address, nothing is written and the reply is `200 { success: true, alreadySaved: true }`, even if voting has closed since. It compares ids, not content: edits made after the first copy arrived are not applied. An id used with a different address gets the normal `409`, and no reply ever says what was chosen. The rules are in `src/lib/submissionReceipt.ts`, and no migration was needed.
+
 ## 5. Business rules: database versus application
 
 | Rule | Database | Application |
 |---|---|---|
 | One nomination per voter/nominee/category | UNIQUE index | Maps 23505 → 409 |
 | One vote per voter/category | UNIQUE index | Maps 23505 → 409 |
+| A re-sent submission is stored once | `nominations.source_id` UNIQUE; `finalist_votes.id` is derived from the submission and category | `alreadySaved: true` for the same id and address |
 | Exactly one ballot settings row | `CHECK (singleton)` PK | — |
 | Role vocabularies | `CHECK` on `users.role`, `staff_roster.role`, `nominations.award_track` | Validates before insert |
 | Manager-only LEGACY | — | Roster lookup in `POST /api/nominations` |
