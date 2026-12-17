@@ -5,6 +5,8 @@ const COOKIE = "culture_session";
 // Under a base path the domain belongs to another app too, which must not receive this cookie.
 const COOKIE_PATH = BASE_PATH || "/";
 export const SESSION_DURATION_SECONDS = 60 * 60 * 8;
+/** How long one emailed code keeps a person signed in on their device: from nominating to the final vote. */
+export const PROOF_DAYS = 30;
 
 type Tokens = { admin: string; vote: string };
 
@@ -35,6 +37,6 @@ export async function writeToken(name: keyof Tokens, token: string): Promise<voi
     secure: process.env.SESSION_COOKIE_SECURE === "true" || process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: COOKIE_PATH,
-    maxAge: SESSION_DURATION_SECONDS,
+    maxAge: PROOF_DAYS * 24 * 60 * 60,
   });
 }

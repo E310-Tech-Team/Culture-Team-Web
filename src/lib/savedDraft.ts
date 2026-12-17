@@ -1,5 +1,5 @@
 /** Drafts kept on the visitor's own device, so a dropped connection or closed tab loses nothing. */
-type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export const DRAFT_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 

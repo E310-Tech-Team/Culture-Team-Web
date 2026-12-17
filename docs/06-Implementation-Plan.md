@@ -23,7 +23,9 @@
 | 6b | Redesign led by the logo, and saving that survives bad connections | ✅ | PR #19 `c3a3732`; live since 2026-12-17 |
 | 6c | Voters prove their address with an emailed code; one set of nominations per email; phone fixes | ✅ | PR #21 `7675060`, with skipping awards and the shared mailbox in PR #23 `da53abb`; live since 2026-12-17, and a real code has arrived |
 | 6d | Purple `#450f67` for buttons, links, names, choices and bands ([04 §3](04-UI-UX-Design-Brief.md#3-colour)) | ✅ | PR #22 `578fe87`; live since 2026-12-17 |
-| 6e | Guidance for people taking part: what to do, what is final, and by when | 🟡 | Built on 2026-12-17 on branch `feat/voting-guidance`; not merged |
+| 6e | Guidance for people taking part: what to do, what is final, and by when | ✅ | PR #24 `6e28d8c`, merged 2026-12-17; on the server with the next update |
+| 6f | Names from HR's staff list, one code per device, ready-made reasons | 🟡 | Built on 2026-12-17 on branch `feat/staff-names`; not merged |
+| 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | ⬜ | Agreed in outline, in that order, each as its own change |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -167,7 +169,7 @@ Asked for on 2026-12-17, to be ready before finalist voting opens.
 | On the server: `git pull`, then `setup.sh --mail-from`, then `deploy.sh` | Done 2026-12-17. Pages, skipping and access rules checked on the live site; the code step can't be seen there until voting opens |
 | Send yourself a real code ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) has the command) and find it in the inbox, not the junk folder | Done 2026-12-17: it arrived |
 
-### Phase 6e — Guidance for people taking part 🟡
+### Phase 6e — Guidance for people taking part ✅
 
 Asked for on 2026-12-17. On the same day the rule changed after a staff review: nominations may leave awards out, and the guidance says so.
 
@@ -178,14 +180,35 @@ Asked for on 2026-12-17. On the same day the rule changed after a staff review: 
 | Home page leads to the ballot while finalist voting is open | Built |
 | Three steps above the email box on `/voting` and `/finalists` | Built |
 | "Check your choices" before a ballot is cast | Built, checked by hand in a browser |
-| Merge, then `git pull` and `deploy.sh` on the server, which also runs migration `008` | Pending approval |
+| Merge | PR #24, 2026-12-17 |
+| `git pull` and `deploy.sh` on the server, which also runs migration `008` | Pending. It can go out together with Phase 6f |
 | Two or three colleagues try it on their own phones, without help, before it is announced | Pending |
+
+### Phase 6f — Names from HR, one code per device, ready-made reasons 🟡
+
+Asked for on 2026-12-17: names should come from HR instead of being typed, and taking part should be easy for everyone. Linking a nomination to a real person also has to come before nominees can be told about it (6g).
+
+| Decision | Choice |
+|---|---|
+| Where the names come from | The file HR's directory already exports, uploaded by an admin. No connection to the HR database, which also holds bank and identity numbers |
+| Who can see them | Only someone who has proven a company email, because the site is public. So nominating needs the code too |
+| How often a code is needed | Once for each device, then 30 days |
+| Someone who is not on the list | Can still be nominated by typing their name |
+
+| Part | State |
+|---|---|
+| Upload, staff list, and linking nominees (migration `009`) ([05](05-Backend-Schema.md)) | Built, with tests |
+| One sign-in for nominating and voting, with sign-out ([03 §3](03-App-Flow.md#3-key-user-flows)) | Built, with tests |
+| Suggestions while typing, department filled in, ready-made reasons | Built, with tests; walked through in a browser at phone and desktop size |
+| Merge, then `git pull` and `deploy.sh` on the server, which also runs `009` | Pending approval |
+| Upload HR's file on the live site, and mark the managers | Pending, before nominations are announced |
+| Two or three colleagues try it on their own phones, without help | Pending |
 
 ### Phase 7 — Awards-cycle operations runbook ⬜
 
 Executed by the Culture Team once Phase 5 is live. The software already supports every step.
 
-1. **Roster.** On `/admin/ballot`, add every department manager with role `manager`. Only they can submit LEGACY nominations.
+1. **Staff list.** In E310HR, open the Directory, tick everyone on each page, and choose Export CSV. Upload that file on `/admin/ballot`, read what it left out, and save. Then open the list and choose "Make manager" for every department manager: only they can submit LEGACY nominations. Upload again if HR adds people, and turn off anyone who leaves. Delete the exported file from your computer afterwards, because it holds phone numbers.
 2. **Set the dates and tell staff.** On `/admin/ballot`, set the last day to nominate under "Dates staff see", then send the first message below. The date is information only: nominations stay open whenever the site is up.
 3. **Collate.** Watch `/admin` during the window; export the CSV at close. Hand the LEGACY rows to senior management.
 4. **Build the ballot.** For each of the 14 community categories, add the shortlisted finalists: the most nominated people are offered as one-click suggestions (name, department, details, optional `https://` photo). Disable any category with fewer than two finalists or leave it with 2+.
@@ -200,12 +223,12 @@ Executed by the Culture Team once Phase 5 is live. The software already supports
 >
 > Nominations for the Reach All Hub End-of-Year Awards are open.
 >
-> There are 14 awards. Name a colleague for each one and say why. If you don't know who to choose for an award, skip it. You don't have to finish in one go: stop whenever you like and carry on later on the same phone or computer.
+> There are 14 awards. Start typing a colleague's name, pick them, and tap why. If you don't know who to choose for an award, skip it. You don't have to finish in one go: stop whenever you like and carry on later on the same phone or computer.
 >
 > Send them when you're done. Each email can send one set, so an award you skipped can't be added later.
 >
 > Nominate here: https://ethree10hr.com/culture
-> Use your @r4cglobal.org email. Last day: [day and date].
+> Use your @r4cglobal.org email. We'll send it a code once, so have your inbox open. Last day: [day and date].
 >
 > You can't nominate yourself, and please keep it kind. This has nothing to do with appraisals. Stuck? Ask [name, number].
 
@@ -223,7 +246,7 @@ Executed by the Culture Team once Phase 5 is live. The software already supports
 > The finalists are in. Choose one in every category and cast your ballot:
 > https://ethree10hr.com/culture/finalists
 >
-> We'll email a code to your @r4cglobal.org address, so have your inbox open.
+> If it asks for your @r4cglobal.org email, we'll send a code there, so have your inbox open.
 > You get one ballot and it can't be changed, so check your choices first.
 >
 > Last day: [day and date]. Please keep your choices to yourself until the winners are announced. Stuck? Ask [name, number].
@@ -248,6 +271,6 @@ flowchart LR
 
 | Item | State |
 |---|---|
-| `main` | `13659be` (PRs #6 to #17 merged, CI green) |
+| `main` | `6e28d8c` (PRs #6 to #24 merged) |
 | Production | Live at `https://ethree10hr.com/culture` since 2026-12-17 |
 | Testing | Integration tests require an explicit disposable `TEST_DATABASE_URL`; the runner never falls back to the app database URL |

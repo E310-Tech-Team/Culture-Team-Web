@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { clearDraft, DRAFT_TTL_MS, loadDraft, saveDraft } from "../../src/lib/savedDraft.ts";
 import { nextSubmission, sendOnce } from "../../src/lib/sendOnce.ts";
-import { CLIQUE, communityBody, communityProblem, departmentAfterRename, parseDraft, REVIEW_STEP, withNameLeft, withNominee } from "../../src/lib/nominationDraft.ts";
+import { clearNominationDraft, CLIQUE, communityBody, communityProblem, departmentAfterRename, loadNominationDraft, openDraftFor, parseDraft, REVIEW_STEP, saveNominationDraft, suggestionsFor, withNameLeft, withNominee } from "../../src/lib/nominationDraft.ts";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
@@ -127,16 +127,78 @@ describe("nomination drafts", () => {
   });
 
   it("fills in a known person's department, and lets go of it when the name becomes someone else's", () => {
+    const staff = [{ name: "Ọlá Bello", department: "Media" }];
     const rename = (from: string, department: string, to: string) => {
       const draft = complete();
       const entry = { ...draft.community["Office Celebrity"], nomineeName: from, nomineeDepartment: department };
-      return departmentAfterRename({ ...draft, community: { ...draft.community, "Office Celebrity": entry } }, "Office Celebrity", to);
+      return departmentAfterRename({ ...draft, community: { ...draft.community, "Office Celebrity": entry } }, staff, "Office Celebrity", to);
     };
     assert.equal(rename("Ada Ob", "", "Ada Obi"), "Finance");
     assert.equal(rename("Ada Obi", "Finance", "Ada Obioma"), "");
     assert.equal(rename("Ada Obi", "Finance", "Tunde Ayo"), "Music");
     assert.equal(rename("Ngozi Ekee", "Choir", "Ngozi Eke"), "Choir", "a department typed here survives fixing the name");
-    assert.equal(departmentAfterRename(complete(), CLIQUE, "Ada Obioma", 0), "", "clique members follow the same rule");
+    assert.equal(departmentAfterRename(complete(), [], CLIQUE, "Ada Obioma", 0), "", "clique members follow the same rule");
+    assert.equal(rename("Ọlá Bell", "", "ola bello"), "Media", "someone on the staff list is known too");
+    assert.equal(rename("Ọlá Bello", "Media", "Ọlá Bell"), "");
+  });
+
+  it("suggests the staff list first, then people only named in this draft", () => {
+    const staff = [{ name: "ada obi", department: "Accounts" }];
+    assert.deepEqual(suggestionsFor(complete(), staff, "Office Celebrity"), [...staff, people[1]]);
+  });
+
+  it("never suggests the name being typed back to the person typing it", () => {
+    const typing = withNominee(parseDraft(null), "Office Celebrity", "Zainab N");
+    assert.deepEqual(suggestionsFor(typing, [], "Office Celebrity"), []);
+    assert.deepEqual(suggestionsFor(typing, [], "Foodie of the Year").map(({ name }) => name), ["Zainab N"]);
+    const member = withNominee(parseDraft(null), CLIQUE, "Zainab N");
+    assert.deepEqual(suggestionsFor(member, [], CLIQUE, 0), []);
+    assert.deepEqual(suggestionsFor(member, [], CLIQUE, 1).map(({ name }) => name), ["Zainab N"]);
+  });
+
+  it("opens signed with the name on the staff list, when there is one", () => {
+    const storage = fakeStorage();
+    saveNominationDraft({ ...complete(), voterEmail: "grace@r4cglobal.org" }, storage);
+    assert.equal(openDraftFor("grace@r4cglobal.org", null, storage).nominatorName, "Grace Bello");
+    const listed = openDraftFor("grace@r4cglobal.org", { name: "Grace A. Bello", department: "Choir" }, storage);
+    assert.deepEqual([listed.nominatorName, listed.nominatorDepartment], ["Grace A. Bello", "Choir"]);
+    assert.equal(listed.community["Foodie of the Year"].nomineeName, "Ada Obi");
+  });
+
+  it("keeps each person's answers apart on a shared device, and loses nobody's", () => {
+    const storage = fakeStorage();
+    const [grace, tunde] = ["grace@r4cglobal.org", "tunde@r4cglobal.org"];
+    const graces = { ...complete(), voterEmail: grace };
+    saveNominationDraft(graces, storage);
+
+    const tundes = openDraftFor(tunde, null, storage);
+    assert.deepEqual(tundes, { ...parseDraft(null), voterEmail: tunde }, "Grace's answers stay closed to Tunde");
+    saveNominationDraft(withNominee(tundes, "Foodie of the Year", "Chidi Eze"), storage);
+
+    assert.deepEqual(openDraftFor(grace, null, storage), graces, "and are still there for Grace");
+    assert.equal(openDraftFor(tunde, null, storage).community["Foodie of the Year"].nomineeName, "Chidi Eze");
+    assert.equal(loadNominationDraft(storage).voterEmail, tunde);
+  });
+
+  it("adds a name from the home page to the answers of whoever signs in next", () => {
+    const storage = fakeStorage();
+    const grace = "grace@r4cglobal.org";
+    saveNominationDraft({ ...complete(), voterEmail: grace }, storage);
+    openDraftFor("tunde@r4cglobal.org", null, storage);
+    saveNominationDraft(withNominee(parseDraft(null), "Foodie of the Year", "Chidi Eze"), storage);
+    const opened = openDraftFor(grace, null, storage);
+    assert.equal(opened.community["Foodie of the Year"].nomineeName, "Chidi Eze");
+    assert.equal(opened.community["Office Celebrity"].nomineeName, "Ada Obi");
+  });
+
+  it("does not bring back answers that were already sent", () => {
+    const storage = fakeStorage();
+    const grace = "grace@r4cglobal.org";
+    saveNominationDraft({ ...complete(), voterEmail: grace }, storage);
+    openDraftFor("tunde@r4cglobal.org", null, storage);
+    openDraftFor(grace, null, storage);
+    clearNominationDraft(storage);
+    assert.deepEqual(openDraftFor(grace, null, storage), { ...parseDraft(null), voterEmail: grace });
   });
 
   it("points at the first gap, and catches a self-nomination whatever the spacing or case", () => {
@@ -145,6 +207,10 @@ describe("nomination drafts", () => {
     const self = communityProblem({ ...complete(), nominatorName: "  ada   OBI " });
     assert.equal(self?.step, 0);
     assert.match(self?.message ?? "", /yourself/);
+
+    const namesake = { ...complete(), nominatorName: "Ada Obi", nominatorDepartment: "Music" };
+    assert.equal(communityProblem(namesake), null, "a colleague with the same name in another department is someone else");
+    assert.match(communityProblem({ ...namesake, nominatorDepartment: "Finance" })?.message ?? "", /yourself/);
   });
 
   it("sends the awards that were filled in and leaves out the ones that were skipped", () => {

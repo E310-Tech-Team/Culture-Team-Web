@@ -29,10 +29,11 @@ The `docs/` folder holds the six core documents, each verified against the code.
 - What each award recognises, how to take part, how the LEGACY Champion is chosen, and the guidelines.
 
 ### 3. Staff Nominations (`/voting`)
-- Staff enter their `@r4cglobal.org` address to continue; no email code, staff password, or account is required.
+- Staff enter their `@r4cglobal.org` address and the 6-digit code emailed to it, once for each device. They then stay signed in for 30 days, or until they sign out. There is no password or account.
+- Typing two letters of a colleague's name suggests people from the staff list and fills in their department. Anyone who is not on the list can still be typed in. Each award except Best Catchphrase offers ready-made reasons to tap.
 - Community nominations use a 14-step flow: staff nominate someone for an award or skip it, then send everything together at the final step. At least one award is needed. Each category displays its recognition criteria during nominations and finalist voting. Best Friendship Clique is a group nomination: staff enter each member's full name and department plus one reason, without a separate nominee or group name. Best Catchphrase requires the exact phrase, the colleague who says it, and their department. The batch is stored in one database transaction, and answers are kept on the device for 14 days, even if the browser is closed.
 - Each email can send one set of community nominations and one set of LEGACY nominations.
-- Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and entered work email; the email is not independently verified. Existing anonymous records retain their original status.
+- Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and proven work email, and link nominees to their staff record. Existing anonymous records retain their original status.
 - LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two nominee entries with a department selected from the approved list and an evidence-based response for each, and submits the group in one transaction. Managers can submit nominees across departments, including the same nominee in different departments, but may list a nominee only once per department. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
@@ -43,8 +44,8 @@ The `docs/` folder holds the six core documents, each verified against the code.
 
 ### 5. Finalist Voting (`/finalists`, `/admin/ballot`)
 - The finalist ballot remains closed until an admin publishes it. Admins edit finalist categories, descriptions, names, departments, details, and optional photo URLs.
-- Staff enter their `@r4cglobal.org` address and the 6-digit code emailed to it, then submit one choice per enabled category. The vote counts for the address that received the code, and PostgreSQL enforces one ballot per address and category.
-- Admins can view finalist vote totals, close the ballot, and maintain the manager eligibility roster.
+- Staff who are signed in go straight to the ballot; others enter their `@r4cglobal.org` address and the code emailed to it. They submit one choice per enabled category. The vote counts for the address that received the code, and PostgreSQL enforces one ballot per address and category.
+- Admins can view finalist vote totals, close the ballot, and maintain the staff list by uploading the file HR's directory exports. Only names, work emails and departments leave the admin's browser.
 
 ### 6. Poor connections
 - Nominations, ballot choices and unsaved ballot edits are kept on the device as people type.
@@ -169,7 +170,7 @@ npm test
 2. It runs `scripts/migrate.mjs` against that schema, so the tests see exactly the tables, indexes and seed data production gets.
 3. It builds the app (skip with `SKIP_BUILD=1` when a fresh build exists), starts a small fake mail server and the standalone server on `TEST_PORT` (default `3177`; the mail server takes the next port) with a test-only admin allowlist, and runs every `*.test.mts` file with Node's test runner.
 
-The suite covers the rules in [PRD §7](docs/01-PRD.md#7-functional-rules-the-system-enforces): the company-email gate, manager-only LEGACY nominations, duplicate nominations and votes, ballot publish readiness, edit locking while live, vote completeness, the codes that prove a voter's address, admin 401s and the rate limits. Type-check with `npx tsc --noEmit` and lint with `npm run lint`.
+The suite covers the rules in [PRD §7](docs/01-PRD.md#7-functional-rules-the-system-enforces): the company-email gate, manager-only LEGACY nominations, duplicate nominations and votes, ballot publish readiness, edit locking while live, vote completeness, the codes that prove an address, who can read the staff list, admin 401s and the rate limits. Type-check with `npx tsc --noEmit` and lint with `npm run lint`.
 
 Every push to `main` and every pull request runs lint, type-check, build and the tests in GitHub Actions against a `postgres:17-alpine` service.
 
@@ -200,17 +201,19 @@ Culture-Team-Web/
 │   │   ├── page.tsx                 # Landing page: sign a name onto an award
 │   │   ├── about/page.tsx           # Culture charter
 │   │   ├── nominate/page.tsx        # Awards overview
-│   │   ├── voting/page.tsx          # Staff nomination form (company-email gate)
+│   │   ├── voting/page.tsx          # Staff nomination form
 │   │   ├── finalists/page.tsx       # Public finalist ballot
 │   │   ├── admin/
 │   │   │   ├── page.tsx             # Sign-in, nominations dashboard, inspector, CSV export
-│   │   │   └── ballot/page.tsx      # Ballot editor, publish/close, manager roster
+│   │   │   └── ballot/page.tsx      # Ballot editor, publish/close, staff list
 │   │   └── api/
 │   │       ├── auth/{login,logout,me}/route.ts
 │   │       ├── nominations/route.ts          # GET (admin) and POST (staff)
 │   │       ├── nominations/export/route.ts   # CSV export (admin)
 │   │       ├── admin/ballot/route.ts         # GET, PUT, PATCH (admin)
 │   │       ├── admin/roster/route.ts         # GET, POST, PATCH (admin)
+│   │       ├── admin/roster/import/route.ts  # POST: HR's staff file (admin)
+│   │       ├── staff/{route,sign-out/route}.ts  # Who is signed in, and colleagues to pick from
 │   │       └── finalists/{route,status/route,code/route,code/verify/route,vote/route}.ts
 │   ├── components/
 │   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx
@@ -218,8 +221,8 @@ Culture-Team-Web/
 │   │   └── admin/                   # Sign-in, standings, records, ballot editor, manager list
 │   └── lib/
 │       ├── auth.ts                  # Admin sessions (HttpOnly cookie, 8 h)
-│       ├── sessionCookie.ts         # The one cookie: admin session and voter's proof
-│       ├── voteProof.ts, voteMail.ts  # The code that proves a voter's address, and sending it
+│       ├── sessionCookie.ts         # The one cookie: admin session and staff sign-in
+│       ├── voteProof.ts, voteMail.ts  # The code that proves an address, and sending it
 │       ├── companyEmail.ts          # The @r4cglobal.org pattern
 │       ├── db.ts                    # pg Pool singleton
 │       ├── useReliableSubmit.ts     # Keeps a submission and re-sends it until it is answered
@@ -241,11 +244,12 @@ Culture-Team-Web/
 
 ## 🔒 Security & Data Privacy
 
-- **Nominator identity**: New nominations record the submitter's name and entered work email.
+- **Nominator identity**: New nominations record the submitter's name and proven work email.
 - **Admin Authentication**: Admins sign in with an address on the server-side allowlist and the shared admin password. Nomination, roster, ballot configuration, and export APIs require an active session.
-- **Voters prove their address**: A one-time code is emailed before the ballot opens. Only hashes are stored, codes last 10 minutes and 5 tries, and the proof lasts an hour in an HttpOnly cookie. Nominations only require an address at `@r4cglobal.org`, which is not proven.
+- **Nominators and voters prove their address**: A one-time code is emailed to them. Only hashes are stored, codes last 10 minutes and 5 tries, and the sign-in lasts 30 days in an HttpOnly cookie. Turning someone off in the staff list signs them out.
+- **The staff list is not public**: Names and departments are shown only to someone who has proven a company email. Phone numbers and other columns in HR's file are never uploaded.
 - **Sanitized Export**: Form exports strip insecure characters and include UTF-8 BOM encoding to protect spreadsheet formulas and ensure universal character compatibility.
-- **Rate limiting**: `POST /api/auth/login` allows 10 attempts per client address per 15 minutes; `POST /api/nominations` 30 and `POST /api/finalists/vote` 20 per minute; asking for and entering codes 100 each per 10 minutes. Each mailbox gets at most 5 codes an hour, counted in the database. IP counters are in-process and are not shared between replicas; the client address is read from `X-Forwarded-For` (`RATE_LIMIT_TRUSTED_PROXIES` hops from the right, default 1) or `X-Real-IP`.
+- **Rate limiting**: `POST /api/auth/login` allows 10 attempts per client address per 15 minutes; `POST /api/nominations` 30 and `POST /api/finalists/vote` 20 per minute; asking for and entering codes 100 each per 10 minutes. Each mailbox gets at most 5 codes an hour and 20 a day, counted in the database. IP counters are in-process and are not shared between replicas; the client address is read from `X-Forwarded-For` (`RATE_LIMIT_TRUSTED_PROXIES` hops from the right, default 1) or `X-Real-IP`.
 
 ---
 

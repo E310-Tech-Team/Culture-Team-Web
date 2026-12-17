@@ -52,7 +52,7 @@ describe("rate limiting", () => {
       method: "POST",
       body: communityNomination({ voterEmail: "flood@gmail.com" }),
       limit: NOMINATION_LIMIT,
-      processedStatus: 400,
+      processedStatus: 401,
     });
   });
 

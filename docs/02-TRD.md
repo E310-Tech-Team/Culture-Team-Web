@@ -50,13 +50,14 @@ Culture-Team-Web/
 │   ├── 004_legacy_department_duplicates.sql
 │   ├── 005_remove_admin_passwords.sql
 │   ├── 006_remove_ultimate_team_player.sql
-│   └── 008_closing_dates.sql
+│   ├── 008_closing_dates.sql
+│   └── 009_nominee_emails.sql
 ├── deploy/
 │   ├── production.env.example          # template for .env.production (Docker Compose)
 │   └── vps/                            # production: setup.sh, deploy.sh, nginx snippet, systemd unit, backup cron (§5.5)
 ├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
 ├── scripts/
-│   ├── migrate.mjs                     # runs migrations 001–008, seeds 14 categories and optional JSON import
+│   ├── migrate.mjs                     # runs migrations 001–009, seeds 14 categories and optional JSON import
 │   └── test.mjs                        # requires a disposable test DB; resets schema, migrates, builds and tests
 ├── public/                             # logos
 ├── src/
@@ -69,25 +70,28 @@ Culture-Team-Web/
 │   │   ├── voting/page.tsx             # nomination form
 │   │   ├── finalists/page.tsx          # finalist ballot
 │   │   ├── admin/page.tsx              # sign-in + collation
-│   │   ├── admin/ballot/page.tsx       # ballot editor + roster
+│   │   ├── admin/ballot/page.tsx       # ballot editor + staff list
 │   │   └── api/
 │   │           ├── auth/{login,logout,me}/route.ts
 │   │       ├── nominations/route.ts, nominations/export/route.ts
-│   │       ├── admin/{roster,ballot}/route.ts
+│   │       ├── admin/{roster,ballot}/route.ts, admin/roster/import/route.ts  # import: HR's staff file
+│   │       ├── staff/route.ts, staff/sign-out/route.ts  # who is signed in, and colleagues to pick from
 │   │       ├── finalists/route.ts, finalists/status/route.ts, finalists/vote/route.ts
-│   │       └── finalists/code/route.ts, finalists/code/verify/route.ts  # the voter's emailed code
+│   │       └── finalists/code/route.ts, finalists/code/verify/route.ts  # the emailed code that signs staff in
 │   ├── components/
-│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx, FinalistStatus.tsx, ClosingDays.tsx, Steps.tsx
+│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx, FinalistStatus.tsx, ClosingDays.tsx, Steps.tsx, SignOut.tsx
 │   │   ├── AwardCitation.tsx, LegacyLetters.tsx  # home page
 │   │   ├── NominationInspectionDialog.tsx  # native dialog used by /admin
-│   │   ├── nominate/                   # CommunityForm, LegacyForm
-│   │   └── admin/                      # AdminSignIn, AwardStandings, NominationRecords, BallotCategoryEditor, ManagerRoster
+│   │   ├── nominate/                   # CommunityForm, LegacyForm, NameLine (the name picker)
+│   │   └── admin/                      # AdminSignIn, AwardStandings, NominationRecords, BallotCategoryEditor, ManagerRoster, StaffUpload
 │   └── lib/
 │       ├── basePath.ts      # BASE_PATH and withBasePath() for addresses Next.js does not prefix
 │       ├── db.ts            # getPool()
 │       ├── auth.ts          # createSession, destroySession, getCurrentUser, requireAdmin
-│       ├── sessionCookie.ts # the one cookie: the admin session and the voter's proof
-│       ├── voteProof.ts     # issues and checks the code that proves a voter's address
+│       ├── sessionCookie.ts # the one cookie: the admin session and the staff sign-in
+│       ├── voteProof.ts     # issues and checks the code that proves an address, and signs out
+│       ├── people.ts, staffFile.ts, staffList.ts  # finding a colleague, reading HR's file, the active list
+│       ├── reasons.ts       # ready-made reasons for each award
 │       ├── voteMail.ts      # sends that code over SMTP
 │       ├── codeNeeded.ts    # the 401 that asks for a code
 │       ├── readJsonBody.ts  # reads a JSON request, and ignores a form posted by another website
@@ -122,9 +126,9 @@ All configuration is by environment variable. Nothing is read from files at runt
 | `ADMIN_ACCESS_PASSWORD` | Yes for admin | `security.ts` | Shared temporary password; set a random value of at least 32 bytes and keep it server-side |
 | `SESSION_COOKIE_SECURE` | No | `createSession` | `"true"` forces the Secure flag; it is also forced when `NODE_ENV=production` |
 | `RATE_LIMIT_TRUSTED_PROXIES` | No (default `1`) | `clientIdentifier` | How many reverse proxies append to `X-Forwarded-For`; the client is that many addresses from the right. Passed through by `docker-compose.production.yml` |
-| `SMTP_HOST`, `SMTP_PORT` (default `587`) | Yes for voting | `voteMail.ts` | Mail server that sends the codes. Use the name on its certificate. `587` uses STARTTLS and `465` TLS from the start; without encryption nothing is sent, unless the host is this machine's loopback address |
-| `SMTP_USER`, `SMTP_PASSWORD` | Yes for voting | same | The mailbox's sign-in. Both are needed: without them no code is sent |
-| `SMTP_FROM` | Yes for voting | same | Address the codes come from |
+| `SMTP_HOST`, `SMTP_PORT` (default `587`) | Yes for nominating and voting | `voteMail.ts` | Mail server that sends the codes. Use the name on its certificate. `587` uses STARTTLS and `465` TLS from the start; without encryption nothing is sent, unless the host is this machine's loopback address |
+| `SMTP_USER`, `SMTP_PASSWORD` | Yes for nominating and voting | same | The mailbox's sign-in. Both are needed: without them no code is sent |
+| `SMTP_FROM` | Yes for nominating and voting | same | Address the codes come from |
 | `TEST_DATABASE_URL` | Required for tests | `scripts/test.mjs` | Explicit disposable database; the runner drops and recreates only its `culture_test` schema and never falls back to `DATABASE_URL` |
 | `ALLOW_REMOTE_TEST_DATABASE` | Tests only | `scripts/test.mjs` | Must be `1` to allow a remote test database; use only with a dedicated disposable database |
 | `TEST_PORT`, `SKIP_BUILD` | Tests only | `scripts/test.mjs` | Test server port (default `3177`; the fake mail server takes the next one) and `1` to reuse an existing build |
@@ -173,7 +177,7 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 ### 5.4 Migration strategy
 
-`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`008` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, the voters' codes, and the closing dates. It is safe to run on every deploy.
+`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`009` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, the emailed codes, the closing dates, and who was nominated. The files are listed by name in the script, so a new one has to be added there. It is safe to run on every deploy.
 
 Because every migration runs every time, `001` recreates the retired OTP tables and `003` drops them again on each deploy. A new table must never reuse their names; `vote_email_proofs` does not, and a test replays the migrations to prove codes survive a deploy.
 
@@ -220,7 +224,7 @@ sudo bash /opt/culture-portal/repo/deploy/vps/deploy.sh
 
 It dumps the database, runs the migrations, switches and checks `/culture/api/finalists/status`, which reads the database. If that fails, the previous release goes back by itself.
 
-**The mailbox that sends voting codes** (needed before voting opens)
+**The mailbox that sends the codes** (needed before nominations open)
 
 ```bash
 sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --mail-from /path/to/the/hr/platform/.env
@@ -230,12 +234,12 @@ Decided 2026-12-17: the codes come from the mailbox the HR platform already send
 
 **Run it again whenever the HR platform's mail password changes**, or codes stop. Check two things on the mail server first:
 
-- **How many messages an hour it lets one mailbox send.** The HR platform's own mail counts too, and when voting is announced, most of the staff may ask for a code within the hour. Reaching the limit would hold up both.
+- **How many messages an hour it lets one mailbox send.** The HR platform's own mail counts too, and when nominations or voting are announced, most of the staff may ask for a code within the hour. Reaching the limit would hold up both.
 - **That it has no catch-all mailbox for the domain.** Whoever reads one could vote as any made-up address.
 
 `deploy.sh` ends with a reminder while the settings are missing: the site works without them, but nobody can get a code.
 
-Then have one real code sent to yourself. This works before voting opens, when the page does not ask for an email yet:
+Then have one real code sent to yourself. From a terminal:
 
 ```bash
 curl -s https://ethree10hr.com/culture/api/finalists/code -H 'Content-Type: application/json' -d '{"email":"you@r4cglobal.org"}'
@@ -251,7 +255,7 @@ curl -s https://ethree10hr.com/culture/api/finalists/code -H 'Content-Type: appl
 | Take the portal offline; nothing else changes | `sudo rm /etc/nginx/snippets/culture-portal.conf && sudo systemctl reload nginx` |
 | Put back the data from before a deploy | `sudo systemctl stop culture-portal`, then `sudo -u postgres pg_restore --clean --if-exists -d culture_awards <dump>`, then `sudo systemctl start culture-portal` |
 
-Migrations only move forward, so a rollback does not touch the database. A release from before the codes ignores them and accepts typed addresses again, so do not go back past it while voting is open. To change an admin setting, edit `/etc/culture-portal/env` and run `sudo systemctl restart culture-portal`.
+Migrations only move forward, so a rollback does not touch the database. A release from before the codes ignores them and accepts typed addresses again, so do not go back past it while nominations or voting are open. To change an admin setting, edit `/etc/culture-portal/env` and run `sudo systemctl restart culture-portal`.
 
 **Checks after going live**
 
@@ -272,7 +276,7 @@ Migrations only move forward, so a rollback does not touch the database. A relea
 | PostgreSQL | Required for everything |
 | Analytics, error tracking | None configured |
 | SMTP mailbox | Sends voting codes, over an encrypted connection (`nodemailer`). Decided 2026-12-17: the HR platform's mailbox on the organisation's own mail server, so no new provider sees staff addresses |
-| Identity provider / SSO | No SSO; admin sign-in uses a shared temporary password plus the server-side email allowlist. Voters prove their address with a code; nominators are gated by email pattern only |
+| Identity provider / SSO | No SSO; admin sign-in uses a shared temporary password plus the server-side email allowlist. Nominators and voters prove their address with a code |
 
 ## 7. Security posture
 
@@ -281,12 +285,14 @@ Migrations only move forward, so a rollback does not touch the database. A relea
 - Admin sign-in requires an address on `ADMIN_EMAILS` and the server-side `ADMIN_ACCESS_PASSWORD`. The allowlist is configuration, not a database seed; admin rows are created after successful authentication.
 - The temporary password is shared by the allowlisted admins. Use a high-entropy random value, share it privately, and rotate it after the short-term need ends.
 - Session tokens are 48 random bytes (base64url); only their SHA-256 hash is stored. Cookie is HttpOnly, SameSite=Lax, Secure in production, and its path is the base path, so another app on the same host never receives it.
-- **Voters prove their address.** A 6-digit code goes to the mailbox, and the vote is recorded for the address it was sent to, never for one in the request.
+- **Nominators and voters prove their address.** A 6-digit code goes to the mailbox, and nominations and votes are recorded for the address it was sent to, never for one in the request.
   - The browser gets a random token in the cookie at the same time. The database keeps SHA-256 of the token, and of the token and code together, so a copy of the database reveals no code and a code is useless in any other browser.
-  - 10 minutes, 5 tries, one use. Tries are counted before comparing, so parallel guesses gain nothing. Five codes an hour per address allow at most 25 guesses in a million, and each code is also an email its owner sees.
-  - The token is replaced when the code is accepted, and that proof ends after 60 minutes.
+  - 10 minutes, 5 tries, one use. Tries are counted before comparing, so parallel guesses gain nothing. Five codes an hour and 20 a day per address allow at most 100 guesses in a million each day, and each code is also an email its owner sees. The price: someone can use up a colleague's codes for the day. People already signed in are not affected.
+  - The token is replaced when the code is accepted, and that sign-in ends after 30 days, when the person signs out, or when an admin turns them off in the staff list. A turned-off address is refused even with the right code. It was 60 minutes until the staff list needed it on every visit; the longer life is the price of one code per phone, and it gives no access beyond that person's own nominations, ballot and colleagues' names.
+  - The cookie now lives 30 days as well. An admin session in it still ends after 8 hours, because its expiry is in the database.
   - The reply is the same, and takes at least a second, whether or not the mailbox exists.
-  - The admin session and the voter's proof share the cookie `culture_session` as `<admin>.<vote>`, because nginx passes on that cookie only. Each half is looked up in its own table, so neither can stand in for the other.
+  - The admin session and the staff sign-in share the cookie `culture_session` as `<admin>.<vote>`, because nginx passes on that cookie only. Each half is looked up in its own table, so neither can stand in for the other.
+- **The staff list is not public.** `GET /api/staff` needs a proven address and returns names and departments only. HR's file is read in the admin's browser (`src/lib/staffFile.ts`), so phone numbers, staff numbers and positions are never sent, and the import keeps only three fields whatever it is sent. The portal has no access to the HR database.
 - `requireAdmin()` re-checks the allowlist on every request, so removing an address from `ADMIN_EMAILS` revokes access immediately even with a live session.
 - All SQL is parameterised. Ballot writes run in explicit transactions with `FOR UPDATE` / `FOR SHARE` on the settings row.
 - CSV export prefixes cells starting with `= + - @ \t \r` with `'` to defeat spreadsheet formula injection, escapes quotes and adds a UTF-8 BOM.

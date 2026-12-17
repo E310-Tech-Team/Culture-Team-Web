@@ -48,7 +48,7 @@ export const CHAMPION_STEPS = [
 
 /** Written for the person taking part. What organisers do is in docs/06-Implementation-Plan.md, Phase 7. */
 export const TAKE_PART_STEPS = [
-  ["Nominate", "Name a colleague for each award and say why. Skip any where you don't know who to choose. Each email sends one set, so finish before you send: you can stop and come back on the same device."],
+  ["Nominate", "Sign in with a code sent to your work email. Pick a colleague for each award and say why. Skip any where you don't know who to choose. Each email sends one set, so finish before you send: you can stop and come back on the same device."],
   ["The Culture Team reviews", "They check that each entry fits its award, and remove duplicates and anything inappropriate."],
   ["Vote for the finalists", "If management calls a final vote, choose one finalist in every category. You get one ballot, and it can't be changed once it is cast. Without a final vote, the most valid nominations win."],
   ["Hear the winners", "They are announced at the end-of-year party, together with the LEGACY Culture Champion."],
