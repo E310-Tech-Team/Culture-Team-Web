@@ -12,6 +12,8 @@
     "test": "node scripts/test.mjs"
   },
   "dependencies": {
+    "framer-motion": "^14.5.0",
+    "lucide-react": "^1.60.0",
     "next": "16.5.1",
     "nodemailer": "^10.6.7",
     "pg": "^8.23.1",

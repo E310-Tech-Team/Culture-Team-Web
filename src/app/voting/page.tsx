@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { focusOnArrival, HoldingNotice, SavedNote } from "@/components/Delivery";
 import { Footer } from "@/components/Footer";
@@ -137,7 +138,8 @@ export default function VotingPage() {
   return (
     <>
       <Navbar />
-      <main tabIndex={-1} className="wrap py-10 outline-none sm:py-16">
+      <main className="flex-1 py-8 sm:py-14 md:py-20">
+        <div tabIndex={-1} className="mx-auto max-w-5xl px-4 outline-none sm:px-6 lg:px-8">
         {delivery.phase === "code" ? (
           <>
             <h1 ref={focusOnArrival} tabIndex={-1} className="wide max-w-[16ch] text-display outline-none">Your nominations are ready to send</h1>
@@ -164,7 +166,10 @@ export default function VotingPage() {
           <p role="status" className="text-lead">Opening your nominations</p>
         ) : access === "signed-out" || !session ? (
           <>
-            <h1 className="wide max-w-[14ch] text-display">Nominate a colleague</h1>
+            <header className="mb-8 text-center">
+              <span className="text-xs font-bold uppercase tracking-[0.24em] text-slate-500">End-of-Year Awards</span>
+              <h1 className="mt-2 font-serif text-3xl font-bold text-[#091420] sm:text-5xl">Submit an award nomination</h1>
+            </header>
             <Steps items={[
               "Enter your work email, then the code we send you. After that you stay signed in on this device.",
               `Go through the ${COMMUNITY_AWARD_CATEGORIES.length} awards. Pick a colleague and tap why, or skip any where you don't know who to choose.`,
@@ -197,11 +202,15 @@ export default function VotingPage() {
                 ))}
               </div>
             </div>
-            {draft.track === "community"
-              ? <CommunityForm {...formProps} staff={session.people} signer={session.me} />
-              : <LegacyForm {...formProps} staff={session.people} />}
+            <div className="mt-8 overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8 lg:p-10">
+              <div className="-mx-4 -mt-4 mb-8 h-1.5 bg-[#D2F844] sm:-mx-8 sm:-mt-8 lg:-mx-10 lg:-mt-10" />
+              {draft.track === "community"
+                ? <CommunityForm {...formProps} staff={session.people} signer={session.me} />
+                : <LegacyForm {...formProps} staff={session.people} />}
+            </div>
           </>
         )}
+        </div>
       </main>
       <Footer />
     </>
@@ -211,18 +220,18 @@ export default function VotingPage() {
 function Sent({ track, editsLeftOut }: { track: AwardTrack; editsLeftOut: boolean }) {
   const router = useRouter();
   return (
-    <section className="inked p-6 sm:p-12 lg:p-16">
-      <p aria-hidden="true" className="hand text-[clamp(4rem,12vw,9rem)]">thank you</p>
-      <h1 ref={focusOnArrival} tabIndex={-1} className="wide mt-4 text-title outline-none" role="status">
+    <section className="mx-auto max-w-2xl rounded-3xl border border-[#a7f3d0] bg-[#ecfdf5] p-8 text-center shadow-sm sm:p-10">
+      <CheckCircle2 className="mx-auto h-8 w-8 text-[#047857]" aria-hidden="true" />
+      <h1 ref={focusOnArrival} tabIndex={-1} className="mt-3 font-serif text-xl font-bold text-[#064e3b] outline-none sm:text-2xl" role="status">
         {track === "community" ? "Your nominations are in." : "Your LEGACY nominees are in."}
       </h1>
-      <p className="mt-5 max-w-[54ch] text-lead text-paper/80">
+      <p className="mt-2 text-sm text-[#065f46]">
         {editsLeftOut
           ? "Your first attempt had already reached us before the connection dropped, so that version counts. The changes you made afterwards were not added. Tell the Culture Team if something needs correcting."
           : "The Culture Team will review every entry. Please keep your choices to yourself until the winners are announced."}
       </p>
       <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
-        <Link href="/" className="btn">Back to home</Link>
+        <Link href="/" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#091420] px-5 py-3 text-sm font-bold text-white">Back to home</Link>
         <SignOut label="Sharing this device? Sign out" onDone={() => router.push("/")} />
       </div>
     </section>

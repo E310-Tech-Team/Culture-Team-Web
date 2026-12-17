@@ -1,36 +1,20 @@
 import Link from "next/link";
+import { Award, ChevronDown, Users2 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ClosingDays } from "@/components/ClosingDays";
 import { Footer } from "@/components/Footer";
-import { CHAMPION_STEPS, GUIDELINES, LEGACY_PILLAR_DETAILS, TAKE_PART_STEPS } from "@/lib/awardsContent";
-import { COMMUNITY_AWARD_CATEGORIES, LEGACY_GUIDING_QUESTION } from "@/lib/types";
-
-const SECTIONS = [
-  ["take-part", "How to take part"],
-  ["awards", "The two awards"],
-  ["values", "LEGACY values"],
-  ["champion", "Choosing the Champion"],
-  ["guidelines", "Guidelines"],
-] as const;
-
-function Section({ id, children }: { id: (typeof SECTIONS)[number][0]; children: React.ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="border-t-2 border-ink py-12 sm:py-16">
-      <h2 id={`${id}-heading`} className="wide mb-8 text-title">{SECTIONS.find(([key]) => key === id)?.[1]}</h2>
-      {children}
-    </section>
-  );
-}
+import { CHAMPION_STEPS, GUIDELINES, LEGACY_PILLAR_DETAILS, TAKE_PART_STEPS, nominateHref } from "@/lib/awardsContent";
+import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS, LEGACY_GUIDING_QUESTION } from "@/lib/types";
 
 function Steps({ items }: { items: ReadonlyArray<readonly [string, string]> }) {
   return (
-    <ol className="space-y-8">
+    <ol className="space-y-2">
       {items.map(([title, description], index) => (
-        <li key={title} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-baseline">
-          <span aria-hidden="true" className="wide text-title">{index + 1}</span>
+        <li key={title} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3">
+          <span className="h-fit rounded bg-[#D2F844] px-2 py-1 font-mono text-[10px] font-bold text-[#091420]">Step {index + 1}</span>
           <div>
-            <h3 className="text-lead font-bold">{title}</h3>
-            <p className="mt-1 max-w-[62ch] text-muted">{description}</p>
+            <h3 className="text-xs font-bold text-[#091420]">{title}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">{description}</p>
           </div>
         </li>
       ))}
@@ -38,85 +22,132 @@ function Steps({ items }: { items: ReadonlyArray<readonly [string, string]> }) {
   );
 }
 
+function GuideDetails({ id, eyebrow, title, description, children }: {
+  id: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details id={id} className="group scroll-mt-24 rounded-2xl border border-slate-200 bg-[#F8FAFC]">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+        <span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{eyebrow}</span>
+          <span className="mt-1 block font-serif text-base font-bold text-[#091420]">{title}</span>
+          <span className="mt-0.5 block text-xs text-slate-600">{description}</span>
+        </span>
+        <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="border-t border-slate-200 p-3 sm:p-4">{children}</div>
+    </details>
+  );
+}
+
 export default function AboutPage() {
   return (
     <>
       <Navbar />
-      <main className="wrap">
-        <header className="py-12 sm:py-20">
-          <h1 className="wide max-w-[18ch] text-display">Leadership and community, celebrated together.</h1>
+      <main className="flex-1">
+        <header className="border-b border-slate-200 bg-white py-8 sm:py-12 md:py-14">
+          <div className="mx-auto max-w-5xl px-6 text-center sm:px-8">
+            <span className="text-xs font-bold uppercase tracking-[0.24em] text-slate-500">End-of-Year Awards</span>
+            <h1 className="mt-3 font-serif text-3xl font-black tracking-tight text-[#091420] sm:text-5xl md:text-6xl">
+              Leadership and community,
+              <br />
+              <span className="underline decoration-[#D2F844] decoration-4 underline-offset-8">celebrated together.</span>
+            </h1>
+            <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
+              Our awards celebrate the leadership values embodied through the LEGACY Culture Champion and the friendships, personalities, and moments that make our office community special.
+            </p>
+          </div>
         </header>
 
-        <div className="gap-x-16 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
-          <nav aria-label="On this page" className="mb-10 lg:sticky lg:top-28 lg:mb-0 lg:self-start lg:border-t-2 lg:border-ink lg:pt-5">
-            <ul className="flex flex-wrap gap-x-6 lg:flex-col">
-              {SECTIONS.map(([id, title]) => (
-                <li key={id}><a href={`#${id}`} className="inline-block py-2.5 font-semibold decoration-2 underline-offset-4 hover:underline">{title}</a></li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="min-w-0">
-            <Section id="take-part">
-              <Steps items={TAKE_PART_STEPS} />
-              <ClosingDays className="mt-10 text-lead font-bold" />
-            </Section>
-
-            <Section id="awards">
-              <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
-                <div>
-                  <h3 className="text-lead font-bold">LEGACY Culture Champion</h3>
-                  <p className="mt-2 text-muted">
-                    The flagship award recognizes individuals who consistently embody our core leadership and cultural
-                    principles in their daily work.
-                  </p>
-                </div>
-                <div>
-                  <h3 className="text-lead font-bold">Staff-voted community awards</h3>
-                  <p className="mt-2 text-muted">
-                    {COMMUNITY_AWARD_CATEGORIES.length} community-focused categories celebrate office culture and
-                    camaraderie. They are completely separate from work appraisals or performance metrics.
-                  </p>
-                  <Link href="/nominate" className="link mt-1.5 inline-block py-2.5">See all {COMMUNITY_AWARD_CATEGORIES.length}</Link>
-                </div>
+        <section className="bg-[#F8FAFC] py-7 sm:py-10">
+          <div className="mx-auto grid max-w-6xl grid-cols-2 gap-2 px-4 sm:gap-3 sm:px-6 md:px-8">
+            <article className="rounded-2xl bg-[#091420] p-3 text-white sm:p-5 md:p-6">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#D2F844] text-[#091420]">
+                <Award className="h-5 w-5" aria-hidden="true" />
               </div>
-            </Section>
-
-            <Section id="values">
-              <dl className="space-y-7">
-                {LEGACY_PILLAR_DETAILS.map(({ letter, title, meaning }) => (
-                  <div key={letter} className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-center sm:grid-cols-[6.5rem_minmax(0,1fr)]">
-                    <dt className="contents">
-                      <span aria-hidden="true" className="wide row-span-2 text-[clamp(3rem,2rem+3vw,5.25rem)]">{letter}</span>
-                      <span className="self-end text-lead font-bold">{title}</span>
-                    </dt>
-                    <dd className="col-start-2 self-start text-muted">{meaning}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Section>
-
-            <Section id="champion">
-              <p className="max-w-[62ch] text-lead">Managers nominate; senior management reviews and selects. Each manager answers one question:</p>
-              <blockquote className="inked my-8 p-6 sm:p-10">
-                <p className="wide text-[clamp(1.375rem,1.05rem+1.3vw,2.125rem)] !leading-[1.15]">“{LEGACY_GUIDING_QUESTION}”</p>
-              </blockquote>
-              <Steps items={CHAMPION_STEPS} />
-            </Section>
-
-            <Section id="guidelines">
-              <dl className="grid gap-x-12 gap-y-8 md:grid-cols-2">
-                {GUIDELINES.map(([title, description]) => (
-                  <div key={title}>
-                    <dt className="text-lead font-bold">{title}</dt>
-                    <dd className="mt-1 text-muted">{description}</dd>
-                  </div>
-                ))}
-              </dl>
-              <Link href="/voting" className="btn mt-12">Submit a nomination</Link>
-            </Section>
+              <h2 className="mt-2 font-serif text-sm font-bold sm:text-xl md:text-2xl">LEGACY Culture Champion</h2>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-300 sm:text-sm">
+                The flagship award recognizes colleagues who consistently embody our core leadership and cultural principles.
+              </p>
+            </article>
+            <article className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 md:p-6">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#091420] text-[#D2F844]">
+                <Users2 className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h2 className="mt-2 font-serif text-sm font-bold text-[#091420] sm:text-xl md:text-2xl">Staff-Voted Community Awards</h2>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-600 sm:text-sm">
+                {COMMUNITY_AWARD_CATEGORIES.length} fun, community-focused categories celebrate office culture and camaraderie, separate from appraisals or performance metrics.
+              </p>
+            </article>
           </div>
-        </div>
+        </section>
+
+        <section className="border-y border-slate-200 bg-white py-5 sm:py-8">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-3">
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Award guide</span>
+              <h2 className="mt-1 font-serif text-xl font-bold text-[#091420] sm:text-2xl">Explore the details</h2>
+            </div>
+
+            <div className="space-y-2">
+              <GuideDetails id="values" eyebrow="LEGACY framework · 6 pillars" title="Leadership values" description="The principles behind the Culture Champion award.">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {LEGACY_PILLAR_DETAILS.map(({ letter, title, meaning }) => (
+                    <article key={letter} className="rounded-xl border border-slate-200 bg-white p-3">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#091420] font-serif text-sm font-black text-[#D2F844]">{letter}</span>
+                        <h3 className="text-xs font-bold text-[#091420]">{title}</h3>
+                      </div>
+                      <p className="mt-2 text-[11px] leading-relaxed text-slate-600">{meaning}</p>
+                    </article>
+                  ))}
+                </div>
+              </GuideDetails>
+
+              <GuideDetails id="champion" eyebrow="Selection process" title="How the LEGACY Champion is selected" description="Managers nominate; senior management reviews and selects.">
+                <article className="mb-2 rounded-xl border border-slate-200 bg-white p-3">
+                  <h3 className="text-xs font-bold text-[#091420]">Guiding nomination question</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">Department managers nominate colleagues by answering:</p>
+                  <strong className="mt-2 block text-xs leading-relaxed text-[#091420]">&ldquo;{LEGACY_GUIDING_QUESTION}&rdquo;</strong>
+                </article>
+                <Steps items={CHAMPION_STEPS} />
+              </GuideDetails>
+
+              <GuideDetails id="awards" eyebrow="Community awards" title={`${COMMUNITY_AWARD_CATEGORIES.length} staff-voted categories`} description="Select a category to start a nomination.">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {COMMUNITY_AWARD_CATEGORIES.map((category, index) => (
+                    <Link key={category} href={nominateHref(category)} className="rounded-xl border border-slate-200 bg-white p-3 transition-colors hover:border-[#091420] hover:bg-slate-50">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#091420] font-mono text-[10px] font-bold text-[#D2F844]">{String(index + 1).padStart(2, "0")}</span>
+                      <h3 className="mt-2 text-xs font-bold text-[#091420]">{category}</h3>
+                      <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{COMMUNITY_AWARD_DESCRIPTIONS[category]}</p>
+                    </Link>
+                  ))}
+                </div>
+              </GuideDetails>
+
+              <GuideDetails id="take-part" eyebrow="Taking part" title="How to nominate and vote" description="A simple guide to the award process.">
+                <Steps items={TAKE_PART_STEPS} />
+                <ClosingDays className="mt-4 rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-[#091420]" />
+                <Link href="/voting" className="mt-4 inline-flex items-center justify-center rounded-xl bg-[#091420] px-5 py-3 text-xs font-bold text-white">Submit a nomination</Link>
+              </GuideDetails>
+
+              <GuideDetails id="guidelines" eyebrow="Participation guidelines" title="Keep nominations fair and respectful" description="The rules that apply to every award.">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {GUIDELINES.map(([title, description]) => (
+                    <article key={title} className="rounded-xl border border-slate-200 bg-white p-3">
+                      <h3 className="text-xs font-bold text-[#091420]">{title}</h3>
+                      <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{description}</p>
+                    </article>
+                  ))}
+                </div>
+              </GuideDetails>
+            </div>
+          </div>
+        </section>
       </main>
       <Footer />
     </>
