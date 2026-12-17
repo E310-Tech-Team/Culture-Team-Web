@@ -271,6 +271,15 @@ export async function proveEmail(email: string, cookie?: string): Promise<string
   return sessionCookie(entered.headers);
 }
 
+const signedIn = new Map<string, Promise<string>>();
+
+/** Nominates as the address in the body, which proves itself once and then stays signed in, as on a person's phone. */
+export async function nominate<T = ApiEnvelope>(body: Record<string, unknown>): Promise<ApiResult<T>> {
+  const email = String(body.voterEmail).trim().toLowerCase();
+  if (!signedIn.has(email)) signedIn.set(email, proveEmail(email));
+  return api<T>("/api/nominations", { method: "POST", body, cookie: await signedIn.get(email) });
+}
+
 /** For what only time can do otherwise, such as a code running out. */
 export async function queryDatabase(sql: string, values: unknown[]): Promise<Array<Record<string, unknown>>> {
   const client = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });

@@ -1,11 +1,12 @@
 import { getPool } from "@/lib/db";
 import { createCode, createOpaqueToken, hashCode, hashToken, sameHash } from "@/lib/security";
-import { readToken, writeToken } from "@/lib/sessionCookie";
+import { PROOF_DAYS, readToken, writeToken } from "@/lib/sessionCookie";
 
 export const CODE_MINUTES = 10;
-const PROOF_MINUTES = 60;
 const TRIES_PER_CODE = 5;
 const CODES_PER_HOUR = 5;
+// Entering a code signs someone in for a month, so guessing at it slowly must not pay off either.
+const CODES_PER_DAY = 20;
 const RESEND_SECONDS = 60;
 
 type Issued =
@@ -21,7 +22,7 @@ export async function issueCode(email: string): Promise<Issued> {
     await client.query("BEGIN");
     // One at a time for each address, so requests that arrive together cannot all pass the count.
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`vote-code:${email}`]);
-    await client.query("DELETE FROM vote_email_proofs WHERE created_at < now() - interval '2 hours'");
+    await client.query("DELETE FROM vote_email_proofs WHERE coalesce(proven_until, created_at + interval '1 day') < now()");
 
     const { rowCount: alreadySent } = await client.query(
       `SELECT 1 FROM vote_email_proofs
@@ -35,13 +36,16 @@ export async function issueCode(email: string): Promise<Issued> {
     }
 
     const { rows: [recent] } = await client.query(
-      `SELECT count(*)::int AS sent, ceil(extract(epoch FROM min(created_at) + interval '1 hour' - now()))::int AS wait
-         FROM vote_email_proofs WHERE email = $1 AND created_at > now() - interval '1 hour'`,
+      `SELECT count(*)::int AS "today", ceil(extract(epoch FROM min(created_at) + interval '1 day' - now()))::int AS "dayWait",
+              count(*) FILTER (WHERE is_new)::int AS "thisHour",
+              ceil(extract(epoch FROM min(created_at) FILTER (WHERE is_new) + interval '1 hour' - now()))::int AS "hourWait"
+         FROM (SELECT created_at, created_at > now() - interval '1 hour' AS is_new
+                 FROM vote_email_proofs WHERE email = $1 AND created_at > now() - interval '1 day') AS sent`,
       [email],
     );
-    if (recent.sent >= CODES_PER_HOUR) {
+    if (recent.today >= CODES_PER_DAY || recent.thisHour >= CODES_PER_HOUR) {
       await client.query("COMMIT");
-      return { kind: "tooMany", retryAfterSeconds: Math.max(1, recent.wait) };
+      return { kind: "tooMany", retryAfterSeconds: Math.max(1, recent.today >= CODES_PER_DAY ? recent.dayWait : recent.hourWait) };
     }
 
     const token = createOpaqueToken();
@@ -66,29 +70,33 @@ export async function withdrawCode(token: string): Promise<void> {
   await getPool().query("DELETE FROM vote_email_proofs WHERE token_hash = $1", [hashToken(token)]);
 }
 
-/** Checks the code against the one sent for this browser. Returns the address it proves, or null. */
-export async function proveWithCode(code: string): Promise<string | null> {
+type Proven = { kind: "proven"; email: string } | { kind: "wrong" } | { kind: "turnedOff" };
+
+/** Checks the code against the one sent for this browser, and signs the person in when it is right. */
+export async function proveWithCode(code: string): Promise<Proven> {
   const token = await readToken("vote");
   // Counted before comparing, in one statement, so guesses sent together cannot get extra tries.
   const { rows: [sent] } = await getPool().query(
     `UPDATE vote_email_proofs SET attempts = attempts + 1
       WHERE token_hash = $1 AND proven_until IS NULL AND attempts < $2 AND code_expires_at > now()
-      RETURNING code_hash`,
+      RETURNING code_hash, EXISTS (SELECT 1 FROM staff_roster WHERE staff_roster.email = vote_email_proofs.email AND NOT active) AS "isTurnedOff"`,
     [hashToken(token), TRIES_PER_CODE],
   );
-  if (!sent || !sameHash(sent.code_hash, hashCode(token, code))) return null;
+  if (!sent || !sameHash(sent.code_hash, hashCode(token, code))) return { kind: "wrong" };
+  // Only the mailbox's owner gets this far, so this tells nobody else who was turned off.
+  if (sent.isTurnedOff) return { kind: "turnedOff" };
 
   const proof = createOpaqueToken();
   const { rows: [proven] } = await getPool().query(
     `UPDATE vote_email_proofs
-        SET token_hash = $2, code_hash = '', proven_until = now() + make_interval(mins => $3)
+        SET token_hash = $2, code_hash = '', proven_until = now() + make_interval(days => $3)
       WHERE token_hash = $1 AND proven_until IS NULL
       RETURNING email`,
-    [hashToken(token), hashToken(proof), PROOF_MINUTES],
+    [hashToken(token), hashToken(proof), PROOF_DAYS],
   );
-  if (!proven) return null;
+  if (!proven) return { kind: "wrong" };
   await writeToken("vote", proof);
-  return proven.email;
+  return { kind: "proven", email: proven.email };
 }
 
 /** The address this browser has proven, or null when it has not, or too long ago. */
@@ -98,4 +106,10 @@ export async function getProvenEmail(): Promise<string | null> {
     [hashToken(await readToken("vote"))],
   );
   return rows[0]?.email ?? null;
+}
+
+/** Signs the person out on this browser. */
+export async function forgetProof(): Promise<void> {
+  await getPool().query("DELETE FROM vote_email_proofs WHERE token_hash = $1", [hashToken(await readToken("vote"))]);
+  await writeToken("vote", "");
 }

@@ -5,7 +5,8 @@ import { getProvenEmail } from "@/lib/voteProof";
 
 export async function GET() {
   try {
-    if (!(await getProvenEmail())) return codeNeeded();
+    const email = await getProvenEmail();
+    if (!email) return codeNeeded();
     const { rows } = await getPool().query(
       `SELECT s.title AS "ballotTitle", s.instructions, s.is_live AS "isLive",
               c.id AS "categoryId", c.title AS "categoryTitle", c.description,
@@ -18,7 +19,7 @@ export async function GET() {
         ORDER BY c.sort_order, f.sort_order, f.display_name`,
     );
     if (!rows[0]?.isLive) {
-      return NextResponse.json({ success: true, isLive: false, ballot: null });
+      return NextResponse.json({ success: true, email, isLive: false, ballot: null });
     }
 
     const categories = new Map<string, {
@@ -50,6 +51,7 @@ export async function GET() {
 
     return NextResponse.json({
       success: true,
+      email,
       isLive: true,
       ballot: {
         title: rows[0].ballotTitle,

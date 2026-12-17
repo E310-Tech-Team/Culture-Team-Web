@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { focusOnArrival, HoldingNotice, SavedNote } from "@/components/Delivery";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
@@ -10,12 +11,14 @@ import { ClosingDays } from "@/components/ClosingDays";
 import { Steps } from "@/components/Steps";
 import { CommunityForm } from "@/components/nominate/CommunityForm";
 import { LegacyForm } from "@/components/nominate/LegacyForm";
+import { SignOut } from "@/components/SignOut";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
-import { isCompanyEmail } from "@/lib/companyEmail";
 import {
-  clearNominationDraft, communityBody, legacyBody, loadNominationDraft, parseDraft, saveNominationDraft,
+  clearNominationDraft, communityBody, legacyBody, loadNominationDraft, openDraftFor, parseDraft, saveNominationDraft, signDraft,
   type AwardTrack, type NominationDraft,
 } from "@/lib/nominationDraft";
+import type { Person } from "@/lib/people";
+import { RequestError, requestJson } from "@/lib/requestJson";
 import { COMMUNITY_AWARD_CATEGORIES } from "@/lib/types";
 import { useReliableSubmit, type Answer } from "@/lib/useReliableSubmit";
 
@@ -24,17 +27,44 @@ const TRACKS: ReadonlyArray<readonly [AwardTrack, string]> = [["community", "Com
 const NOT_A_MANAGER =
   "LEGACY nominations are only for active managers and management members with manager access on the roster. Select Community awards to make a staff-voted nomination, or contact the Culture Team if you believe this is an error.";
 
+/** Who is signed in, their own line on the staff list if they have one, and everyone else on it. */
+type Session = { email: string; me: Person | null; people: Person[] };
+
 /** A link such as /voting?award=3 opens that award; only the number is in the address, never a name. */
-function awardFromAddress(): number | null {
+function atAwardInAddress(draft: NominationDraft): NominationDraft {
   const number = Number(new URLSearchParams(window.location.search).get("award"));
-  return Number.isInteger(number) && number >= 1 && number <= COMMUNITY_AWARD_CATEGORIES.length ? number - 1 : null;
+  const isAward = Number.isInteger(number) && number >= 1 && number <= COMMUNITY_AWARD_CATEGORIES.length;
+  return isAward ? { ...draft, track: "community", step: number - 1 } : draft;
 }
 
 export default function VotingPage() {
   const [draft, setDraft] = useState<NominationDraft | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [access, setAccess] = useState<"checking" | "signed-out" | "ready">("checking");
+  const [accessError, setAccessError] = useState("");
   const [saveFailed, setSaveFailed] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState<{ track: AwardTrack; editsLeftOut: boolean } | null>(null);
+
+  const openForm = useCallback(async () => {
+    setAccessError("");
+    try {
+      const opened = await requestJson("/api/staff") as Session;
+      let own = signDraft(parseDraft(null), opened.email, opened.me);
+      try {
+        own = openDraftFor(opened.email, opened.me);
+      } catch {
+        setSaveFailed(true);
+      }
+      setSession(opened);
+      // The copy on screen can be newer than the saved one, so it stays when it is this person's.
+      setDraft((current) => current?.voterEmail === opened.email ? signDraft(current, opened.email, opened.me) : atAwardInAddress(own));
+      setAccess("ready");
+    } catch (openError) {
+      if (openError instanceof RequestError && openError.status === 401) setAccess("signed-out");
+      else setAccessError(openError instanceof Error ? openError.message : "Unable to open your nominations.");
+    }
+  }, []);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -44,11 +74,11 @@ export default function VotingPage() {
       } catch {
         setSaveFailed(true);
       }
-      const award = awardFromAddress();
-      setDraft(award === null ? saved : { ...saved, track: "community", step: award });
+      setDraft(atAwardInAddress(saved));
+      void openForm();
     });
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [openForm]);
 
   const update = useCallback((next: NominationDraft) => {
     setDraft(next);
@@ -66,9 +96,16 @@ export default function VotingPage() {
     } catch {
       // Nothing was saved, so there is nothing to clear.
     }
-    setDraft(parseDraft(null));
+    setDraft(session ? signDraft(parseDraft(null), session.email, session.me) : parseDraft(null));
     setError("");
-  }, []);
+  }, [session]);
+
+  const signedOut = () => {
+    setDraft(parseDraft(null));
+    setSession(null);
+    setAccess("signed-out");
+    setError("");
+  };
 
   const handleAnswer = useCallback((answer: Answer) => {
     const track = draft?.track ?? "community";
@@ -103,33 +140,53 @@ export default function VotingPage() {
       <Navbar />
       <main className="flex-1 py-8 sm:py-14 md:py-20">
         <div tabIndex={-1} className="mx-auto max-w-5xl px-4 outline-none sm:px-6 lg:px-8">
-        {delivery.phase === "sending" || delivery.phase === "waiting" ? (
+        {delivery.phase === "code" ? (
+          <>
+            <h1 ref={focusOnArrival} tabIndex={-1} className="wide max-w-[16ch] text-display outline-none">Your nominations are ready to send</h1>
+            <p className="mt-6 mb-10 max-w-[56ch] text-lead text-muted">
+              They are safe on this device. Confirm your email once more and they go in exactly as you left them.
+            </p>
+            <StaffEmailGate knownEmail={delivery.codeFor} onContinue={async () => { await openForm(); await delivery.retryNow(); }} />
+            <p className="mt-12 max-w-[56ch] text-muted">
+              To change something, or if you are not <span className="wrap-anywhere">{delivery.codeFor}</span>, go back to the form.
+            </p>
+            <button type="button" onClick={delivery.backToEditing} className="link mt-2 min-h-11">Go back to the form</button>
+          </>
+        ) : delivery.phase !== "idle" ? (
           <HoldingNotice what="your nominations" phase={delivery.phase} retryAt={delivery.retryAt} onRetry={delivery.retryNow} onEdit={delivery.backToEditing} />
         ) : sent ? (
           <Sent track={sent.track} editsLeftOut={sent.editsLeftOut} />
-        ) : !draft || !formProps ? (
+        ) : accessError ? (
+          <>
+            <h1 className="wide max-w-[16ch] text-display">We can&apos;t open your nominations</h1>
+            <p role="alert" className="mt-6 max-w-[52ch] text-lead text-muted">{accessError} Anything you wrote is still on this device.</p>
+            <button type="button" onClick={() => void openForm()} className="btn mt-8">Try again</button>
+          </>
+        ) : !draft || !formProps || access === "checking" ? (
           <p role="status" className="text-lead">Opening your nominations</p>
-        ) : !isCompanyEmail(draft.voterEmail) ? (
+        ) : access === "signed-out" || !session ? (
           <>
             <header className="mb-8 text-center">
               <span className="text-xs font-bold uppercase tracking-[0.24em] text-slate-500">End-of-Year Awards</span>
               <h1 className="mt-2 font-serif text-3xl font-bold text-[#091420] sm:text-5xl">Submit an award nomination</h1>
             </header>
             <Steps items={[
-              `Go through the ${COMMUNITY_AWARD_CATEGORIES.length} awards. Name someone and say why, or skip any where you don't know who to choose.`,
+              "Enter your work email, then the code we send you. After that you stay signed in on this device.",
+              `Go through the ${COMMUNITY_AWARD_CATEGORIES.length} awards. Pick a colleague and tap why, or skip any where you don't know who to choose.`,
               "Stop whenever you like. Your answers are kept on this device.",
               "Send them together. Each email sends one set, so a skipped award can't be added later.",
             ]} />
             <ClosingDays only="nominations" className="mt-6 text-lead font-bold" />
-            <div className="mt-10"><StaffEmailGate onContinue={(voterEmail) => change({ voterEmail })} /></div>
+            <div className="mt-10"><StaffEmailGate onContinue={openForm} /></div>
             <p className="mt-12 text-muted">Looking for the final vote? <Link href="/finalists" className="link">Go to finalist voting</Link></p>
           </>
         ) : (
           <>
             <div className="mb-10 flex flex-col gap-5 border-b-2 border-ink pb-6 md:flex-row md:items-end md:justify-between">
               <div>
-                <h1 className="text-lead font-bold">Nominating as {draft.voterEmail}</h1>
+                <h1 className="text-lead font-bold wrap-anywhere">Nominating as {session.me?.name ?? session.email}</h1>
                 <SavedNote failed={saveFailed} onClear={() => { delivery.discard(); startAgain(); }} />
+                <SignOut onDone={signedOut} />
               </div>
               <div role="group" aria-label="Award track" className="flex">
                 {TRACKS.map(([track, label]) => (
@@ -147,7 +204,9 @@ export default function VotingPage() {
             </div>
             <div className="mt-8 overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8 lg:p-10">
               <div className="-mx-4 -mt-4 mb-8 h-1.5 bg-[#D2F844] sm:-mx-8 sm:-mt-8 lg:-mx-10 lg:-mt-10" />
-              {draft.track === "community" ? <CommunityForm {...formProps} /> : <LegacyForm {...formProps} />}
+              {draft.track === "community"
+                ? <CommunityForm {...formProps} staff={session.people} signer={session.me} />
+                : <LegacyForm {...formProps} staff={session.people} />}
             </div>
           </>
         )}
@@ -159,6 +218,7 @@ export default function VotingPage() {
 }
 
 function Sent({ track, editsLeftOut }: { track: AwardTrack; editsLeftOut: boolean }) {
+  const router = useRouter();
   return (
     <section className="mx-auto max-w-2xl rounded-3xl border border-[#a7f3d0] bg-[#ecfdf5] p-8 text-center shadow-sm sm:p-10">
       <CheckCircle2 className="mx-auto h-8 w-8 text-[#047857]" aria-hidden="true" />
@@ -170,7 +230,10 @@ function Sent({ track, editsLeftOut }: { track: AwardTrack; editsLeftOut: boolea
           ? "Your first attempt had already reached us before the connection dropped, so that version counts. The changes you made afterwards were not added. Tell the Culture Team if something needs correcting."
           : "The Culture Team will review every entry. Please keep your choices to yourself until the winners are announced."}
       </p>
-      <Link href="/" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#091420] px-5 py-3 text-sm font-bold text-white">Back to home</Link>
+      <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
+        <Link href="/" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#091420] px-5 py-3 text-sm font-bold text-white">Back to home</Link>
+        <SignOut label="Sharing this device? Sign out" onDone={() => router.push("/")} />
+      </div>
     </section>
   );
 }

@@ -65,6 +65,8 @@ export async function PATCH(request: Request) {
       await client.query("ROLLBACK");
       return NextResponse.json({ success: false, error: "Staff member not found." }, { status: 404 });
     }
+    // Signed out, they cannot get back in: a code is refused while the address is turned off.
+    if (!active) await client.query("DELETE FROM vote_email_proofs WHERE email = $1", [email]);
     await client.query("COMMIT");
     return NextResponse.json({ success: true });
   } catch (error) {

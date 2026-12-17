@@ -10,6 +10,7 @@ import {
 } from "./helpers.mts";
 
 const CODES_PER_HOUR = 5;
+const CODES_PER_DAY = 20;
 const TRIES_PER_CODE = 5;
 const readBallot = (cookie?: string) => api("/api/finalists", { cookie });
 const wrongCode = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
@@ -74,6 +75,22 @@ describe("asking for a code", () => {
     assert.equal((await requestCode(staffEmail("neighbour"))).status, 200, "another address is not affected");
   });
 
+  it(`sends at most ${CODES_PER_DAY} codes a day to one address, so a patient guesser gets nowhere (429)`, async () => {
+    const email = staffEmail("patient");
+    for (let sent = 0; sent < CODES_PER_DAY; sent += 1) {
+      await queryDatabase(
+        "INSERT INTO vote_email_proofs(token_hash, email, code_hash, code_expires_at, created_at) VALUES ($1, $2, '', now(), now() - interval '5 hours')",
+        [`${email}-${sent}`, email],
+      );
+    }
+    assert.equal((await requestCode(staffEmail("sweeper"))).status, 200, "clearing out old codes must not reset the count");
+    const refused = await requestCode(email);
+    assert.equal(refused.status, 429);
+    assert.match(refused.body.error ?? "", /tomorrow/);
+    await queryDatabase("UPDATE vote_email_proofs SET created_at = now() - interval '25 hours' WHERE email = $1", [email]);
+    assert.equal((await requestCode(email)).status, 200);
+  });
+
   it("says so when the mail server is down, and does not count that code (503)", async () => {
     const email = staffEmail("outage");
     for (let attempt = 0; attempt <= CODES_PER_HOUR; attempt += 1) {
@@ -119,7 +136,9 @@ describe("entering a code", () => {
     assert.equal(entered.body.email, email);
     const after = sessionCookie(entered.headers);
     assert.notEqual(after, before, "a fresh token, so one planted beforehand is worth nothing");
-    assert.equal((await readBallot(after)).status, 200);
+    const ballot = await api<{ email?: string }>("/api/finalists", { cookie: after });
+    assert.equal(ballot.status, 200);
+    assert.equal(ballot.body.email, email, "the page shows who is signed in");
     assert.equal((await readBallot(before)).status, 401);
     assert.equal((await enterCode(code, before)).status, 400, "a code works once");
     assert.equal((await enterCode(code, after)).status, 400);
@@ -165,6 +184,19 @@ describe("entering a code", () => {
     const cookie = sessionCookie((await requestCode(email)).headers);
     await queryDatabase("UPDATE vote_email_proofs SET code_expires_at = now() WHERE email = $1", [email]);
     assert.equal((await enterCode(await mailedCode(email), cookie)).status, 400);
+  });
+
+  it("keeps the person signed in on that browser for 30 days, whoever asks for a code meanwhile", async () => {
+    const email = staffEmail("returning");
+    const cookie = sessionCookie((await requestCode(email)).headers);
+    const entered = await enterCode(await mailedCode(email), cookie);
+    const days = Number(/Max-Age=(\d+)/i.exec(entered.headers.get("set-cookie") ?? "")?.[1]) / 86_400;
+    assert.ok(days >= 30, `the browser keeps the cookie for ${days} days`);
+    await queryDatabase("UPDATE vote_email_proofs SET created_at = now() - interval '29 days' WHERE email = $1", [email]);
+    const [proof] = await queryDatabase("SELECT proven_until > now() + interval '29 days' AS lasts FROM vote_email_proofs WHERE email = $1", [email]);
+    assert.equal(proof.lasts, true);
+    assert.equal((await requestCode(staffEmail("someone-else"))).status, 200, "asking for a code clears out old ones");
+    assert.equal((await readBallot(sessionCookie(entered.headers))).status, 200);
   });
 
   it("stops being proof after its time (401)", async () => {

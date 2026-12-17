@@ -5,7 +5,7 @@ import { after, before, describe, it } from "node:test";
 import { COMMUNITY_AWARD_CATEGORIES } from "../../src/lib/types.ts";
 import {
   addRosterMember, api, ballotCategory, closeBallot, communityNomination, finalist, legacyNomination,
-  loginAsAdmin, proveEmail, publishBallot, readPublicBallot, saveBallot, staffEmail,
+  loginAsAdmin, nominate as send, proveEmail, publishBallot, readPublicBallot, saveBallot, staffEmail,
 } from "./helpers.mts";
 
 interface Reply { success?: boolean; error?: string; alreadySaved?: boolean; submittedCount?: number }
@@ -13,7 +13,7 @@ interface StoredNominations { nominations: Array<{ nominatorEmail: string }> }
 interface AdminBallot { categories: Array<{ id: string; finalists: Array<{ id: string; votes: number }> }> }
 
 let cookie = "";
-const nominate = (body: Record<string, unknown>) => api<Reply>("/api/nominations", { method: "POST", body });
+const nominate = send<Reply>;
 const storedFor = async (email: string) => {
   const { body } = await api<StoredNominations>("/api/nominations", { cookie });
   return body.nominations.filter((item) => item.nominatorEmail === email).length;
