@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { getPool } from "@/lib/db";
+import { readPersonalEmail } from "@/lib/security";
+
+const UNIQUE_VIOLATION = "23505";
 
 export async function GET() {
   try {
     if (!(await requireAdmin())) return NextResponse.json({ success: false }, { status: 401 });
     const { rows } = await getPool().query(
-      `SELECT r.email, r.display_name AS "displayName", r.department, r.role, r.active
+      `SELECT r.email, r.display_name AS "displayName", r.department, r.role, r.active, r.personal_email AS "personalEmail"
          FROM staff_roster r
         ORDER BY r.display_name`,
     );
@@ -55,6 +58,7 @@ export async function PATCH(request: Request) {
     if (!(await requireAdmin())) return NextResponse.json({ success: false }, { status: 401 });
     const body = await request.json();
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (email && body.personalEmail !== undefined) return await linkPersonalEmail(email, body.personalEmail);
     const active = typeof body.active === "boolean" ? body.active : null;
     if (!email || active === null) {
       return NextResponse.json({ success: false, error: "Email and active state are required." }, { status: 400 });
@@ -75,5 +79,31 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ success: false, error: "Unable to update staff access." }, { status: 500 });
   } finally {
     client.release();
+  }
+}
+
+/** Codes for this person can go here too, or nowhere but work when it is "". Anyone signed in through another address is signed out. */
+async function linkPersonalEmail(email: string, value: unknown): Promise<NextResponse> {
+  const personalEmail = value === "" ? null : readPersonalEmail(value);
+  if (value !== "" && !personalEmail) {
+    return NextResponse.json({ success: false, error: "Enter a personal email such as name@gmail.com. Their @r4cglobal.org one works already." }, { status: 400 });
+  }
+  try {
+    // One statement, so an address can't be taken off someone while whoever used it stays signed in as them.
+    const { rowCount } = await getPool().query(
+      `WITH linked AS (
+         UPDATE staff_roster SET personal_email = $2 WHERE email = $1 RETURNING email
+       ), signed_out AS (
+         DELETE FROM vote_email_proofs USING linked
+          WHERE vote_email_proofs.email = linked.email AND sent_to <> linked.email AND sent_to IS DISTINCT FROM $2
+       )
+       SELECT email FROM linked`,
+      [email, personalEmail],
+    );
+    if (!rowCount) return NextResponse.json({ success: false, error: "Staff member not found." }, { status: 404 });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    if ((error as { code?: string }).code !== UNIQUE_VIOLATION) throw error;
+    return NextResponse.json({ success: false, error: "That personal email is already linked to someone else on the list." }, { status: 409 });
   }
 }

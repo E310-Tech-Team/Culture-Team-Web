@@ -19,9 +19,20 @@ const ink = localFont({
   display: "swap",
 });
 
+const TITLE = "End-of-Year Awards | Reach All Hub";
+const DESCRIPTION = "14 awards, picked by the people you work with. Somebody in this office deserves their flowers.";
+
 export const metadata: Metadata = {
-  title: "End-of-Year Awards | Reach All Hub",
-  description: "LEGACY Culture Champion and staff-voted community awards for Reach All Hub Limited.",
+  title: TITLE,
+  description: DESCRIPTION,
+  // What WhatsApp shows under a shared link. It needs the full address of the picture.
+  openGraph: {
+    type: "website",
+    siteName: "Reach All Hub Awards",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: `https://ethree10hr.com${withBasePath("/share.jpg")}`, width: 1200, height: 630, alt: "Somebody in this office deserves their flowers." }],
+  },
   icons: {
     icon: withBasePath("/logo.png"),
   },

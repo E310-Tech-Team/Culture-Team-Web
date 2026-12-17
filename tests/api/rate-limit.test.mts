@@ -50,7 +50,7 @@ describe("rate limiting", () => {
     await expectLimitAfter({
       path: "/api/nominations",
       method: "POST",
-      body: communityNomination({ voterEmail: "flood@gmail.com" }),
+      body: communityNomination({ voterEmail: "flood@r4cglobal.com" }),
       limit: NOMINATION_LIMIT,
       processedStatus: 401,
     });
@@ -60,7 +60,7 @@ describe("rate limiting", () => {
     await expectLimitAfter({
       path: "/api/finalists/vote",
       method: "POST",
-      body: { email: "flood@gmail.com", votes: [] },
+      body: { email: "flood@r4cglobal.com", votes: [] },
       limit: VOTE_LIMIT,
       processedStatus: 401,
     });
@@ -68,7 +68,7 @@ describe("rate limiting", () => {
 
   it(`processes ${CODE_LIMIT} requests for a code, and ${CODE_LIMIT} tries at one, then answers 429`, async () => {
     const shared = { method: "POST", limit: CODE_LIMIT, processedStatus: 400 } as const;
-    await expectLimitAfter({ ...shared, path: "/api/finalists/code", body: { email: "flood@gmail.com" } });
+    await expectLimitAfter({ ...shared, path: "/api/finalists/code", body: { email: "flood@r4cglobal.com" } });
     await expectLimitAfter({ ...shared, path: "/api/finalists/code/verify", body: { code: "000000" } });
   });
 

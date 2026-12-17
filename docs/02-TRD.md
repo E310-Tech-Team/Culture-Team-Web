@@ -52,13 +52,14 @@ Culture-Team-Web/
 │   ├── 006_remove_ultimate_team_player.sql
 │   ├── 008_closing_dates.sql
 │   ├── 009_nominee_emails.sql
-│   └── 010_nominee_notices.sql
+│   ├── 010_nominee_notices.sql
+│   └── 011_personal_emails.sql
 ├── deploy/
 │   ├── production.env.example          # template for .env.production (Docker Compose)
 │   └── vps/                            # production: setup.sh, deploy.sh, nginx snippet, systemd unit, backup cron (§5.5)
 ├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
 ├── scripts/
-│   ├── migrate.mjs                     # runs migrations 001–010, seeds 14 categories and optional JSON import
+│   ├── migrate.mjs                     # runs migrations 001–011, seeds 14 categories and optional JSON import
 │   └── test.mjs                        # requires a disposable test DB; resets schema, migrates, builds and tests
 ├── public/                             # logos
 ├── src/
@@ -71,6 +72,7 @@ Culture-Team-Web/
 │   │   ├── voting/page.tsx             # nomination form
 │   │   ├── finalists/page.tsx          # finalist ballot
 │   │   ├── mail/page.tsx               # letters to nominees
+│   │   ├── poster/page.tsx             # campaign posters
 │   │   ├── admin/page.tsx              # sign-in + collation
 │   │   ├── admin/staff/page.tsx        # staff list and the upload from HR
 │   │   ├── admin/ballot/page.tsx       # ballot editor
@@ -83,7 +85,7 @@ Culture-Team-Web/
 │   │       ├── finalists/route.ts, finalists/status/route.ts, finalists/vote/route.ts
 │   │       └── finalists/code/route.ts, finalists/code/verify/route.ts  # the emailed code that signs staff in
 │   ├── components/
-│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx, FinalistStatus.tsx, ClosingDays.tsx, Steps.tsx, SignOut.tsx, Envelope.tsx
+│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx, FinalistStatus.tsx, ClosingDays.tsx, Steps.tsx, SignOut.tsx, Envelope.tsx, PosterMaker.tsx
 │   │   ├── AwardCitation.tsx, LegacyLetters.tsx  # home page
 │   │   ├── NominationInspectionDialog.tsx  # native dialog used by /admin
 │   │   ├── nominate/                   # CommunityForm, LegacyForm, AwardDeck (cards to flick), NameLine (the name picker)
@@ -96,6 +98,7 @@ Culture-Team-Web/
 │       ├── voteProof.ts     # issues and checks the code that proves an address, and signs out
 │       ├── people.ts, staffFile.ts, staffList.ts  # finding a colleague, reading HR's file, the active list
 │       ├── reasons.ts       # ready-made reasons for each award
+│       ├── campaign.ts, poster.ts, fitWords.ts  # what posters and WhatsApp messages say, drawing a poster, fitting words into it
 │       ├── mailer.ts        # the one connection to the mail server
 │       ├── voteMail.ts, nomineeMail.ts  # what the two kinds of email say
 │       ├── nomineeNotices.ts  # who is told about a nomination, and when
@@ -299,7 +302,8 @@ Migrations only move forward, so a rollback does not touch the database. A relea
 - Session tokens are 48 random bytes (base64url); only their SHA-256 hash is stored. Cookie is HttpOnly, SameSite=Lax, Secure in production, and its path is the base path, so another app on the same host never receives it.
 - **Nominators and voters prove their address.** A 6-digit code goes to the mailbox, and nominations and votes are recorded for the address it was sent to, never for one in the request.
   - The browser gets a random token in the cookie at the same time. The database keeps SHA-256 of the token, and of the token and code together, so a copy of the database reveals no code and a code is useless in any other browser.
-  - 10 minutes, 5 tries, one use. Tries are counted before comparing, so parallel guesses gain nothing. Five codes an hour and 20 a day per address allow at most 100 guesses in a million each day, and each code is also an email its owner sees. The price: someone can use up a colleague's codes for the day. People already signed in are not affected.
+  - 10 minutes, 5 tries, one use. Tries are counted before comparing, so parallel guesses gain nothing. Five codes an hour and 20 a day for each inbox allow at most 100 guesses in a million each day, and each code is also an email its owner sees. The price: someone can use up a colleague's codes for the day. People already signed in are not affected.
+  - **A personal email** (Gmail and the like) works only after an admin links it to one person, and it signs in their work email, so nobody counts twice. The link is checked when the code is asked for and again when it is entered. For an address linked to nobody, the reply is the same and takes as long, nothing is sent, and no code is kept that could be guessed. If the mail to a linked one fails, the page does not say so, because that would give the link away; it is in the server's log. Each inbox has its own limit, so using up a colleague's codes at work does not lock them out of their Gmail. That makes 200 guesses in a million a day for someone with two. What this rests on is the admin: whoever opens the linked inbox votes as that person.
   - The token is replaced when the code is accepted, and that sign-in ends after 30 days, when the person signs out, or when an admin turns them off in the staff list. A turned-off address is refused even with the right code. It was 60 minutes until the staff list needed it on every visit; the longer life is the price of one code per phone, and it gives no access beyond that person's own nominations, ballot and colleagues' names.
   - The cookie now lives 30 days as well. An admin session in it still ends after 8 hours, because its expiry is in the database.
   - The reply is the same, and takes at least a second, whether or not the mailbox exists.
@@ -318,7 +322,7 @@ Migrations only move forward, so a rollback does not touch the database. A relea
 - Secrets are never committed: `.env*` is ignored by git and by `.dockerignore`.
 - Rate limiting on sign-in requests (10 per 15 min), nominations (30 per min), votes (20 per min), and code requests and code checks (100 each per 10 min) per client address, enforced before the body is read; excess requests get `429` with `Retry-After`. IP buckets remain in-process and are not shared across instances. The limiter identifies clients from `X-Forwarded-For` / `X-Real-IP`, so the reverse proxy must set one of them or every client shares one bucket.
 
-- In production the portal shares a browser origin with the HR platform. The nginx snippet passes on only the `culture_session` cookie, sets a Content-Security-Policy that limits scripts, requests and form posts to `/culture`, and turns off camera, microphone and location for portal pages. It also sends HSTS, `nosniff`, `X-Frame-Options: DENY` and a referrer policy. **Do not add raw-HTML rendering or third-party scripts here without reviewing that policy:** on a shared origin a script injection would not stop at the portal.
+- In production the portal shares a browser origin with the HR platform. The nginx snippet passes on only the `culture_session` cookie, sets a Content-Security-Policy that limits scripts, requests and form posts to `/culture`, and turns off camera, microphone and location for portal pages. It also sends HSTS, `nosniff`, `X-Frame-Options: DENY` and a referrer policy. Pictures may come from `https:` and `data:` addresses but not `blob:` ones, which is why posters are shown as `data:`. **Do not add raw-HTML rendering or third-party scripts here without reviewing that policy:** on a shared origin a script injection would not stop at the portal.
 
 **Not in place (Proposed hardening)**
 

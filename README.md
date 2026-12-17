@@ -29,7 +29,7 @@ The `docs/` folder holds the six core documents, each verified against the code.
 - What each award recognises, how to take part, how the LEGACY Champion is chosen, and the guidelines.
 
 ### 3. Staff Nominations (`/voting`)
-- Staff enter their `@r4cglobal.org` address and the 6-digit code emailed to it, once for each device. They then stay signed in for 30 days, or until they sign out. There is no password or account.
+- Staff enter their `@r4cglobal.org` address and the 6-digit code emailed to it, once for each device. They then stay signed in for 30 days, or until they sign out. There is no password or account. Someone who can't open their work inbox can use a personal email, such as Gmail, once an admin has linked it to their name; they still count as their work email.
 - Typing two letters of a colleague's name suggests people from the staff list and fills in their department. Anyone who is not on the list can still be typed in. Each award except Best Catchphrase offers ready-made reasons to tap.
 - Community nominations use a 14-step flow: staff nominate someone for an award or skip it, then send everything together at the final step. At least one award is needed. Each category displays its recognition criteria during nominations and finalist voting. Best Friendship Clique is a group nomination: staff enter each member's full name and department plus one reason, without a separate nominee or group name. Best Catchphrase requires the exact phrase, the colleague who says it, and their department. The batch is stored in one database transaction, and answers are kept on the device for 14 days, even if the browser is closed.
 - Each email can send one set of community nominations and one set of LEGACY nominations.
@@ -37,6 +37,7 @@ The `docs/` folder holds the six core documents, each verified against the code.
 - LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two nominee entries with a department selected from the approved list and an evidence-based response for each, and submits the group in one transaction. Managers can submit nominees across departments, including the same nominee in different departments, but may list a nominee only once per department. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
 - Each award starts as a card: flick it right to nominate someone or left to skip, or use the two buttons.
 - Once an admin turns it on, people who were nominated for a community award get one email a day naming the award, never who chose them or why. `/mail` shows the same as sealed letters to open.
+- `/poster` makes a campaign poster on the person's own device, to share on WhatsApp. Nothing is uploaded.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
 - **Server-side admin access**: Admins sign in with an email from the three-address allowlist; sessions use an HttpOnly cookie.
@@ -191,7 +192,8 @@ Culture-Team-Web/
 ├── deploy/vps/                      # Production setup, deploy, nginx, service and backup files
 ├── docs/                            # The six core documents (see top of this file)
 ├── public/
-│   └── logo*.png                    # Reach All Hub logo variants
+│   ├── logo*.png                    # Reach All Hub logo variants
+│   └── share.jpg                    # The picture under links shared on WhatsApp
 ├── scripts/
 │   ├── migrate.mjs                  # Applies migrations and seeds the 14 categories
 │   ├── test.mjs                     # Integration test runner (schema, migrate, build, serve, test)
@@ -206,6 +208,7 @@ Culture-Team-Web/
 │   │   ├── voting/page.tsx          # Staff nomination form
 │   │   ├── finalists/page.tsx       # Public finalist ballot
 │   │   ├── mail/page.tsx            # Letters to people who were nominated
+│   │   ├── poster/page.tsx          # Campaign posters
 │   │   ├── admin/
 │   │   │   ├── page.tsx             # Sign-in, nominations dashboard, inspector, CSV export
 │   │   │   ├── staff/page.tsx       # Staff list and the upload from HR
@@ -230,7 +233,8 @@ Culture-Team-Web/
 │       ├── voteProof.ts, voteMail.ts  # The code that proves an address, and sending it
 │       ├── nomineeNotices.ts, nomineeMail.ts  # Who is told they were nominated, when, and in what words
 │       ├── mailer.ts                # The one connection to the mail server
-│       ├── companyEmail.ts          # The @r4cglobal.org pattern
+│       ├── companyEmail.ts          # Which addresses are ours, and which are personal
+│       ├── campaign.ts, poster.ts   # What posters and WhatsApp messages say, and drawing a poster
 │       ├── db.ts                    # pg Pool singleton
 │       ├── useReliableSubmit.ts     # Keeps a submission and re-sends it until it is answered
 │       ├── submissionReceipt.ts     # Server side of the same: a re-sent submission is stored once

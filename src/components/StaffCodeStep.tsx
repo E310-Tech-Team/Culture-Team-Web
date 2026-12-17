@@ -2,16 +2,20 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { focusOnArrival } from "@/components/Delivery";
+import { isCompanyEmail } from "@/lib/companyEmail";
 import { requestJson, sendJson } from "@/lib/requestJson";
 
 type Props = {
+  /** Where the code went: a work email, or a personal one that may be linked to somebody. */
   email: string;
+  /** The work email it has to sign in, when only one person may continue. */
+  signsInAs?: string;
   onProven: () => void | Promise<void>;
-  onOtherEmail?: () => void;
+  onOtherEmail: () => void;
 };
 
 /** The second half of the email step: the code that shows the address is really theirs. */
-export function StaffCodeStep({ email, onProven, onOtherEmail }: Props) {
+export function StaffCodeStep({ email, signsInAs, onProven, onOtherEmail }: Props) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"" | "checking" | "sending">("");
   const [error, setError] = useState("");
@@ -37,7 +41,10 @@ export function StaffCodeStep({ email, onProven, onOtherEmail }: Props) {
   const enterCode = (event: React.FormEvent) => {
     event.preventDefault();
     void run("checking", async () => {
-      if (!proven.current) await requestJson("/api/finalists/code/verify", sendJson("POST", { code }));
+      if (!proven.current) {
+        const signedIn = await requestJson("/api/finalists/code/verify", sendJson("POST", { code }));
+        if (signsInAs && signedIn.email !== signsInAs) throw new Error(`That email belongs to someone else. This is for ${signsInAs}, so use an email of theirs.`);
+      }
       proven.current = true;
       await onProven();
     });
@@ -78,11 +85,14 @@ export function StaffCodeStep({ email, onProven, onOtherEmail }: Props) {
       {error && <p id="staff-code-error" role="alert" className="error mt-4">{error}</p>}
       <p role="status" className="mt-4 font-bold empty:hidden">{notice}</p>
       <p id="staff-code-help" className="mt-4 text-muted">
-        The code works for 10 minutes, in this browser only. After that you stay signed in here for 30 days. Nothing yet? No wahala: look in your junk folder, and check that the address above is right.
+        The code works for 10 minutes, in this browser only. After that you stay signed in here for 30 days.{" "}
+        {isCompanyEmail(email)
+          ? "Nothing yet? No wahala: look in your junk folder, and check that the address above is right."
+          : "Nothing yet? Look in your junk folder. If it isn't there, ask the Culture Team whether this email is linked to your name."}
       </p>
       <div className="mt-2 flex flex-wrap gap-x-8">
         <button type="button" onClick={sendAnother} disabled={busy !== ""} className="link min-h-11">{busy === "sending" ? "Sending" : "Send a new code"}</button>
-        {onOtherEmail && <button type="button" onClick={onOtherEmail} className="link min-h-11">Use a different email</button>}
+        <button type="button" onClick={onOtherEmail} className="link min-h-11">Use a different email</button>
       </div>
     </form>
   );

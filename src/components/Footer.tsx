@@ -6,6 +6,7 @@ const LINKS = [
   { href: "/nominate", label: "Awards" },
   { href: "/about", label: "How it works" },
   { href: "/voting", label: "Nominate" },
+  { href: "/poster", label: "Posters" },
   { href: "/finalists", label: "Finalist vote" },
 ];
 

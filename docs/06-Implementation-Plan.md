@@ -23,9 +23,10 @@
 | 6b | Redesign led by the logo, and saving that survives bad connections | ✅ | PR #19 `c3a3732`; live since 2026-12-17 |
 | 6c | Voters prove their address with an emailed code; one set of nominations per email; phone fixes | ✅ | PR #21 `7675060`, with skipping awards and the shared mailbox in PR #23 `da53abb`; live since 2026-12-17, and a real code has arrived |
 | 6d | Purple `#450f67` for buttons, links, names, choices and bands ([04 §3](04-UI-UX-Design-Brief.md#3-colour)) | ✅ | PR #22 `578fe87`; live since 2026-12-17 |
-| 6e | Guidance for people taking part: what to do, what is final, and by when | ✅ | PR #24 `6e28d8c`, merged 2026-12-17; on the server with the next update |
+| 6e | Guidance for people taking part: what to do, what is final, and by when | ✅ | PR #24 `6e28d8c`, live since 2026-12-17 |
 | 6f | Names from HR's staff list, one code per device, ready-made reasons | ✅ | PR #26 `349a6d6`; live since 2026-12-17 |
-| 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | 🟡 | First part merged into `production` on 2026-12-17 (PR #29 `df9bf96`); on the server with the next update. The other two are agreed in outline |
+| 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | 🟡 | First part and the cruise wording are live since 2026-12-17 (PR #29 `df9bf96`, PR #30 `096783a`). Posters and sharing are built on `feat/posters-and-personal-email`; not merged. The last part is agreed in outline |
+| 6h | Signing in with a Gmail an admin linked, for people who can't open their work inbox | 🟡 | Built on the same branch; not merged |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -212,17 +213,35 @@ Asked for on 2026-12-17: voting should be fun, with interactive animation, and p
 |---|---|
 | Award cards to flick, and names that sign themselves ([04 §7](04-UI-UX-Design-Brief.md#7-motion)) | Built; walked through in a browser from 320 to 1280 px |
 | "You've got mail": the daily email, the letter page and the admin switch (migration `010`) ([03](03-App-Flow.md), [05](05-Backend-Schema.md)) | Built, with tests. Off until an admin starts it |
-| Cruise and vibes in the wording: "Small gist before you start" on `/voting` and `/nominate`, and a lighter word in the places around it ([04 §1](04-UI-UX-Design-Brief.md)) | Built on 2026-12-17 on branch `feat/cruise-and-vibes`; not merged |
-| `git pull` and `deploy.sh` on the server, which also runs `010` | Pending |
+| Cruise and vibes in the wording: "Small gist before you start" on `/voting` and `/nominate`, and a lighter word in the places around it ([04 §1](04-UI-UX-Design-Brief.md)) | Live since 2026-12-17 (PR #30) |
+| Campaign posters on `/poster`, WhatsApp buttons, and a title and picture under shared links ([03](03-App-Flow.md), [04 §6](04-UI-UX-Design-Brief.md#6-components)) | Built, with tests; walked through in a browser from 320 to 1920 px. Not merged |
+| The poster page in iOS Safari, on a simulated iPhone 17: letters, a 48-megapixel sideways photo, the share menu | Done 2026-12-17. Safari ignored the wide letters at first; fixed |
+| A poster sent through WhatsApp from a real iPhone and a real Android phone, and a link seen there | Pending, once live |
 | One real email opened in HR's mail program and on an iPhone | Pending, when the switch is first turned on |
-| Campaigns: posters, sharing, a campaign wall. Nominee lists would no longer be private, so this needs its own decision | ⬜ Not started |
+| Campaign wall, a race between nominees, teasers. These would show who was nominated, so they need their own decision | ⬜ Not started |
 | Voting and the party: casting, a sticker, a guessing game, the reveal | ⬜ Not started |
+
+### Phase 6h — A Gmail for people without their work inbox 🟡
+
+Asked for on 2026-12-17.
+
+| Decision | What was chosen |
+|---|---|
+| Which personal emails work | Only one an admin linked to a person on the staff list. Any Gmail at all would let one person vote ten times |
+| Who they count as | Their work email. It is still one set of nominations and one ballot each |
+| How the admin knows the Gmail is theirs | By asking them, face to face or on a call. The page says why |
+
+| Part | State |
+|---|---|
+| Migration `011`, the link on `/admin/staff`, the code to the Gmail ([05](05-Backend-Schema.md)) | Built, with tests, and reviewed for security. Migration rehearsed on sample staff data, twice, and with the old version afterwards |
+| Merge, then `git pull` and `deploy.sh` on the server, which also runs `011` | Pending |
+| One real code received at a real Gmail | Pending, once live. Gmail is stricter than our own mail server about who it accepts mail from |
 
 ### Phase 7 — Awards-cycle operations runbook ⬜
 
 Executed by the Culture Team once Phase 5 is live. The software already supports every step.
 
-1. **Staff list.** In E310HR, open the Directory, tick everyone on each page, and choose Export CSV. In the portal, sign in at `/admin`, choose "Staff list" and upload that file (any of the admins can), read what it left out, and save. Then open the list and choose "Make manager" for every department manager: only they can submit LEGACY nominations. Upload again if HR adds people, and turn off anyone who leaves. Delete the exported file from your computer afterwards, because it holds phone numbers.
+1. **Staff list.** In E310HR, open the Directory, tick everyone on each page, and choose Export CSV. In the portal, sign in at `/admin`, choose "Staff list" and upload that file (any of the admins can), read what it left out, and save. Then open the list and choose "Make manager" for every department manager: only they can submit LEGACY nominations. Upload again if HR adds people, and turn off anyone who leaves. For someone who can't open their work inbox, choose "Link Gmail" next to their name, after asking them for the address yourself. Delete the exported file from your computer afterwards, because it holds phone numbers.
 2. **Set the dates and tell staff.** On `/admin/ballot`, set the last day to nominate under "Dates staff see", then send the first message below. The date is information only: nominations stay open whenever the site is up. To let nominees know, choose "Start the emails" under "Tell people they were nominated": the first ones go out from 4 pm. Wait until a good number of people have nominated, because a quiet day narrows down who it was.
 3. **Collate.** Watch `/admin` during the window; export the CSV at close. Hand the LEGACY rows to senior management.
 4. **Build the ballot.** For each of the 14 community categories, add the shortlisted finalists: the most nominated people are offered as one-click suggestions (name, department, details, optional `https://` photo). Disable any category with fewer than two finalists or leave it with 2+.
@@ -242,7 +261,9 @@ Executed by the Culture Team once Phase 5 is live. The software already supports
 > Send them when you're done. Each email can send one set, so an award you skipped can't be added later.
 >
 > Nominate here: https://ethree10hr.com/culture
-> Use your @r4cglobal.org email. We'll send it a code once, so have your inbox open. Last day: [day and date].
+> Use your @r4cglobal.org email. We'll send it a code once, so have your inbox open. Can't open it? Give [name, number] your Gmail and we'll link it to your name. Last day: [day and date].
+>
+> Want to be nominated? Make your campaign poster and drop it on your status: https://ethree10hr.com/culture/poster
 >
 > You can't nominate yourself, and please keep it kind. This has nothing to do with appraisals. Stuck? Ask [name, number].
 
@@ -286,6 +307,6 @@ flowchart LR
 | Item | State |
 |---|---|
 | `production` | What the server runs. Made from `main` on 2026-12-17, with PRs #27 and #28 (the old look, and a list of managers) taken back |
-| `main` | `c5c7e86` (PRs #6 to #28 merged). Not deployed |
+| `main` | `564939f`, made identical to `production` on 2026-12-17 (PR #31). Not deployed |
 | Production | Live at `https://ethree10hr.com/culture` since 2026-12-17 |
 | Testing | Integration tests require an explicit disposable `TEST_DATABASE_URL`; the runner never falls back to the app database URL |

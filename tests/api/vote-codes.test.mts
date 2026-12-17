@@ -17,8 +17,8 @@ const wrongCode = (code: string) => String((Number(code) + 1) % 1_000_000).padSt
 
 describe("asking for a code", () => {
   // ada+2@ reaches ada@. Some mail servers also pass mail for ada%example.com@ on to ada@example.com.
-  it("refuses other domains, and the + and % that would give one person many votes (400)", async () => {
-    for (const email of ["someone@gmail.com", "someone@r4cglobal.org.evil.com", "ada+2@r4cglobal.org", "ada%example.com@r4cglobal.org", "a@b@r4cglobal.org", "", 7]) {
+  it("refuses addresses made to look like ours, and the + and % that would give one person many votes (400)", async () => {
+    for (const email of ["someone@r4cglobal.com", "someone@mail.r4cglobal.org", "someone@r4cglobal.org.evil.com", "no-domain@gmail", "two words@gmail.com", "ada+2@r4cglobal.org", "ada%example.com@r4cglobal.org", "a@b@r4cglobal.org", "", 7]) {
       const result = await requestCode(email as string);
       assert.equal(result.status, 400, `expected ${JSON.stringify(email)} to be refused`);
       assert.equal(result.headers.get("set-cookie"), null);

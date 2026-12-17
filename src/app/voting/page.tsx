@@ -18,6 +18,8 @@ import {
   type AwardTrack, type NominationDraft,
 } from "@/lib/nominationDraft";
 import type { Person } from "@/lib/people";
+import { withBasePath } from "@/lib/basePath";
+import { inviteMessage, whatsAppLink } from "@/lib/campaign";
 import { RequestError, requestJson } from "@/lib/requestJson";
 import { COMMUNITY_AWARD_CATEGORIES } from "@/lib/types";
 import { useReliableSubmit, type Answer } from "@/lib/useReliableSubmit";
@@ -233,7 +235,12 @@ function Sent({ track, editsLeftOut }: { track: AwardTrack; editsLeftOut: boolea
             : "The Culture Team will review every entry. Please keep your choices to yourself until the winners are announced."}
       </p>
       <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
-        <Link href="/" className="btn">Back to home</Link>
+        {track === "community" ? (
+          <>
+            <a href={whatsAppLink(inviteMessage(`${window.location.origin}${withBasePath("/voting")}`))} target="_blank" rel="noopener noreferrer" className="btn">Call your people on WhatsApp</a>
+            <Link href="/poster" className="btn btn-quiet">Make your own poster</Link>
+          </>
+        ) : <Link href="/" className="btn">Back to home</Link>}
         <SignOut label="Sharing this device? Sign out" onDone={() => router.push("/")} />
       </div>
     </section>

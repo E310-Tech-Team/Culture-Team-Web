@@ -40,7 +40,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 
 ## 3. Non-goals (as of this version)
 
-- No live link to HR. An admin uploads the staff file HR's directory exports, and only names, work emails and departments are kept. The awards are explicitly separate from appraisals, promotions or salary.
+- No live link to HR. An admin uploads the staff file HR's directory exports, and only names, work emails and departments are kept. A personal email is typed in by an admin for the few who need one. The awards are explicitly separate from appraisals, promotions or salary.
 - No staff accounts or passwords. People prove their work email with one emailed code and stay signed in on that device for 30 days (see §7).
 - Only two kinds of email: that code, and one that tells a nominee which award they were picked for (F19). No announcements, reminders or receipts.
 - No public results page. Winners are announced at the end-of-year party, not on the portal.
@@ -63,6 +63,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F2 | How it works: how to take part, the pillars, choosing the Champion, guidelines | ✅ Built | `/about`, one page with a side index |
 | F3 | Awards overview page listing both tracks and all 14 categories | ✅ Built | `/nominate` |
 | F4 | Company email only (`@r4cglobal.org` pattern) for nominating and voting | ✅ Built | Client and server both validate the pattern |
+| F4b | Sign in with a personal email such as Gmail, when an admin has linked it to the person | ✅ Built | Asked for on 2026-12-17, for people who can't open their work inbox. They still count as their work email. Linked on `/admin/staff` |
 | F4a | A 6-digit code emailed to the address, once for each device, then signed in for 30 days | ✅ Built | Since 2026-12-17 it covers nominating as well as voting, because the staff list must not be public. Sign out is on both pages for shared devices. Sent from the HR platform's mailbox ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) |
 | F5 | Community nomination form for all categories, reasons, clique members and rules acknowledgement | ✅ Built | `/voting`; everything is sent together, and anonymous or self-nominations are not accepted |
 | F5a | Skip any award where you don't know who to nominate | ✅ Built | Asked for by staff, 2026-12-17. At least one award is needed |
@@ -86,6 +87,8 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F17a | Served under a path of another site (`/culture`) with setup, deploy, rollback and backup scripts | ✅ Live since 2026-12-17 | [02-TRD §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) |
 | F18 | Automated tests and CI | ✅ Built | API integration tests and unit tests for rate limits, saving, retrying and tallies (`npm test`) against a disposable Postgres schema; GitHub Actions runs lint, type-check, build and tests |
 | F19 | "You've got mail": a daily email to nominees, and a page where it opens as a sealed letter | ✅ Built | `/mail`, switched on at `/admin/ballot`. Off until an admin starts it |
+| F19a | Campaign posters: pick an award, sign your name, change the line, add a photo, share on WhatsApp | ✅ Built | `/poster`. Drawn on the person's own device; nothing is uploaded or recorded, so nobody's nomination is made public |
+| F19b | A title, a line and a picture under links shared on WhatsApp, and "Call your people on WhatsApp" after nominating | ✅ Built | `public/share.jpg`, `src/app/layout.tsx` |
 | F19 | Rate limiting on sign-in and submissions | ✅ Built | Per client address, in-memory: 10 sign-ins / 15 min, 30 nominations / min, 20 ballots / min, 100 code requests and 100 code checks / 10 min → `429` with `Retry-After` |
 | F20 | Winner or results publication page | ❌ Not built | Non-goal for this cycle |
 
@@ -106,6 +109,8 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 - As a staff member, I flick past awards I have nobody for, and can bring the last one back.
 - As a nominee, I get one email that tells me which award somebody picked me for, and I can open it as a letter on the site. It never tells me who, or why.
 - As an admin, I decide when those emails start and can stop them at any moment.
+- As a staff member who can't open my work inbox, I get the code at my Gmail once the Culture Team has linked it, and nominate as myself.
+- As someone who wants an award, I make a poster in a minute and put it on my WhatsApp status.
 - As a staff member, I confirm one code sent to my work email, so nobody can nominate or vote in my name, and I am not asked again on my phone for 30 days.
 - As someone on a shared computer, I can sign out, the next person never sees my nominations or my ballot, and my unsent nominations are there when I sign in again.
 - As a staff member, if that confirmation runs out before my nominations or ballot arrive, I confirm again and the same thing is sent.
@@ -131,6 +136,8 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | Rule | Enforced where |
 |---|---|
 | Staff addresses must match `^[a-z0-9._-]{1,64}@r4cglobal\.org$` (case-insensitive). No `+` or `%`: mail for `ada+1@` reaches `ada@`, and some servers pass `ada%example.com@` on to `ada@example.com`, so one person could have many votes | Client (`StaffEmailGate`) and every public API |
+| A code goes to a personal address only when an admin linked it to somebody on the staff list, and it signs in that person's work email. An address belongs to one person at most. One that is not linked gets the same reply and no code. Unlinking or changing it signs out whoever used it | `POST /api/finalists/code`, `src/lib/voteProof.ts`, `PATCH /api/admin/roster` |
+| A campaign poster says one of our own lines. People choose the award, their name and a photo, and cannot write anything else on it | `src/lib/campaign.ts` |
 | The staff list and the finalist ballot are shown to, and nominations and votes accepted from, only a browser that entered the code sent to the address. They are recorded for that address, never for one in the request | `GET /api/staff`, `POST /api/nominations`, `GET /api/finalists`, `POST /api/finalists/vote` → 401 |
 | Colleagues see names and departments only, never email addresses | `GET /api/staff` |
 | A nominee is told which award, once for each award, and never who nominated them, why, how many did, or when | `src/lib/nomineeMail.ts`, `GET /api/staff/mail` |
@@ -138,7 +145,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | It goes only to people on the staff list who are turned on, never for LEGACY, and only while an admin has it on. It starts off | `src/lib/nomineeNotices.ts` |
 | A nominee on the staff list is linked to their record and stored as HR spells them. If two people share a name, the department decides; if that does not settle it, nobody is linked | `POST /api/nominations`, `src/lib/people.ts` |
 | Someone on the staff list signs with the name on it | `POST /api/nominations` |
-| A code has 6 digits, works for 10 minutes, for 5 tries, once, and only in the browser that asked for it. At most 5 codes an hour and 20 a day per address. Entering it signs that browser in for 30 days, until the person signs out or an admin turns them off | `src/lib/voteProof.ts` |
+| A code has 6 digits, works for 10 minutes, for 5 tries, once, and only in the browser that asked for it. At most 5 codes an hour and 20 a day for each inbox. Entering it signs that browser in for 30 days, until the person signs out or an admin turns them off | `src/lib/voteProof.ts` |
 | One community set and one LEGACY set of nominations per email | `POST /api/nominations` → 409 |
 | Nominee name ≤ 200 chars; reason ≤ 5000 chars; nominator name ≤ 160 chars | `POST /api/nominations` |
 | An award with nothing written for it is skipped. One that is started must be finished or cleared, so it is never left out by accident | Client |

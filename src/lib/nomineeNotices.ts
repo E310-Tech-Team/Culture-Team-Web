@@ -11,7 +11,7 @@ const MOST_PER_CHECK = 10;
  * Picks one person nominated before `cutoff` who has not heard of all their awards, and writes those awards down
  * as told. It is one statement, so two checks at the same moment cannot both write to the same person.
  */
-async function claimNext(cutoff: Date, tried: readonly string[]): Promise<{ email: string; awards: string[] } | undefined> {
+async function claimNext(cutoff: Date, tried: readonly string[]): Promise<{ email: string; inbox: string; awards: string[] } | undefined> {
   const { rows } = await getPool().query(
     `WITH due AS (
        SELECT DISTINCT r.email, n.award_category
@@ -25,7 +25,8 @@ async function claimNext(cutoff: Date, tried: readonly string[]): Promise<{ emai
        INSERT INTO nominee_notices(email, award_category) SELECT email, award_category FROM due JOIN chosen USING (email)
        ON CONFLICT DO NOTHING RETURNING email, award_category
      )
-     SELECT email, array_agg(award_category ORDER BY award_category) AS awards FROM written GROUP BY email`,
+     SELECT email, coalesce(personal_email, email) AS inbox, array_agg(award_category ORDER BY award_category) AS awards
+       FROM written JOIN staff_roster USING (email) GROUP BY email, personal_email`,
     [cutoff, tried],
   );
   return rows[0];
@@ -45,7 +46,7 @@ export async function sendDueNotices(): Promise<void> {
     tried.push(next.email);
     try {
       // shortcut: a restart at this exact moment loses one email, though the award still shows on /mail. Record when it was sent if that ever matters.
-      await sendNomineeNotice(next.email, next.awards);
+      await sendNomineeNotice(next.inbox, next.awards);
     } catch (error) {
       console.error("Telling a nominee failed. It is tried again at a later check:", error);
       await getPool().query("DELETE FROM nominee_notices WHERE email = $1 AND award_category = ANY($2)", [next.email, next.awards]);

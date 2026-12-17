@@ -14,21 +14,24 @@ type Issued =
   | { kind: "alreadySent" }
   | { kind: "tooMany"; retryAfterSeconds: number };
 
-/** Prepares a code for this browser. Nothing is sent and no cookie is set here: the mail may still fail. */
-export async function issueCode(email: string): Promise<Issued> {
+/**
+ * Prepares a code for this browser, to send to `address`. It signs the person in as `workEmail`, or as nobody when
+ * that is empty. Nothing is sent and no cookie is set here: the mail may still fail.
+ */
+export async function issueCode(address: string, workEmail: string): Promise<Issued> {
   const current = await readToken("vote");
   const client = await getPool().connect();
   try {
     await client.query("BEGIN");
     // One at a time for each address, so requests that arrive together cannot all pass the count.
-    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`vote-code:${email}`]);
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`vote-code:${address}`]);
     await client.query("DELETE FROM vote_email_proofs WHERE coalesce(proven_until, created_at + interval '1 day') < now()");
 
     const { rowCount: alreadySent } = await client.query(
       `SELECT 1 FROM vote_email_proofs
-        WHERE token_hash = $1 AND email = $2 AND proven_until IS NULL AND attempts < $3
+        WHERE token_hash = $1 AND coalesce(sent_to, email) = $2 AND proven_until IS NULL AND attempts < $3
           AND created_at > now() - make_interval(secs => $4)`,
-      [hashToken(current), email, TRIES_PER_CODE, RESEND_SECONDS],
+      [hashToken(current), address, TRIES_PER_CODE, RESEND_SECONDS],
     );
     if (alreadySent) {
       await client.query("COMMIT");
@@ -40,8 +43,8 @@ export async function issueCode(email: string): Promise<Issued> {
               count(*) FILTER (WHERE is_new)::int AS "thisHour",
               ceil(extract(epoch FROM min(created_at) FILTER (WHERE is_new) + interval '1 hour' - now()))::int AS "hourWait"
          FROM (SELECT created_at, created_at > now() - interval '1 hour' AS is_new
-                 FROM vote_email_proofs WHERE email = $1 AND created_at > now() - interval '1 day') AS sent`,
-      [email],
+                 FROM vote_email_proofs WHERE coalesce(sent_to, email) = $1 AND created_at > now() - interval '1 day') AS sent`,
+      [address],
     );
     if (recent.today >= CODES_PER_DAY || recent.thisHour >= CODES_PER_HOUR) {
       await client.query("COMMIT");
@@ -51,9 +54,9 @@ export async function issueCode(email: string): Promise<Issued> {
     const token = createOpaqueToken();
     const code = createCode();
     await client.query(
-      `INSERT INTO vote_email_proofs(token_hash, email, code_hash, code_expires_at)
-       VALUES ($1, $2, $3, now() + make_interval(mins => $4))`,
-      [hashToken(token), email, hashCode(token, code), CODE_MINUTES],
+      `INSERT INTO vote_email_proofs(token_hash, email, sent_to, code_hash, code_expires_at)
+       VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5))`,
+      [hashToken(token), workEmail, address, workEmail && hashCode(token, code), CODE_MINUTES],
     );
     await client.query("COMMIT");
     return { kind: "new", token, code };
@@ -79,10 +82,12 @@ export async function proveWithCode(code: string): Promise<Proven> {
   const { rows: [sent] } = await getPool().query(
     `UPDATE vote_email_proofs SET attempts = attempts + 1
       WHERE token_hash = $1 AND proven_until IS NULL AND attempts < $2 AND code_expires_at > now()
-      RETURNING code_hash, EXISTS (SELECT 1 FROM staff_roster WHERE staff_roster.email = vote_email_proofs.email AND NOT active) AS "isTurnedOff"`,
+      RETURNING code_hash, EXISTS (SELECT 1 FROM staff_roster WHERE staff_roster.email = vote_email_proofs.email AND NOT active) AS "isTurnedOff",
+                coalesce(sent_to, email) = email
+                  OR EXISTS (SELECT 1 FROM staff_roster WHERE staff_roster.email = vote_email_proofs.email AND personal_email = sent_to) AS "isTheirs"`,
     [hashToken(token), TRIES_PER_CODE],
   );
-  if (!sent || !sameHash(sent.code_hash, hashCode(token, code))) return { kind: "wrong" };
+  if (!sent || !sameHash(sent.code_hash, hashCode(token, code)) || !sent.isTheirs) return { kind: "wrong" };
   // Only the mailbox's owner gets this far, so this tells nobody else who was turned off.
   if (sent.isTurnedOff) return { kind: "turnedOff" };
 
@@ -99,7 +104,7 @@ export async function proveWithCode(code: string): Promise<Proven> {
   return { kind: "proven", email: proven.email };
 }
 
-/** The address this browser has proven, or null when it has not, or too long ago. */
+/** The work email of the person signed in on this browser, or null when it has not, or too long ago. */
 export async function getProvenEmail(): Promise<string | null> {
   const { rows } = await getPool().query(
     "SELECT email FROM vote_email_proofs WHERE token_hash = $1 AND proven_until > now()",
