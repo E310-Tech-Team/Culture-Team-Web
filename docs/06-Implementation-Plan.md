@@ -1,7 +1,7 @@
 # 06 · Implementation Plan
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** `main` @ `4037308` plus branch `feat/vps-deployment`, 2026-12-17
+**Verified against:** `main` @ `13659be`, 2026-12-17
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md)
 
 > Status legend: ✅ Done (merged to `main`) · 🟡 In progress · ⬜ Pending · ⚪ Deferred / out of scope
@@ -18,7 +18,7 @@
 | 2 | Production Docker Compose deployment | ✅ | PR #3 `bb34bca` |
 | 3 | Nomination and voting flow improvements: OTP removed, draft autosave, custom Dropdown, status polling, accessibility passes | ✅ | PR #4 `106bcd4` |
 | 4 | Run locally and document the system (this `docs/` set) | ✅ | Docs are included in PR #6 |
-| 5 | Deploy to the organisation's server at `https://ethree10hr.com/culture` | 🟡 | Address and server chosen 2026-12-17. Code and scripts on branch `feat/vps-deployment`; not deployed |
+| 5 | Deploy to the organisation's server at `https://ethree10hr.com/culture` | ✅ | Live since 2026-12-17. Off-site backups (5.6) and the voting-day limit (5.7) are still open |
 | 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 merged in PR #6; 6.10 partly done with Phase 5; 6.7–6.9, 6.11 and 6.12 open |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
@@ -86,17 +86,17 @@ Dates for completed phases are approximate; git history carries the real timesta
 | Link the docs from `README.md` | ✅ This branch |
 | Merge `docs/core-docs` to `main` | ✅ with PR #6 |
 
-### Phase 5 — Server deployment 🟡
+### Phase 5 — Server deployment ✅
 
 **Decided 2026-12-17:** the portal goes on the server that runs the HR platform, at `https://ethree10hr.com/culture`, with a new, empty database. How it fits together, every command, the rollback and the checks are in [02-TRD §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host).
 
 | # | Step | Status |
 |---|---|---|
-| 5.1 | Let the app run under a path: `basePath`, `withBasePath()`, session cookie path, CI for both the root and `/culture` | ✅ On branch |
-| 5.2 | `deploy/vps/`: setup, deploy with automatic rollback, nginx snippet, systemd unit, nightly backup | ✅ On branch. Rehearsed on 2026-12-17 in throwaway Ubuntu 24.04 machines: setup, update, failed updates, rollback, restore, reboot |
-| 5.3 | Merge to `main` | ⬜ |
-| 5.4 | Run `setup.sh --check`, then `setup.sh`, on the server | ⬜ Server administrator |
-| 5.5 | Go through "Checks after going live" in 02-TRD §5.5 from outside, then record the date here | ⬜ |
+| 5.1 | Let the app run under a path: `basePath`, `withBasePath()`, session cookie path, CI for both the root and `/culture` | ✅ PR #16 |
+| 5.2 | `deploy/vps/`: setup, deploy with automatic rollback, nginx snippet, systemd unit, nightly backup | ✅ PRs #16 and #17. Rehearsed on 2026-12-17 in throwaway Ubuntu 24.04 machines: setup, update, failed updates, rollback, restore, reboot |
+| 5.3 | Merge to `main` | ✅ 2026-12-17 |
+| 5.4 | Run `setup.sh --check`, then `setup.sh`, on the server | ✅ 2026-12-17, release `20261217-085829-13659be` |
+| 5.5 | Go through "Checks after going live" in 02-TRD §5.5 from outside, then record the date here | 🟡 2026-12-17: pages, files, API, access rules, headers, closed ports and the HR platform checked. Left: a real admin sign-in, a test nomination and the first nightly backup |
 | 5.6 | Copy the backups off the server | ⬜ Destination not chosen |
 | 5.7 | Decide whether the per-address limits (30 nominations and 20 votes a minute) suit a whole office voting from one connection | ⬜ Before voting opens |
 
@@ -158,7 +158,6 @@ flowchart LR
 
 | Item | State |
 |---|---|
-| `main` | `4037308` (PRs #6 to #15 merged, CI green) |
-| Deployment work | Branch `feat/vps-deployment` |
-| Production | Not deployed |
+| `main` | `13659be` (PRs #6 to #17 merged, CI green) |
+| Production | Live at `https://ethree10hr.com/culture` since 2026-12-17 |
 | Testing | Integration tests require an explicit disposable `TEST_DATABASE_URL`; the runner never falls back to the app database URL |

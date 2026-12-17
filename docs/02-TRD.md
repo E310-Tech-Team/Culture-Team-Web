@@ -1,7 +1,7 @@
 # 02 · Technical Requirements Document
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** `main` @ `4037308` plus branch `feat/vps-deployment`, 2026-12-17
+**Verified against:** `main` @ `13659be`, 2026-12-17
 **Companion docs:** [01-PRD](01-PRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -133,7 +133,7 @@ Local development reads `.env.local` (Next.js loads it; `npm run db:migrate` pas
 
 | Target | Status | How |
 |---|---|---|
-| **`https://ethree10hr.com/culture`** (production) | 🟡 Scripts ready, not deployed | `deploy/vps/`: a systemd service with its own Node and PostgreSQL database, behind the nginx site that already serves the HR platform (§5.5) |
+| **`https://ethree10hr.com/culture`** (production) | ✅ Live since 2026-12-17 | `deploy/vps/`: a systemd service with its own Node and PostgreSQL database, behind the nginx site that already serves the HR platform (§5.5) |
 | **Single VM with Docker Compose** | ✅ Supported | `docker-compose.production.yml`: `db` (postgres:17-alpine, private network, named volume) + `app` (built from `Dockerfile`, port `${APP_PORT:-3000}` on loopback only) |
 | **Self-hosted Node process** | ✅ Supported | `npm run db:migrate:deploy && npm run build && npm start` with env already loaded |
 | **Local development** | ✅ Running on the maintainer's Mac | Homebrew Postgres 15, `.env.local`, `npm run dev` on port 3000 |

@@ -138,7 +138,7 @@ The local migration command reads `.env.local`. For a deployed/self-hosted envir
 
 Community nominations are not controlled by the finalist ballot's open/closed setting. If a submission returns a server error, verify the production PostgreSQL service and `DATABASE_URL`, then ensure migrations have been applied; that error does not mean nominations are closed.
 
-Production is set up for `https://ethree10hr.com/culture`, next to the HR platform (not deployed yet, see the [plan](docs/06-Implementation-Plan.md)). It uses the scripts in `deploy/vps/`: see [02-TRD §5.5](docs/02-TRD.md#55-production-culture-on-the-hr-platforms-host) for setup, updates and rollback. The path is set at build time with `NEXT_PUBLIC_BASE_PATH=/culture`; leave it unset to serve the app at the root, as in development. Next.js prefixes `<Link>` only, so wrap any other address (`fetch`, images, plain links) in `withBasePath()`.
+Production is live at `https://ethree10hr.com/culture`, next to the HR platform, since 2026-12-17. It uses the scripts in `deploy/vps/`: see [02-TRD §5.5](docs/02-TRD.md#55-production-culture-on-the-hr-platforms-host) for setup, updates and rollback. The path is set at build time with `NEXT_PUBLIC_BASE_PATH=/culture`; leave it unset to serve the app at the root, as in development. Next.js prefixes `<Link>` only, so wrap any other address (`fetch`, images, plain links) in `withBasePath()`.
 
 For Docker Compose on another VM, prepare the ignored production environment file and set all required values directly on the server:
 
