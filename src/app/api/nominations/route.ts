@@ -4,6 +4,7 @@ import { getPool } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { COMMUNITY_AWARD_CATEGORIES, LEGACY_DEPARTMENTS } from "@/lib/types";
 import { isCompanyEmail } from "@/lib/security";
+import { isDuplicateError, nominationsAlreadySaved, nominationSourceId, readSubmissionId } from "@/lib/submissionReceipt";
 
 type CommunityNominationInput = {
   awardCategory: (typeof COMMUNITY_AWARD_CATEGORIES)[number];
@@ -26,6 +27,7 @@ async function postCommunityNominations(body: Record<string, unknown>) {
   const nominatorName = typeof body.nominatorName === "string" ? body.nominatorName.trim() : "";
   const nominatorDepartment = typeof body.nominatorDepartment === "string" ? body.nominatorDepartment.trim() : "";
   const rawNominations = body.nominations;
+  const submissionId = readSubmissionId(body.submissionId);
 
   if (!isCompanyEmail(voterEmail)) {
     return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
@@ -120,14 +122,14 @@ async function postCommunityNominations(body: Record<string, unknown>) {
   try {
     await client.query("BEGIN");
     transactionStarted = true;
-    for (const nomination of nominations) {
+    for (const [index, nomination] of nominations.entries()) {
       await client.query(
         `INSERT INTO nominations(
            award_track, award_category, nominee_name, nominee_department,
            nomination_reason, friendship_clique_members, selected_legacy_pillars,
            nominator_role, nominator_name, nominator_email, nominator_department,
-           is_anonymous, voter_email, legacy_responses
-         ) VALUES ('community', $1, $2, $3, $4, $5, '[]'::jsonb, 'staff', $6, $7, $8, FALSE, $7, '{}'::jsonb)`,
+           is_anonymous, voter_email, legacy_responses, source_id
+         ) VALUES ('community', $1, $2, $3, $4, $5, '[]'::jsonb, 'staff', $6, $7, $8, FALSE, $7, '{}'::jsonb, $9)`,
         [
           nomination.awardCategory,
           nomination.nomineeName,
@@ -137,6 +139,7 @@ async function postCommunityNominations(body: Record<string, unknown>) {
           nominatorName,
           voterEmail,
           nominatorDepartment,
+          nominationSourceId(submissionId, index),
         ],
       );
     }
@@ -144,6 +147,9 @@ async function postCommunityNominations(body: Record<string, unknown>) {
     return NextResponse.json({ success: true, submittedCount: nominations.length }, { status: 201 });
   } catch (error) {
     if (transactionStarted) await client.query("ROLLBACK");
+    if (isDuplicateError(error) && await nominationsAlreadySaved(client, submissionId, voterEmail)) {
+      return NextResponse.json({ success: true, alreadySaved: true, submittedCount: nominations.length });
+    }
     throw error;
   } finally {
     client.release();
@@ -153,6 +159,7 @@ async function postCommunityNominations(body: Record<string, unknown>) {
 async function postLegacyNominations(body: Record<string, unknown>) {
   const voterEmail = typeof body.voterEmail === "string" ? body.voterEmail.trim().toLowerCase() : "";
   const rawNominations = body.nominations;
+  const submissionId = readSubmissionId(body.submissionId);
 
   if (!isCompanyEmail(voterEmail)) {
     return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
@@ -218,14 +225,14 @@ async function postLegacyNominations(body: Record<string, unknown>) {
   try {
     await client.query("BEGIN");
     transactionStarted = true;
-    for (const nomination of nominations) {
+    for (const [index, nomination] of nominations.entries()) {
       await client.query(
         `INSERT INTO nominations(
            award_track, award_category, nominee_name, nominee_department,
            nomination_reason, friendship_clique_members, selected_legacy_pillars,
            nominator_role, nominator_name, nominator_email, nominator_department,
-           is_anonymous, voter_email, legacy_responses
-         ) VALUES ('legacy', 'LEGACY Culture Champion', $1, $2, $3, '', '[]'::jsonb, $4, $5, $6, $7, FALSE, $6, $8::jsonb)`,
+           is_anonymous, voter_email, legacy_responses, source_id
+         ) VALUES ('legacy', 'LEGACY Culture Champion', $1, $2, $3, '', '[]'::jsonb, $4, $5, $6, $7, FALSE, $6, $8::jsonb, $9)`,
         [
           nomination.nomineeName,
           nomination.nomineeDepartment,
@@ -235,6 +242,7 @@ async function postLegacyNominations(body: Record<string, unknown>) {
           voterEmail,
           rosterEntry.department || "",
           JSON.stringify({ guidingQuestionResponse: nomination.response }),
+          nominationSourceId(submissionId, index),
         ],
       );
     }
@@ -242,6 +250,9 @@ async function postLegacyNominations(body: Record<string, unknown>) {
     return NextResponse.json({ success: true, submittedCount: nominations.length }, { status: 201 });
   } catch (error) {
     if (transactionStarted) await client.query("ROLLBACK");
+    if (isDuplicateError(error) && await nominationsAlreadySaved(client, submissionId, voterEmail)) {
+      return NextResponse.json({ success: true, alreadySaved: true, submittedCount: nominations.length });
+    }
     throw error;
   } finally {
     client.release();
@@ -404,7 +415,7 @@ export async function POST(request: Request) {
       nomination: { id: rows[0].id, createdAt: rows[0].createdAt },
     }, { status: 201 });
   } catch (error) {
-    if ((error as { code?: string }).code === "23505") {
+    if (isDuplicateError(error)) {
       return NextResponse.json({ success: false, error: "You have already submitted this nominee for this award and department." }, { status: 409 });
     }
     console.error("POST nomination error:", error);

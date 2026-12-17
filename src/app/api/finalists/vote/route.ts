@@ -1,7 +1,19 @@
 import { NextResponse } from "next/server";
+import type { PoolClient } from "pg";
 import { getPool } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { isCompanyEmail } from "@/lib/security";
+import { isDuplicateError, readSubmissionId } from "@/lib/submissionReceipt";
+
+/** A vote's id is derived from the submission, so the same ballot re-sent is recognised without comparing choices. */
+async function ballotAlreadySaved(client: PoolClient, submissionId: string | null, voterEmail: string, categoryId: string) {
+  if (!submissionId) return false;
+  const { rowCount } = await client.query(
+    "SELECT 1 FROM finalist_votes WHERE id = md5($1::text || $2::text)::uuid AND voter_email = $3",
+    [submissionId, categoryId, voterEmail],
+  );
+  return Boolean(rowCount);
+}
 
 export async function POST(request: Request) {
   const limited = enforceRateLimit("vote", request);
@@ -11,6 +23,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const voterEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const votes = body.votes;
+    const submissionId = readSubmissionId(body.submissionId);
     if (!isCompanyEmail(voterEmail)) {
       return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
     }
@@ -31,6 +44,10 @@ export async function POST(request: Request) {
 
     const client = await getPool().connect();
     try {
+      // Checked before the ballot's state: a vote saved just before closing must still be confirmed.
+      if (await ballotAlreadySaved(client, submissionId, voterEmail, categoryIds[0])) {
+        return NextResponse.json({ success: true, alreadySaved: true });
+      }
       await client.query("BEGIN");
       const live = await client.query("SELECT is_live FROM ballot_settings WHERE singleton = TRUE FOR SHARE");
       if (!live.rows[0]?.is_live) {
@@ -61,15 +78,19 @@ export async function POST(request: Request) {
 
       for (const vote of votes as Array<{ categoryId: string; finalistId: string }>) {
         await client.query(
-          "INSERT INTO finalist_votes(voter_email, category_id, finalist_id) VALUES ($1, $2, $3)",
-          [voterEmail, vote.categoryId, vote.finalistId],
+          `INSERT INTO finalist_votes(id, voter_email, category_id, finalist_id)
+           VALUES (COALESCE(md5($4::text || $2::text)::uuid, gen_random_uuid()), $1, $2::uuid, $3)`,
+          [voterEmail, vote.categoryId, vote.finalistId, submissionId],
         );
       }
       await client.query("COMMIT");
       return NextResponse.json({ success: true });
     } catch (error) {
       await client.query("ROLLBACK");
-      if ((error as { code?: string }).code === "23505") {
+      if (isDuplicateError(error)) {
+        if (await ballotAlreadySaved(client, submissionId, voterEmail, categoryIds[0])) {
+          return NextResponse.json({ success: true, alreadySaved: true });
+        }
         return NextResponse.json({ success: false, error: "You have already voted in one or more categories." }, { status: 409 });
       }
       throw error;
