@@ -178,6 +178,8 @@ const server = spawn(process.execPath, [standaloneServer], {
     SMTP_USER: "awards@r4cglobal.org",
     SMTP_PASSWORD: "test-only-mail-password",
     SMTP_FROM: "awards@r4cglobal.org",
+    // From midnight on, so nominees can be told whatever the time of the test run.
+    NOTICE_HOUR: "0",
   },
 });
 

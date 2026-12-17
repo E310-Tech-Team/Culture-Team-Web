@@ -42,7 +42,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 
 - No live link to HR. An admin uploads the staff file HR's directory exports, and only names, work emails and departments are kept. The awards are explicitly separate from appraisals, promotions or salary.
 - No staff accounts or passwords. People prove their work email with one emailed code and stay signed in on that device for 30 days (see §7).
-- No email other than that code. No announcements, reminders or receipts.
+- Only two kinds of email: that code, and one that tells a nominee which award they were picked for (F19). No announcements, reminders or receipts.
 - No public results page. Winners are announced at the end-of-year party, not on the portal.
 - No multi-tenant or multi-year support. One ballot, one awards cycle, one organisation.
 
@@ -68,6 +68,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F5a | Skip any award where you don't know who to nominate | ✅ Built | Asked for by staff, 2026-12-17. At least one award is needed |
 | F5b | Suggest colleagues after two letters, and fill in their department | ✅ Built | From the uploaded staff list, on both nomination forms. A name that is not on the list can still be typed |
 | F5c | Ready-made reasons to tap for every award except Best Catchphrase | ✅ Built | `src/lib/reasons.ts`. They go into the reason box, where they can be edited |
+| F5d | Award cards: flick right to nominate, left to skip, or use the two buttons | ✅ Built | `AwardDeck`. The form opens for awards someone says yes to |
 | F6 | LEGACY nomination form for multiple nominees with departments and evidence-based responses, manager-only | ✅ Built | Server checks roster role `manager` and active |
 | F7 | Nominations, ballots and unsaved ballot edits kept on the device | ✅ Built | 14 days, survives closing the browser; see [03 §4](03-App-Flow.md#4-saving-and-recovery) |
 | F7a | A submission is delivered once however poor the connection | ✅ Built | Re-sent automatically with the same id; the server records it once |
@@ -84,6 +85,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F17 | Production container deployment (Postgres + app) | ✅ Built | `docker-compose.production.yml` |
 | F17a | Served under a path of another site (`/culture`) with setup, deploy, rollback and backup scripts | ✅ Live since 2026-12-17 | [02-TRD §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) |
 | F18 | Automated tests and CI | ✅ Built | API integration tests and unit tests for rate limits, saving, retrying and tallies (`npm test`) against a disposable Postgres schema; GitHub Actions runs lint, type-check, build and tests |
+| F19 | "You've got mail": a daily email to nominees, and a page where it opens as a sealed letter | ✅ Built | `/mail`, switched on at `/admin/ballot`. Off until an admin starts it |
 | F19 | Rate limiting on sign-in and submissions | ✅ Built | Per client address, in-memory: 10 sign-ins / 15 min, 30 nominations / min, 20 ballots / min, 100 code requests and 100 code checks / 10 min → `429` with `Retry-After` |
 | F20 | Winner or results publication page | ❌ Not built | Non-goal for this cycle |
 
@@ -101,6 +103,9 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 - As a staff member, if I try to vote twice I am told my ballot was already recorded.
 - As a staff member, I type two letters of a colleague's name, pick them, and their department is filled in.
 - As a staff member, I can tap a ready-made reason instead of writing one.
+- As a staff member, I flick past awards I have nobody for, and can bring the last one back.
+- As a nominee, I get one email that tells me which award somebody picked me for, and I can open it as a letter on the site. It never tells me who, or why.
+- As an admin, I decide when those emails start and can stop them at any moment.
 - As a staff member, I confirm one code sent to my work email, so nobody can nominate or vote in my name, and I am not asked again on my phone for 30 days.
 - As someone on a shared computer, I can sign out, the next person never sees my nominations or my ballot, and my unsent nominations are there when I sign in again.
 - As a staff member, if that confirmation runs out before my nominations or ballot arrive, I confirm again and the same thing is sent.
@@ -128,6 +133,9 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | Staff addresses must match `^[a-z0-9._-]{1,64}@r4cglobal\.org$` (case-insensitive). No `+` or `%`: mail for `ada+1@` reaches `ada@`, and some servers pass `ada%example.com@` on to `ada@example.com`, so one person could have many votes | Client (`StaffEmailGate`) and every public API |
 | The staff list and the finalist ballot are shown to, and nominations and votes accepted from, only a browser that entered the code sent to the address. They are recorded for that address, never for one in the request | `GET /api/staff`, `POST /api/nominations`, `GET /api/finalists`, `POST /api/finalists/vote` → 401 |
 | Colleagues see names and departments only, never email addresses | `GET /api/staff` |
+| A nominee is told which award, once for each award, and never who nominated them, why, how many did, or when | `src/lib/nomineeMail.ts`, `GET /api/staff/mail` |
+| That email only covers nominations sent before 4 pm that day, so its timing points to nobody. At most 10 people every 10 minutes | `src/lib/nomineeNotices.ts` |
+| It goes only to people on the staff list who are turned on, never for LEGACY, and only while an admin has it on. It starts off | `src/lib/nomineeNotices.ts` |
 | A nominee on the staff list is linked to their record and stored as HR spells them. If two people share a name, the department decides; if that does not settle it, nobody is linked | `POST /api/nominations`, `src/lib/people.ts` |
 | Someone on the staff list signs with the name on it | `POST /api/nominations` |
 | A code has 6 digits, works for 10 minutes, for 5 tries, once, and only in the browser that asked for it. At most 5 codes an hour and 20 a day per address. Entering it signs that browser in for 30 days, until the person signs out or an admin turns them off | `src/lib/voteProof.ts` |
@@ -167,6 +175,7 @@ None of these are instrumented in the code today; they are **Proposed** measures
 1. **A code proves a mailbox, not a person.**
    - **No undo for a sent set.** There is no admin tool to remove a set of nominations: it takes a database change by the maintainer.
    - **A signed-in device is trusted for 30 days.** Whoever picks up an unlocked phone, or a shared computer nobody signed out of, can read that person's unsent choices and send them. Both pages name who is signed in and offer to sign out.
+   - **A quiet day says something.** Nominees hear about the day before. If only one or two people nominated that day and everybody knows it, the email narrows it down. LEGACY nominees are never told for the same reason: so few people can nominate them.
    - **The staff list is only as fresh as the last upload.** A new starter is missing, and someone who left is still suggested, until an admin uploads again or turns them off.
    - **A mailbox is a vote.** A shared mailbox such as a team address can vote once too, and the portal cannot tell it from a person's. Compare the addresses in `finalist_votes` with the staff list if a result is close.
    - **Codes can be used up.** Asking five times for a colleague's address blocks new codes for it for up to an hour. Nothing is lost: the newest code still works in the browser that asked, and the address is free again afterwards.

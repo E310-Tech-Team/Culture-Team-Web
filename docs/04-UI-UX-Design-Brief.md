@@ -1,7 +1,7 @@
 # 04 · UI/UX Design Brief
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** the redesign of 2026-12-17 with the purple added the same day (branch `feat/brand-purple`)
+**Verified against:** the redesign of 2026-12-17 with the purple added the same day (branch `feat/brand-purple`), and the cards and letters (branch `feat/flick-cards`)
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 > This brief records the design system **as implemented**. Recommendations are marked **Proposed**.
@@ -87,16 +87,21 @@ Test any type change with a name such as "Ṣọlá Adébáyọ̀".
 | `AwardStandings`, `NominationRecords`, `NominationInspectionDialog` | Admin | Who is leading, the searchable table, and one nomination in a native `<dialog>` |
 | `BallotCategoryEditor`; `ManagerRoster`, `StaffUpload` | Admin ballot; staff list | Collapsible awards with one-click "Most nominated by staff" suggestions. The staff list shows managers; everyone else is behind a link |
 | `NameLine` | `nominate/` | The ruled line a name is signed on, and a combobox once there are people to suggest: up to six, name in bold and department in grey, the highlighted one `inked`. No animation, because it changes with every letter. The cursor never leaves the line; arrow keys, Enter and Escape work, and the number found is announced |
+| `AwardDeck` | `nominate/` | One award on a card, with the next two showing underneath. It follows the finger, a stamp fades in to say what letting go will do, and a copy flies off while the page moves on. **Skip** and **Nominate** below do the same without dragging |
+| `Envelope` | `/mail` | A sealed letter in the brand purples, the whole of it a button. The flap lifts, the letter rises and the award writes itself. The words are not on the page until it is opened |
 | Ready-made reasons | `CommunityForm` | Outlined buttons, `aria-pressed:inked` like the track switch. A tap adds the sentence to the box below; a second tap takes it out |
 | `SignOut` | Both staff pages | "Not you? Sign out" under the person's name, and "Sharing this device? Sign out" after sending |
 
 ## 7. Motion
 
-CSS only; there is no animation library.
+CSS, and the browser's own `animate()` for the two things CSS can't start by itself: a card flying off and a name being signed. There is no animation library. Nothing moves while someone types, and nobody has to wait for a movement to end.
 
 | Name | What it does |
 |---|---|
-| `pen-in` | The name line is written in from the left, once, on arrival (800 ms) |
+| `pen-in` | The name line is written in from the left, once, on arrival (800 ms). Also the "thank you" after sending, and the award in a letter |
+| Signing | A name picked from the list writes itself on its line (650 ms). One that is typed does not |
+| Cards | Thrown: 360 ms. Let go too soon: back in 320 ms. The next one comes up from the pile, and one brought back comes in from the side (320 ms) |
+| Letter | Flap 420 ms, then the letter 620 ms, then the award 900 ms |
 | `pen-tick` | A finalist's tick is drawn (320 ms) |
 | `step-in` | A nomination step or LEGACY pillar settles in from the side you came from (260 ms) |
 | Title roll | Award titles roll past on the home page and stop within about a second |

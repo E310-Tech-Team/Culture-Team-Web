@@ -11,6 +11,7 @@
   /* What you can press, what you picked and what you wrote. Headings and the logo stay black. */
   --color-brand: #450f67;
   --color-brand-bright: #6a1b9a;
+  --color-brand-deep: #2f0a47;
   --color-wash: #f5effa;
   --color-line: #cfcfcf;
   --color-muted: #555555;
@@ -29,6 +30,7 @@
   --text-lead: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
 
   --ease-pen: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
@@ -150,6 +152,53 @@
   .hand.truncate { padding-inline-end: 0.25em; }
   .check { width: 1.375rem; height: 1.375rem; flex: none; margin-top: 0.125rem; }
   .error { color: var(--color-alert); font-weight: 600; }
+
+  /* Award cards to flick. The finger moves the top one, and the page still scrolls up and down under it. */
+  .award-deck { position: relative; height: 18rem; }
+  @media (max-width: 22rem) { .award-deck { height: 20rem; } }
+  .award-card { position: absolute; inset: 0; border: 2px solid var(--color-ink); background: var(--color-paper); }
+  .award-card-top {
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 320ms var(--ease-pen);
+  }
+  .award-card-top[data-held] { cursor: grabbing; transition: none; }
+  .award-stamp { position: absolute; top: 1.25rem; border: 3px solid currentColor; padding: 0.25rem 0.75rem; font-size: 1.25rem; font-weight: 800; opacity: 0; }
+
+  /* A sealed letter: back, letter, pocket, flap, seal, from the bottom up. The space above is where the letter rises. */
+  .envelope { position: relative; max-width: 24rem; margin-top: 10.75rem; aspect-ratio: 3 / 2; perspective: 60rem; }
+  .envelope > * { position: absolute; inset: 0; }
+  .envelope-back { background: var(--color-brand-deep); }
+  .envelope-letter { inset: 4% 5% 6%; border: 2px solid var(--color-ink); background: var(--color-paper); padding: 1.125rem 1.25rem; text-align: center; }
+  .envelope-award { margin-block: 0.125rem 0.25rem; font-size: clamp(1.625rem, 6.5vw, 2.125rem); text-wrap: balance; }
+  .envelope-pocket { background: var(--color-brand); clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%); }
+  .envelope-flap { z-index: 1; background: var(--color-brand-bright); clip-path: polygon(0 0, 100% 0, 50% 62%); transform-origin: top; }
+  .envelope-seal { z-index: 2; }
+  .envelope-seal span {
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    display: grid;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: -2.25rem 0 0 -2.25rem;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-paper);
+    font-size: 2.5rem;
+    transition: transform 200ms var(--ease-pen);
+  }
+  .envelope-seal:active span { transform: scale(0.94); }
+  .envelope[data-open] .envelope-flap { z-index: -1; transform: rotateX(180deg); }
+  .envelope[data-open] .envelope-letter { transform: translateY(-42%); }
+  @media (max-width: 24rem) { .envelope[data-open] .envelope-letter { transform: translateY(-54%); } }
 }
 
 /* Content is visible without these; they only play when motion is welcome. */
@@ -158,8 +207,14 @@
   .pen-in { animation: pen-in 800ms 500ms var(--ease-pen) backwards; }
   .pen-tick { stroke-dasharray: 1; animation: pen-tick 320ms var(--ease-pen) both; }
   .step-in { animation: step-in 260ms var(--ease-pen) both; }
+  .award-card-top { animation: card-in 320ms var(--ease-pen) backwards; }
+  /* The flap passes behind the letter once it stands upright. */
+  .envelope[data-open] .envelope-flap { transition: transform 420ms var(--ease-move), z-index 0s 210ms; }
+  .envelope[data-open] .envelope-letter { transition: transform 620ms 340ms var(--ease-pen); }
+  .envelope-award { animation: pen-in 900ms 780ms var(--ease-pen) backwards; }
   html:focus-within { scroll-behavior: smooth; }
 }
+@keyframes card-in { from { transform: var(--from); } to { transform: none; } }
 @keyframes pen-in {
   from { mask: linear-gradient(var(--color-ink) 0 0) 0 0 / 0% 100% no-repeat; }
   to { mask: linear-gradient(var(--color-ink) 0 0) 0 0 / 100% 100% no-repeat; }
