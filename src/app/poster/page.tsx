@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Make your campaign poster | Reach Al
 const FOODIE = COMMUNITY_AWARD_CATEGORIES[COMMUNITY_AWARD_CATEGORIES.length - 1];
 
 /** A link such as /poster?award=3 starts with that award. */
-export default async function PosterPage({ searchParams }: PageProps<"/poster">) {
+export default async function PosterPage({ searchParams }: { searchParams: Promise<{ award?: string | string[] }> }) {
   const { award } = await searchParams;
   return (
     <>
