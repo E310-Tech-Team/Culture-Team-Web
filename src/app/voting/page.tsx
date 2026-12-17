@@ -112,7 +112,7 @@ export default function VotingPage() {
               {COMMUNITY_AWARD_CATEGORIES.length} awards, one at a time. Skip any where you don&apos;t know who to choose. Each email sends one set, and your answers are kept on this device until you send it.
             </p>
             <StaffEmailGate onContinue={(voterEmail) => change({ voterEmail })} />
-            <p className="mt-12 text-muted">Looking for the final vote? <Link href="/finalists" className="link text-ink">Go to finalist voting</Link></p>
+            <p className="mt-12 text-muted">Looking for the final vote? <Link href="/finalists" className="link">Go to finalist voting</Link></p>
           </>
         ) : (
           <>
@@ -128,7 +128,7 @@ export default function VotingPage() {
                     type="button"
                     aria-pressed={draft.track === track}
                     onClick={() => change({ track })}
-                    className="min-h-11 flex-1 border-2 border-ink px-3 py-2 text-sm font-bold first:border-r-0 hover:bg-wash aria-pressed:bg-ink aria-pressed:text-paper"
+                    className="min-h-11 flex-1 border-2 border-brand px-3 py-2 text-sm font-bold first:border-r-0 sm:whitespace-nowrap hover:bg-wash aria-pressed:inked"
                   >
                     {label}
                   </button>
@@ -146,12 +146,12 @@ export default function VotingPage() {
 
 function Sent({ track, editsLeftOut }: { track: AwardTrack; editsLeftOut: boolean }) {
   return (
-    <section className="on-ink bg-ink p-6 text-paper sm:p-12 lg:p-16">
+    <section className="inked p-6 sm:p-12 lg:p-16">
       <p aria-hidden="true" className="hand text-[clamp(4rem,12vw,9rem)]">thank you</p>
       <h1 ref={focusOnArrival} tabIndex={-1} className="wide mt-4 text-title outline-none" role="status">
         {track === "community" ? "Your nominations are in." : "Your LEGACY nominees are in."}
       </h1>
-      <p className="mt-5 max-w-[54ch] text-lead text-smoke">
+      <p className="mt-5 max-w-[54ch] text-lead text-paper/80">
         {editsLeftOut
           ? "Your first attempt had already reached us before the connection dropped, so that version counts. The changes you made afterwards were not added. Tell the Culture Team if something needs correcting."
           : "The Culture Team will review every entry. Please keep your choices to yourself until the winners are announced."}

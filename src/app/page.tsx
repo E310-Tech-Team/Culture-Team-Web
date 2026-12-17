@@ -34,7 +34,7 @@ export default function HomePage() {
                   <Link
                     href={nominateHref(category)}
                     aria-label={`Nominate for ${category}`}
-                    className="-mx-[0.12em] inline-block px-[0.12em] pb-[0.06em] transition-colors max-md:py-[0.32em] duration-150 hover:!bg-ink hover:!text-paper group-hover/wall:text-faint"
+                    className="-mx-[0.12em] inline-block px-[0.12em] pb-[0.06em] transition-colors max-md:py-[0.32em] duration-150 hover:inked! group-hover/wall:text-faint"
                   >
                     {shortAwardName(category)}
                   </Link>
@@ -44,13 +44,13 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section aria-labelledby="legacy-heading" className="on-ink bg-ink py-16 text-paper sm:py-24">
+        <section aria-labelledby="legacy-heading" className="inked py-16 sm:py-24">
           <div className="wrap">
             <div className="mb-8 grid gap-x-12 gap-y-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
               <h2 id="legacy-heading" className="text-lead font-bold">And one LEGACY Culture Champion</h2>
-              <p className="max-w-[58ch] text-smoke">
+              <p className="max-w-[58ch] text-paper/80">
                 Managers put names forward from their departments, and senior management chooses one person against six pillars.{" "}
-                <Link href="/about#champion" className="link text-paper">How the Champion is chosen</Link>
+                <Link href="/about#champion" className="link">How the Champion is chosen</Link>
               </p>
             </div>
             <LegacyLetters />
@@ -71,7 +71,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="on-ink bg-ink py-16 text-paper sm:py-24">
+        <section className="inked py-16 sm:py-24">
           <div className="wrap flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
             <h2 className="wide max-w-[14ch] text-display">Somebody here earned this.</h2>
             <div className="flex shrink-0 flex-col items-start gap-5">

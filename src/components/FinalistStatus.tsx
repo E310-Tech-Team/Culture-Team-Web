@@ -19,5 +19,5 @@ export function FinalistStatus() {
 
   return isOpen
     ? <Link href="/finalists" className="btn">Vote for a finalist</Link>
-    : <p className="max-w-[34ch] text-smoke">Finalist voting opens later, once the Culture Team has reviewed every nomination.</p>;
+    : <p className="max-w-[34ch] text-paper/80">Finalist voting opens later, once the Culture Team has reviewed every nomination.</p>;
 }
