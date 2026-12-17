@@ -109,7 +109,7 @@ export default function VotingPage() {
           <>
             <h1 className="wide max-w-[14ch] text-display">Nominate a colleague</h1>
             <p className="mt-6 mb-10 max-w-[52ch] text-lead text-muted">
-              {COMMUNITY_AWARD_CATEGORIES.length} awards, one at a time, and one set of nominations per email. Stop whenever you like: your answers are kept on this device.
+              {COMMUNITY_AWARD_CATEGORIES.length} awards, one at a time. Skip any where you don&apos;t know who to choose. Each email sends one set, and your answers are kept on this device until you send it.
             </p>
             <StaffEmailGate onContinue={(voterEmail) => change({ voterEmail })} />
             <p className="mt-12 text-muted">Looking for the final vote? <Link href="/finalists" className="link text-ink">Go to finalist voting</Link></p>
@@ -149,7 +149,7 @@ function Sent({ track, editsLeftOut }: { track: AwardTrack; editsLeftOut: boolea
     <section className="on-ink bg-ink p-6 text-paper sm:p-12 lg:p-16">
       <p aria-hidden="true" className="hand text-[clamp(4rem,12vw,9rem)]">thank you</p>
       <h1 ref={focusOnArrival} tabIndex={-1} className="wide mt-4 text-title outline-none" role="status">
-        {track === "community" ? `All ${COMMUNITY_AWARD_CATEGORIES.length} nominations are in.` : "Your LEGACY nominees are in."}
+        {track === "community" ? "Your nominations are in." : "Your LEGACY nominees are in."}
       </h1>
       <p className="mt-5 max-w-[54ch] text-lead text-smoke">
         {editsLeftOut

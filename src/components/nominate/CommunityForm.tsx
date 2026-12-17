@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { bringIntoView } from "@/components/Delivery";
 import { shortAwardName } from "@/lib/awardsContent";
 import {
-  CATCHPHRASE, CLIQUE, communityProblem, countComplete, departmentAfterRename, missingFrom, nomineeLabel, peopleInDraft, REVIEW_STEP,
+  CATCHPHRASE, CLIQUE, communityProblem, countComplete, departmentAfterRename, emptyNomination, isStarted, missingFrom,
+  nomineeLabel, peopleInDraft, REVIEW_STEP,
   type CommunityNomination, type NominationDraft,
 } from "@/lib/nominationDraft";
 import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS } from "@/lib/types";
@@ -26,14 +27,17 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
   const { step } = draft;
   const isReview = step === REVIEW_STEP;
   const category = COMMUNITY_AWARD_CATEGORIES[Math.min(step, TOTAL - 1)];
+  const started = isStarted(category, draft.community[category]);
+  const missing = missingFrom(category, draft.community[category]);
   const done = countComplete(draft);
   const people = peopleInDraft(draft);
 
-  const goTo = (next: number, message = "") => {
+  const goTo = (next: number, message = "", change: Partial<NominationDraft> = {}) => {
     setDirection(next < step ? -1 : 1);
-    onChange({ step: next });
+    onChange({ ...change, step: next });
     onError(message);
   };
+  const skip = () => goTo(step + 1, "", { community: { ...draft.community, [category]: emptyNomination(category) } });
 
   const arrivedAt = useRef(step);
   useEffect(() => {
@@ -46,8 +50,7 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!isReview) {
-      const missing = missingFrom(category, draft.community[category]);
-      if (missing) onError(missing);
+      if (started && missing) onError(missing);
       else goTo(step + 1);
       return;
     }
@@ -72,7 +75,7 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
             >
               <span className="min-w-0">{shortAwardName(item)}</span>
               {name && <span className="hand max-w-[45%] truncate text-xl">{name}</span>}
-              <span className="sr-only">{complete ? "complete" : name ? "needs more detail" : "not started"}</span>
+              <span className="sr-only">{complete ? "complete" : isStarted(item, draft.community[item]) ? "needs more detail" : "nobody chosen"}</span>
             </button>
           </li>
         );
@@ -122,14 +125,20 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           {step > 0 && <button type="button" onClick={() => goTo(step - 1)} className="btn btn-quiet">Back</button>}
-          <button type="submit" className="btn">{isReview ? `Send all ${TOTAL} nominations` : step === TOTAL - 1 ? "Review" : "Next award"}</button>
-          {!isReview && missingFrom(category, draft.community[category]) && (
-            <button type="button" onClick={() => goTo(step + 1)} className="link px-2 py-3">Skip for now</button>
+          <button type="submit" className="btn">{isReview ? sendLabel(done) : step === TOTAL - 1 ? "Review" : "Next award"}</button>
+          {!isReview && missing && (
+            <button type="button" onClick={skip} className="btn btn-quiet">{started ? "Clear and skip" : "Skip this award"}</button>
           )}
         </div>
       </div>
     </form>
   );
+}
+
+function sendLabel(count: number): string {
+  if (count === 0) return "Send nominations";
+  if (count === 1) return "Send 1 nomination";
+  return `Send ${count === TOTAL ? "all " : ""}${count} nominations`;
 }
 
 type CategoryProps = {
@@ -248,26 +257,36 @@ type ReviewProps = {
   error: string;
 };
 
+function reviewNote(draft: NominationDraft): string {
+  const done = countComplete(draft);
+  const halfFilled = COMMUNITY_AWARD_CATEGORIES.filter((category) => isStarted(category, draft.community[category])).length - done;
+  if (halfFilled) return `${halfFilled === 1 ? "One award is" : `${halfFilled} awards are`} half filled. Finish or clear ${halfFilled === 1 ? "it" : "them"} before you send.`;
+  if (done === 0) return "Choose someone for at least one award before you send.";
+  if (done === TOTAL) return `All ${TOTAL} awards are sent together. You can change any name until then.`;
+  return `You have filled in ${done} of ${TOTAL} awards. You can send without the others, but each email sends one set, so you can't add them later.`;
+}
+
 function Review({ draft, onChange, goTo, headingRef, error }: ReviewProps) {
   return (
     <>
       <h2 ref={headingRef} tabIndex={-1} className="wide text-title outline-none">Check, then send</h2>
-      <p className="mt-4 max-w-[60ch] text-lead text-muted">All {TOTAL} awards are sent together. You can change any name until then.</p>
+      <p className="mt-4 max-w-[60ch] text-lead text-muted">{reviewNote(draft)}</p>
 
       <ul className="mt-8 border-b-2 border-ink">
         {COMMUNITY_AWARD_CATEGORIES.map((category, index) => {
           const entry = draft.community[category];
           const missing = missingFrom(category, entry);
           const name = nomineeLabel(category, entry);
+          const started = isStarted(category, entry);
           return (
             <li key={category} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-t-2 border-ink py-3">
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold">{category}</h3>
                 {name && <p className="hand truncate text-3xl">{name}</p>}
-                {missing && <p className={name ? "text-sm font-semibold text-alert" : "text-sm text-muted"}>{name ? missing : "Nobody yet"}</p>}
+                {missing && <p className={started ? "text-sm font-semibold text-alert" : "text-sm text-muted"}>{started ? missing : "Skipped"}</p>}
               </div>
               <button type="button" onClick={() => goTo(index)} className="btn btn-quiet btn-small">
-                {name ? "Change" : "Choose"}<span className="sr-only"> {category}</span>
+                {started ? "Change" : "Choose"}<span className="sr-only"> {category}</span>
               </button>
             </li>
           );

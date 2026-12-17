@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { clearDraft, DRAFT_TTL_MS, loadDraft, saveDraft } from "../../src/lib/savedDraft.ts";
 import { nextSubmission, sendOnce } from "../../src/lib/sendOnce.ts";
-import { CLIQUE, communityProblem, departmentAfterRename, parseDraft, REVIEW_STEP, withNameLeft, withNominee } from "../../src/lib/nominationDraft.ts";
+import { CLIQUE, communityBody, communityProblem, departmentAfterRename, parseDraft, REVIEW_STEP, withNameLeft, withNominee } from "../../src/lib/nominationDraft.ts";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
@@ -145,5 +145,25 @@ describe("nomination drafts", () => {
     const self = communityProblem({ ...complete(), nominatorName: "  ada   OBI " });
     assert.equal(self?.step, 0);
     assert.match(self?.message ?? "", /yourself/);
+  });
+
+  it("sends the awards that were filled in and leaves out the ones that were skipped", () => {
+    const { community, ...rest } = complete();
+    const only = (...awards: string[]) => ({ ...rest, community: { ...parseDraft(null).community, ...Object.fromEntries(awards.map((award) => [award, community[award]])) } });
+
+    const some = only("Foodie of the Year", CLIQUE);
+    assert.equal(communityProblem(some), null);
+    assert.deepEqual(communityBody(some).nominations.map((item) => item.awardCategory).sort(), [CLIQUE, "Foodie of the Year"]);
+
+    assert.match(communityProblem(only())?.message ?? "", /at least one/);
+  });
+
+  it("does not quietly drop an award that was started but not finished", () => {
+    const draft = complete();
+    for (const half of [{ nomineeName: "Ada Obi", reason: "" }, { nomineeName: "", reason: "She shows up." }]) {
+      const entry = { ...draft.community["Foodie of the Year"], ...half };
+      const problem = communityProblem({ ...draft, community: { ...draft.community, "Foodie of the Year": entry } });
+      assert.equal(problem?.step, Object.keys(draft.community).indexOf("Foodie of the Year"));
+    }
   });
 });

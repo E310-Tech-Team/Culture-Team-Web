@@ -81,7 +81,7 @@ Test any type change with a name such as "Ṣọlá Adébáyọ̀".
 | `AwardCitation` | Home | The "goes to" line. Saves the name to the nomination draft |
 | `LegacyLetters` | Home | Six letters as tabs, with arrow, Home and End keys |
 | `HoldingNotice`, `SavedNote` | `Delivery.tsx` | "Sending", "Still trying" and "You're offline"; "Saved on this device" with a way to clear |
-| `CommunityForm`, `LegacyForm` | `nominate/` | One award per step with an index and a review; LEGACY nominees on one page |
+| `CommunityForm`, `LegacyForm` | `nominate/` | One award per step with an index and a review. A skipped award is grey in the review, a half-filled one red; LEGACY nominees on one page |
 | `AwardStandings`, `NominationRecords`, `NominationInspectionDialog` | Admin | Who is leading, the searchable table, and one nomination in a native `<dialog>` |
 | `BallotCategoryEditor`, `ManagerRoster` | Admin ballot | Collapsible awards with one-click "Most nominated by staff" suggestions |
 

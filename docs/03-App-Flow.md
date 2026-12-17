@@ -77,11 +77,11 @@ sequenceDiagram
   loop While editing
     Page->>SS: Save draft on every change
   end
-  Staff->>Page: Fill in 14 awards in any order, check the review, confirm rules
-  Page->>Page: Validate complete batch, clique members, and no self-nominations
+  Staff->>Page: Fill in or skip each of the 14 awards, in any order, check the review, confirm rules
+  Page->>Page: Validate at least one award, none half-filled, clique members, no self-nominations
   Page->>SS: Keep the submission with its submissionId
   Page->>API: JSON body incl. submissionId, voterEmail, nominations[], acceptedRules, confirmedNoSelfNominations
-  API->>API: Rate-limit, validate domain, every category exactly once, lengths and rules
+  API->>API: Rate-limit, validate domain, at least one category, each at most once, lengths and rules
   API->>DB: Insert all nominations in one transaction
   alt Same submissionId already stored for this address
     API-->>Page: 200 alreadySaved
@@ -96,7 +96,9 @@ sequenceDiagram
   end
 ```
 
-Each email can send one set of community nominations and one set of LEGACY nominations. The thank-you screen therefore offers no second round.
+An award is skipped when nothing is written for it: "Next award" and "Skip this award" both move on. Once something is written, "Next award" asks for the rest, and the second button becomes "Clear and skip".
+
+Each email can send one set of community nominations and one set of LEGACY nominations. The thank-you screen therefore offers no second round, and the review says that skipped awards can't be added later.
 
 ### 3.2 LEGACY Culture Champion nomination (managers only)
 
