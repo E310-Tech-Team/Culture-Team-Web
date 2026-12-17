@@ -25,7 +25,7 @@
 | 6d | Purple `#450f67` for buttons, links, names, choices and bands ([04 §3](04-UI-UX-Design-Brief.md#3-colour)) | ✅ | PR #22 `578fe87`; live since 2026-12-17 |
 | 6e | Guidance for people taking part: what to do, what is final, and by when | ✅ | PR #24 `6e28d8c`, merged 2026-12-17; on the server with the next update |
 | 6f | Names from HR's staff list, one code per device, ready-made reasons | ✅ | PR #26 `349a6d6`; live since 2026-12-17 |
-| 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | 🟡 | First part built on 2026-12-17 on branch `feat/flick-cards`, made from `production`; not merged. The other two are agreed in outline |
+| 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | 🟡 | First part merged into `production` on 2026-12-17 (PR #29 `df9bf96`); on the server with the next update. The other two are agreed in outline |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -212,7 +212,8 @@ Asked for on 2026-12-17: voting should be fun, with interactive animation, and p
 |---|---|
 | Award cards to flick, and names that sign themselves ([04 §7](04-UI-UX-Design-Brief.md#7-motion)) | Built; walked through in a browser from 320 to 1280 px |
 | "You've got mail": the daily email, the letter page and the admin switch (migration `010`) ([03](03-App-Flow.md), [05](05-Backend-Schema.md)) | Built, with tests. Off until an admin starts it |
-| Merge after 6f, then `git pull` and `deploy.sh` on the server, which also runs `010` | Pending approval |
+| Cruise and vibes in the wording: "Small gist before you start" on `/voting` and `/nominate`, and a lighter word in the places around it ([04 §1](04-UI-UX-Design-Brief.md)) | Built on 2026-12-17 on branch `feat/cruise-and-vibes`; not merged |
+| `git pull` and `deploy.sh` on the server, which also runs `010` | Pending |
 | One real email opened in HR's mail program and on an iPhone | Pending, when the switch is first turned on |
 | Campaigns: posters, sharing, a campaign wall. Nominee lists would no longer be private, so this needs its own decision | ⬜ Not started |
 | Voting and the party: casting, a sticker, a guessing game, the reveal | ⬜ Not started |

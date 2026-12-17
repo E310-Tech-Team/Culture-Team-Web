@@ -54,7 +54,7 @@ export default function MailPage() {
             <p className="mt-6 max-w-[52ch] text-lead text-muted">
               {awards.length
                 ? "Somebody picked you for an award. Break the seal to see which one."
-                : "When somebody picks you for an award, a letter lands here in the afternoon. We'll email you too."}
+                : "No wahala. When somebody picks you for an award, a letter lands here in the afternoon, and we'll email you too. Until then, begging your colleagues is allowed."}
             </p>
             {awards.length > 0 && (
               <ul className="grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">

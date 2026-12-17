@@ -1,4 +1,4 @@
-import { COMMUNITY_AWARD_CATEGORIES } from "./types";
+import { COMMUNITY_AWARD_CATEGORIES } from "./types.ts";
 
 /** The words on the public pages that are used in more than one place. */
 export const LEGACY_PILLAR_DETAILS = [
@@ -58,10 +58,19 @@ export const GUIDELINES = [
   ["Voluntary participation", "Taking part is optional, and you can skip any award. Each one you do fill in needs a name and a reason."],
   ["Respectful conduct", "Never use nominations to mock anyone's appearance, personality, habits, or private life."],
   ["Category adherence", "Follow gender-specific categories strictly; all other community categories are open to everyone."],
-  ["No self-nominations", "Staff cannot nominate themselves."],
+  ["No self-nominations", "Staff cannot nominate themselves. Asking colleagues to remember you is fine."],
   ["Managers", "Managers are eligible for the LEGACY Champion through management review."],
   ["Confidentiality", "Keep nominee lists, vote counts, and winners private until the official announcement."],
   ["Separate from HR appraisals", "Awards carry zero impact on formal HR performance reviews, promotions, or salaries."],
+] as const;
+
+/** The joke is in the question. The answer says the fact in plain words, for anyone who does not catch it. */
+export const SMALL_GIST = [
+  ["Why do you need my email?", "One person, one set of nominations. No ghost nominators. Only the Culture Team sees who sent what, and the person you pick is never told it was you."],
+  ["And the code?", "Anybody can type your email, but only you can open your inbox. The code stops somebody nominating as you for cruise. You enter it once, then you stay signed in on this device for 30 days."],
+  ["What if NEPA takes light?", "No wahala. Every answer is saved on this device as you go, even when the network is misbehaving. Come back on the same device within two weeks and continue from where you stopped."],
+  ["Can I beg people to nominate me?", "Beg with style. “Abeg, remember me for Foodie of the Year” is allowed. Nominating yourself is not, and no bribing people with jollof."],
+  ["How far can the cruise go?", "Catch cruise, but with love. Never mock anybody's looks, habits or private life. And relax: nothing here touches your appraisal, promotion or salary."],
 ] as const;
 
 export const shortAwardName = (category: string) => category.replace(/ of the Year$/, "");

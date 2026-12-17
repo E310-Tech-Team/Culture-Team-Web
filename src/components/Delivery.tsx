@@ -37,7 +37,7 @@ export function HoldingNotice({ what, phase, retryAt, onRetry, onEdit }: Holding
       <p className="mt-5 max-w-[54ch] text-lead">
         {phase === "sending"
           ? "This usually takes a moment. You can't send it twice by accident."
-          : `We couldn't confirm ${what} yet. Everything is safe on this device, and it will be sent by itself when the connection returns, even if you close this page and come back.`}
+          : `No wahala. We couldn't confirm ${what} yet, but everything is safe on this device, and it will be sent by itself when the connection returns, even if you close this page and come back.`}
       </p>
       {phase === "waiting" && (
         <>
@@ -60,7 +60,7 @@ export function SavedNote({ failed, onClear }: { failed: boolean; onClear: () =>
   }
   return (
     <p className="text-sm text-muted">
-      <span role="status">{online ? "Saved on this device as you go." : "You're offline. Keep going, every answer is saved on this device."}</span>{" "}
+      <span role="status">{online ? "Saved on this device as you go. NEPA can't touch it." : "You're offline, but no dulling. Keep going, every answer is saved on this device."}</span>{" "}
       <button type="button" onClick={onClear} className="-my-3 py-3 font-semibold text-brand underline underline-offset-4">Clear and start again</button>
     </p>
   );

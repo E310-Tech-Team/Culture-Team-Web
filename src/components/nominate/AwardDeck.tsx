@@ -127,7 +127,7 @@ export function AwardDeck({ step, direction, headingRef, onNominate, onSkip }: P
         <button type="button" onClick={() => throwCard("skip")} className="btn btn-quiet">Skip</button>
         <button type="button" onClick={() => throwCard("nominate")} className="btn">Nominate</button>
       </div>
-      <p className="mt-4 text-sm text-muted">Or flick the card: right to nominate someone, left to skip.</p>
+      <p className="mt-4 text-sm text-muted">Or flick the card: right to nominate someone, left to keep it moving.</p>
     </div>
   );
 }
