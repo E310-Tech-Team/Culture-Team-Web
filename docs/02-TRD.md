@@ -49,13 +49,14 @@ Culture-Team-Web/
 │   ├── 003_remove_staff_email_otp.sql  # drops the two OTP tables created in 001
 │   ├── 004_legacy_department_duplicates.sql
 │   ├── 005_remove_admin_passwords.sql
-│   └── 006_remove_ultimate_team_player.sql
+│   ├── 006_remove_ultimate_team_player.sql
+│   └── 008_closing_dates.sql
 ├── deploy/
 │   ├── production.env.example          # template for .env.production (Docker Compose)
 │   └── vps/                            # production: setup.sh, deploy.sh, nginx snippet, systemd unit, backup cron (§5.5)
 ├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
 ├── scripts/
-│   ├── migrate.mjs                     # runs migrations 001–007, seeds 14 categories and optional JSON import
+│   ├── migrate.mjs                     # runs migrations 001–008, seeds 14 categories and optional JSON import
 │   └── test.mjs                        # requires a disposable test DB; resets schema, migrates, builds and tests
 ├── public/                             # logos
 ├── src/
@@ -76,7 +77,7 @@ Culture-Team-Web/
 │   │       ├── finalists/route.ts, finalists/status/route.ts, finalists/vote/route.ts
 │   │       └── finalists/code/route.ts, finalists/code/verify/route.ts  # the voter's emailed code
 │   ├── components/
-│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx, FinalistStatus.tsx
+│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx, FinalistStatus.tsx, ClosingDays.tsx, Steps.tsx
 │   │   ├── AwardCitation.tsx, LegacyLetters.tsx  # home page
 │   │   ├── NominationInspectionDialog.tsx  # native dialog used by /admin
 │   │   ├── nominate/                   # CommunityForm, LegacyForm
@@ -172,7 +173,7 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 ### 5.4 Migration strategy
 
-`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`007` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, and the voters' codes. It is safe to run on every deploy.
+`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`008` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, the voters' codes, and the closing dates. It is safe to run on every deploy.
 
 Because every migration runs every time, `001` recreates the retired OTP tables and `003` drops them again on each deploy. A new table must never reuse their names; `vote_email_proofs` does not, and a test replays the migrations to prove codes survive a deploy.
 

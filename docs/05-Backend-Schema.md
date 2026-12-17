@@ -1,7 +1,7 @@
 # 05 · Backend Schema and API Surface
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** current hardening branch · schema from `db/migrations/001_awards.sql` as modified by `002`–`007`
+**Verified against:** current hardening branch · schema from `db/migrations/001_awards.sql` as modified by `002`–`008`
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -65,6 +65,8 @@ erDiagram
     text title
     text instructions
     boolean is_live
+    date nominations_close_on
+    date voting_closes_on
     timestamptz updated_at
   }
   ballot_categories {
@@ -182,6 +184,8 @@ Indexes:
 | `title` | TEXT | NOT NULL | `'End-of-Year Finalists'` |
 | `instructions` | TEXT | NOT NULL | `'Choose one finalist in each category.'` |
 | `is_live` | BOOLEAN | NOT NULL | FALSE |
+| `nominations_close_on` | DATE | Added by `008`. Last day to nominate, shown to staff only | NULL |
+| `voting_closes_on` | DATE | Added by `008`. Last day to vote, shown to staff only | NULL |
 | `updated_at` | TIMESTAMPTZ | NOT NULL | `now()` |
 
 ### 2.6 `ballot_categories`
@@ -303,15 +307,16 @@ The login route requires both an allowlisted email and the server-side `ADMIN_AC
 
 | Method & path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `GET /api/admin/ballot` | Admin | — | `200 { settings: { title, instructions, isLive }, categories: [{ id, categoryKey, title, description, isEnabled, sortOrder, finalists: [{ id, displayName, department, details, photoUrl, isActive, sortOrder, votes }] }] }` | `401` · `500` |
+| `GET /api/admin/ballot` | Admin | — | `200 { settings: { title, instructions, isLive, nominationsCloseOn, votingClosesOn }, categories: [{ id, categoryKey, title, description, isEnabled, sortOrder, finalists: [{ id, displayName, department, details, photoUrl, isActive, sortOrder, votes }] }] }` | `401` · `500` |
 | `PUT /api/admin/ballot` | Admin | `{ title?, instructions?, categories: [{ categoryKey, title, description, isEnabled?, finalists: [{ displayName, department, details, photoUrl, isActive? }] }] }` | `200 { success }`; one transaction: upsert categories by key, upsert finalists by `(category, name)`, deactivate finalists not listed, disable categories not listed, update settings | `400` limits/shape · `409` ballot is live · `401` · `500` |
 | `PATCH /api/admin/ballot` | Admin | `{ isLive: boolean }` | `200 { isLive }` | `400` readiness check fails when opening · `401` · `500` |
+| `PUT /api/admin/dates` | Admin | `{ nominationsCloseOn, votingClosesOn }`, each `YYYY-MM-DD` or `null` | `200 { nominationsCloseOn, votingClosesOn }`; allowed while voting is open | `400` not a real day · `401` · `500` |
 
 ### 4.5 Public finalists
 
 | Method & path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `GET /api/finalists/status` | Public | — | `200 { isLive: boolean }` | `500` |
+| `GET /api/finalists/status` | Public | — | `200 { isLive, nominationsCloseOn, votingClosesOn }`; the days are `YYYY-MM-DD` or `null` | `500` |
 | `POST /api/finalists/code` | Public (company email) | `{ email }` | `200 { success }` + `Set-Cookie`, the same whether or not the mailbox exists. `alreadySent: true` when this browser got one for the address less than a minute ago; nothing is sent then | `400` bad email, or not sent as JSON · `429` more than 5 codes an hour for the address, or 100 requests per client in 10 min · `503` the mail server did not take it; that code does not count |
 | `POST /api/finalists/code/verify` | The cookie from the request above | `{ code }`, spaces allowed | `200 { success, email }` + `Set-Cookie` with a fresh token | `400` wrong, used, expired, tried 5 times, or another browser's; the reply does not say which · `429` more than 100 tries per client in 10 min |
 | `GET /api/finalists` | Proof | — | `200 { isLive: false, ballot: null }` or `200 { isLive: true, ballot: { title, instructions, categories: [{ id, title, description, finalists: [{ id, displayName, department, details, photoUrl }] }] } }` (enabled categories, active finalists only) | `401` `codeNeeded` · `500` |

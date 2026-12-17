@@ -25,6 +25,7 @@ describe("admin authentication", () => {
       ["GET", "/api/admin/ballot"],
       ["PUT", "/api/admin/ballot", { categories: [] }],
       ["PATCH", "/api/admin/ballot", { isLive: true }],
+      ["PUT", "/api/admin/dates", { nominationsCloseOn: null, votingClosesOn: null }],
       ["GET", "/api/admin/roster"],
       ["POST", "/api/admin/roster", { email: "x@r4cglobal.org", displayName: "X", role: "staff" }],
       ["PATCH", "/api/admin/roster", { email: "x@r4cglobal.org", active: false }],

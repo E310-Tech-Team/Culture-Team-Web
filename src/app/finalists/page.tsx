@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { flushSync } from "react-dom";
+import { ClosingDays } from "@/components/ClosingDays";
 import { focusOnArrival, HoldingNotice, SavedNote } from "@/components/Delivery";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
+import { Steps } from "@/components/Steps";
 import { withBasePath } from "@/lib/basePath";
 import { requestJson } from "@/lib/requestJson";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/savedDraft";
@@ -46,6 +49,7 @@ export default function FinalistsPage() {
   const [saveFailed, setSaveFailed] = useState(false);
   const [hasSavedChoices, setHasSavedChoices] = useState(false);
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(false);
   const [submitted, setSubmitted] = useState<{ editsLeftOut: boolean } | null>(null);
   const form = useRef<HTMLFormElement>(null);
 
@@ -118,15 +122,33 @@ export default function FinalistsPage() {
     }
   };
 
-  const submitVotes = (event: React.FormEvent) => {
+  const unanswered = ballot?.categories.find((category) => !choices[category.id]);
+
+  const focusContest = (categoryId: string) => {
+    const contest = `input[name="${CSS.escape(categoryId)}"]`;
+    (form.current?.querySelector<HTMLInputElement>(`${contest}:checked`) ?? form.current?.querySelector<HTMLInputElement>(contest))?.focus();
+  };
+
+  const checkChoices = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!ballot) return;
-    const unanswered = ballot.categories.find((category) => !choices[category.id]);
     if (unanswered) {
       setError(`Choose a finalist for ${unanswered.title}.`);
-      form.current?.querySelector<HTMLInputElement>(`input[name="${CSS.escape(unanswered.id)}"]`)?.focus();
+      focusContest(unanswered.id);
       return;
     }
+    setError("");
+    setChecking(true);
+    window.scrollTo(0, 0);
+  };
+
+  const changeChoice = (categoryId: string) => {
+    flushSync(() => setChecking(false));
+    focusContest(categoryId);
+  };
+
+  const castBallot = () => {
+    if (!ballot) return;
+    setChecking(false);
     delivery.submit({
       email,
       votes: ballot.categories.map((category) => ({ categoryId: category.id, finalistId: choices[category.id] })),
@@ -164,8 +186,10 @@ export default function FinalistsPage() {
             </p>
             <Link href="/" className="btn mt-8">Back to home</Link>
           </section>
+        ) : isLive && ballot && checking && !unanswered ? (
+          <CheckChoices ballot={ballot} choices={choices} email={email} onChange={changeChoice} onCast={castBallot} />
         ) : isLive && ballot ? (
-          <form ref={form} onSubmit={submitVotes} noValidate>
+          <form ref={form} onSubmit={checkChoices} noValidate>
             <h1 className="wide max-w-[18ch] text-display">{ballot.title}</h1>
             <p className="mt-6 max-w-[60ch] text-lead text-muted">{ballot.instructions}</p>
             <div className="mt-6">
@@ -183,16 +207,22 @@ export default function FinalistsPage() {
               {error
                 ? <p role="alert" className="error">{error}</p>
                 : <p className="font-bold">{chosen} of {ballot.categories.length} chosen</p>}
-              <button type="submit" className="btn">Cast your ballot</button>
+              <button type="submit" className="btn">Check your choices</button>
             </div>
           </form>
         ) : isLive ? (
           <>
             <h1 className="wide max-w-[14ch] text-display">Finalist voting is open</h1>
-            <p className="mt-6 mb-10 max-w-[52ch] text-lead text-muted">One ballot each. Choose one finalist in every category. We email you a code first, so nobody can vote in your name.{hasSavedChoices && " If you started on this device, enter the same email to pick up where you left off."}</p>
+            <Steps items={[
+              "Enter your work email, then the code we send you. It stops anyone voting in your name.",
+              "Choose one finalist in every category, and check your choices.",
+              "Cast your ballot. You get one, and it can't be changed afterwards.",
+            ]} />
+            <ClosingDays only="voting" className="mt-6 text-lead font-bold" />
+            {hasSavedChoices && <p className="mt-6 max-w-[56ch] text-muted">If you started on this device, enter the same email to pick up where you left off.</p>}
             {/* A ballot kept from an earlier visit can be refused before this one is open. */}
-            {error && <p role="alert" className="error mb-10 max-w-[52ch]">{error}</p>}
-            <StaffEmailGate withCode onContinue={openBallot} />
+            {error && <p role="alert" className="error mt-10 max-w-[52ch]">{error}</p>}
+            <div className="mt-10"><StaffEmailGate withCode onContinue={openBallot} /></div>
           </>
         ) : (
           <section aria-live="polite">
@@ -211,6 +241,43 @@ export default function FinalistsPage() {
       </main>
       <Footer />
     </>
+  );
+}
+
+type CheckProps = {
+  ballot: Ballot;
+  choices: Record<string, string>;
+  email: string;
+  onChange: (categoryId: string) => void;
+  onCast: () => void;
+};
+
+/** The whole ballot on one page, because it cannot be changed once it is cast. */
+function CheckChoices({ ballot, choices, email, onChange, onCast }: CheckProps) {
+  return (
+    <section aria-labelledby="check-heading" className="max-w-[60rem]">
+      <h1 id="check-heading" ref={focusOnArrival} tabIndex={-1} className="wide text-display outline-none">Check your choices</h1>
+      <p className="mt-6 max-w-[56ch] text-lead text-muted">
+        Voting as <span className="wrap-anywhere">{email}</span>. You get one ballot, and it can&apos;t be changed once you cast it.
+      </p>
+      <ul className="mt-10 border-b-2 border-ink">
+        {ballot.categories.map((category) => {
+          const finalist = category.finalists.find(({ id }) => id === choices[category.id]);
+          return (
+            <li key={category.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-t-2 border-ink py-3">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold">{category.title}</h2>
+                <p className="hand text-3xl wrap-anywhere">{finalist?.displayName}</p>
+              </div>
+              <button type="button" onClick={() => onChange(category.id)} className="btn btn-quiet btn-small">
+                Change<span className="sr-only"> {category.title}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" onClick={onCast} className="btn mt-8">Cast your ballot</button>
+    </section>
   );
 }
 

@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
+import { ClosingDays } from "@/components/ClosingDays";
 import { Footer } from "@/components/Footer";
-import { CHAMPION_STEPS, GUIDELINES, LEGACY_PILLAR_DETAILS, SELECTION_STAGES } from "@/lib/awardsContent";
+import { CHAMPION_STEPS, GUIDELINES, LEGACY_PILLAR_DETAILS, TAKE_PART_STEPS } from "@/lib/awardsContent";
 import { COMMUNITY_AWARD_CATEGORIES, LEGACY_GUIDING_QUESTION } from "@/lib/types";
 
 const SECTIONS = [
+  ["take-part", "How to take part"],
   ["awards", "The two awards"],
   ["values", "LEGACY values"],
   ["champion", "Choosing the Champion"],
-  ["stages", "How staff voting runs"],
   ["guidelines", "Guidelines"],
 ] as const;
 
@@ -56,6 +57,11 @@ export default function AboutPage() {
           </nav>
 
           <div className="min-w-0">
+            <Section id="take-part">
+              <Steps items={TAKE_PART_STEPS} />
+              <ClosingDays className="mt-10 text-lead font-bold" />
+            </Section>
+
             <Section id="awards">
               <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
                 <div>
@@ -97,8 +103,6 @@ export default function AboutPage() {
               </blockquote>
               <Steps items={CHAMPION_STEPS} />
             </Section>
-
-            <Section id="stages"><Steps items={SELECTION_STAGES} /></Section>
 
             <Section id="guidelines">
               <dl className="grid gap-x-12 gap-y-8 md:grid-cols-2">

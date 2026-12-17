@@ -7,7 +7,11 @@ export async function GET() {
     if (!(await requireAdmin())) return NextResponse.json({ success: false }, { status: 401 });
     const pool = getPool();
     const [settings, categories] = await Promise.all([
-      pool.query("SELECT title, instructions, is_live AS \"isLive\" FROM ballot_settings WHERE singleton = TRUE"),
+      pool.query(
+        `SELECT title, instructions, is_live AS "isLive", to_char(nominations_close_on, 'YYYY-MM-DD') AS "nominationsCloseOn",
+                to_char(voting_closes_on, 'YYYY-MM-DD') AS "votingClosesOn"
+           FROM ballot_settings WHERE singleton = TRUE`,
+      ),
       pool.query(
         `SELECT c.id, c.category_key AS "categoryKey", c.title, c.description,
                 c.is_enabled AS "isEnabled", c.sort_order AS "sortOrder",

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { focusOnArrival, HoldingNotice, SavedNote } from "@/components/Delivery";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { ClosingDays } from "@/components/ClosingDays";
+import { Steps } from "@/components/Steps";
 import { CommunityForm } from "@/components/nominate/CommunityForm";
 import { LegacyForm } from "@/components/nominate/LegacyForm";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
@@ -108,10 +110,13 @@ export default function VotingPage() {
         ) : !isCompanyEmail(draft.voterEmail) ? (
           <>
             <h1 className="wide max-w-[14ch] text-display">Nominate a colleague</h1>
-            <p className="mt-6 mb-10 max-w-[52ch] text-lead text-muted">
-              {COMMUNITY_AWARD_CATEGORIES.length} awards, one at a time. Skip any where you don&apos;t know who to choose. Each email sends one set, and your answers are kept on this device until you send it.
-            </p>
-            <StaffEmailGate onContinue={(voterEmail) => change({ voterEmail })} />
+            <Steps items={[
+              `Go through the ${COMMUNITY_AWARD_CATEGORIES.length} awards. Name someone and say why, or skip any where you don't know who to choose.`,
+              "Stop whenever you like. Your answers are kept on this device.",
+              "Send them together. Each email sends one set, so a skipped award can't be added later.",
+            ]} />
+            <ClosingDays only="nominations" className="mt-6 text-lead font-bold" />
+            <div className="mt-10"><StaffEmailGate onContinue={(voterEmail) => change({ voterEmail })} /></div>
             <p className="mt-12 text-muted">Looking for the final vote? <Link href="/finalists" className="link">Go to finalist voting</Link></p>
           </>
         ) : (

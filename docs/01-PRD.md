@@ -60,22 +60,23 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | # | Feature | Status | Notes |
 |---|---|---|---|
 | F1 | Landing page: write a name onto an award, the 14 awards, the LEGACY letters, the house rules | ✅ Built | `/` |
-| F2 | Awards charter page: pillars, selection process, 14 categories, selection stages, guidelines | ✅ Built | `/about`, one page with a side index |
+| F2 | How it works: how to take part, the pillars, choosing the Champion, guidelines | ✅ Built | `/about`, one page with a side index |
 | F3 | Awards overview page listing both tracks and all 14 categories | ✅ Built | `/nominate` |
 | F4 | Staff email gate (`@r4cglobal.org` pattern) before nominating or voting | ✅ Built | Client and server both validate the pattern |
-| F4a | A 6-digit code emailed to the address before a finalist vote | 🟡 Built, not live | Decided 2026-12-17: voting only. Needs a mailbox on the server ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) |
+| F4a | A 6-digit code emailed to the address before a finalist vote | ✅ Built | Decided 2026-12-17: voting only. Sent from the HR platform's mailbox ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) |
 | F5 | Community nomination form for all categories, reasons, clique members and rules acknowledgement | ✅ Built | `/voting`; everything is sent together, and anonymous or self-nominations are not accepted |
-| F5a | Skip any award where you don't know who to nominate | 🟡 Built, not live | Asked for by staff, 2026-12-17. At least one award is needed |
+| F5a | Skip any award where you don't know who to nominate | ✅ Built | Asked for by staff, 2026-12-17. At least one award is needed |
 | F6 | LEGACY nomination form for multiple nominees with departments and evidence-based responses, manager-only | ✅ Built | Server checks roster role `manager` and active |
 | F7 | Nominations, ballots and unsaved ballot edits kept on the device | ✅ Built | 14 days, survives closing the browser; see [03 §4](03-App-Flow.md#4-saving-and-recovery) |
 | F7a | A submission is delivered once however poor the connection | ✅ Built | Re-sent automatically with the same id; the server records it once |
-| F8 | One community set and one LEGACY set of nominations per email | 🟡 Built, not live | Decided 2026-12-17. A second set is refused with 409. The unique index on voter, track, category and nominee stays as a second guard |
+| F8 | One community set and one LEGACY set of nominations per email | ✅ Built | Decided 2026-12-17. A second set is refused with 409. The unique index on voter, track, category and nominee stays as a second guard |
 | F9 | Admin sign-in with an allowlisted email and temporary shared password | ✅ Built | Server-side password; HttpOnly cookie, 8-hour database session |
 | F10 | Admin collation: who is leading each award, full ranking per award, searchable table, inspection dialog | ✅ Built | Accessible dialog shows nomination metadata and available LEGACY responses |
 | F11 | CSV export of all nominations, spreadsheet-safe | ✅ Built | UTF-8 BOM, formula-injection guard |
 | F12 | Staff roster management (add or update, deactivate, reactivate) | ✅ Built | `/admin/ballot` |
 | F13 | Finalist ballot editor: title, instructions, categories, finalists with photo URL, enable or disable | ✅ Built | Locked while the ballot is live; suggests the most nominated people for each award |
 | F14 | Publish or close the finalist ballot with readiness check | ✅ Built | Every enabled category needs 2+ active finalists |
+| F14a | Closing dates for nominating and voting, set by an admin and shown to staff until the day is over | ✅ Built | Information only: nothing opens or closes by itself |
 | F15 | Public finalist voting, one choice per enabled category, one ballot per address | ✅ Built | Database unique index; polls live status every 15 s |
 | F16 | Admin view of finalist vote totals | ✅ Built | Shown inline in the ballot editor |
 | F17 | Production container deployment (Postgres + app) | ✅ Built | `docker-compose.production.yml` |
@@ -90,6 +91,8 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 
 - As a staff member, I can read the LEGACY pillars, the 14 categories, the selection stages and the conduct rules in one place so I know how to participate.
 - As a staff member, I can nominate a colleague for each community award, and skip the awards where I don't know who to choose.
+- As a staff member, I am told before I start that I can skip awards, that I can send only once, and when each stage closes.
+- As a staff member, I see all my finalist choices together and can change them before I cast my ballot.
 - As a staff member, I can leave the page and come back without losing my half-written nomination.
 - As a staff member on a poor connection, I can press send once and trust that it arrives, and is not counted twice.
 - As a staff member, once voting opens I can pick one finalist in each category and submit a single ballot.
@@ -109,6 +112,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 - As an admin, I can download every nomination as a CSV that opens cleanly in Excel or Google Sheets.
 - As an admin, I can add managers to the roster so they can submit LEGACY nominations, and deactivate anyone who leaves.
 - As an admin, I can build the finalist ballot from the collated nominations, publish it when ready, watch vote totals, and close it.
+- As an admin, I can move a closing date at any time, including while voting is open.
 - As an admin, I cannot accidentally edit finalists while voting is live; I must close the ballot first.
 
 ## 7. Functional rules the system enforces

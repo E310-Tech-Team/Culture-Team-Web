@@ -12,13 +12,13 @@ Routes are written from the app's root. In production everything sits under `/cu
 
 | Route | File | Audience | Purpose | Data calls |
 |---|---|---|---|---|
-| `/` | `src/app/page.tsx` | Everyone | Landing: write a colleague's name onto an award, the 14 award titles as links, the six LEGACY letters, the house rules, whether finalist voting is open | `GET /api/finalists/status` |
-| `/about` | `src/app/about/page.tsx` | Everyone | How it works, on one page with a side index: the two awards, the LEGACY values, choosing the Champion, how staff voting runs, guidelines | None |
+| `/` | `src/app/page.tsx` | Everyone | Landing: write a colleague's name onto an award, the 14 award titles as links, the six LEGACY letters, the house rules, what is open now and until when | `GET /api/finalists/status` |
+| `/about` | `src/app/about/page.tsx` | Everyone | How it works, on one page with a side index: how to take part and the closing dates, the two awards, the LEGACY values, choosing the Champion, guidelines | `GET /api/finalists/status` |
 | `/nominate` | `src/app/nominate/page.tsx` | Everyone | The 14 awards and what each means; each opens the form on that award. Then the LEGACY Champion | None |
 | `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email gate, then the nomination form. Community: one award per step with an index, skip and a review. LEGACY: all nominees on one page | `POST /api/nominations` |
-| `/finalists` | `src/app/finalists/page.tsx` | Staff | Closed screen until the ballot is live, then email and the code sent to it, then one choice per award | `GET /api/finalists/status` (every 15 s), `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `GET /api/finalists`, `POST /api/finalists/vote` |
+| `/finalists` | `src/app/finalists/page.tsx` | Staff | Closed screen until the ballot is live, then email and the code sent to it, then one choice per award and a check of all the choices before the ballot is cast | `GET /api/finalists/status` (every 15 s), `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `GET /api/finalists`, `POST /api/finalists/vote` |
 | `/admin` | `src/app/admin/page.tsx` | Culture Team | Admin email + temporary password sign-in, then who is leading each award, one award's full ranking, a searchable table, one nomination in a dialog, CSV export, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
-| `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), ballot title and instructions, award and finalist editor with one-click suggestions from the nominations, manager roster | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `GET/POST/PATCH /api/admin/roster` |
+| `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), the dates staff see, ballot title and instructions, award and finalist editor with one-click suggestions from the nominations, manager roster | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `PUT /api/admin/dates`, `GET/POST/PATCH /api/admin/roster` |
 
 Every page renders the shared `Navbar` and `Footer`. There is no `not-found.tsx`, `loading.tsx` or `error.tsx`; Next.js defaults apply.
 
@@ -140,7 +140,9 @@ stateDiagram-v2
   LoadingBallot --> Locked: GET /api/finalists says not live
   LoadingBallot --> Ballot: categories + finalists
   Ballot --> Ballot: choose one finalist per category
-  Ballot --> Submitting: Cast your ballot
+  Ballot --> Checking: Check your choices, once every category has one
+  Checking --> Ballot: Change
+  Checking --> Submitting: Cast your ballot
   Submitting --> Submitting: no answer, 429 or 5xx, sent again with the same id
   Submitting --> Submitted: 200
   Submitting --> Ballot: 400 / 403 / 409 shown inline
@@ -148,6 +150,7 @@ stateDiagram-v2
   ReadyToSend --> Submitting: new code entered, same ballot sent
   ReadyToSend --> Ballot: Go back to the ballot
   Ballot --> Locked: status poll returns closed (access reset)
+  Checking --> Locked: status poll returns closed (access reset)
 ```
 
 The code proves the address for 60 minutes. Within that time, entering the email again on the same browser still asks for a code, so the next person at a shared computer cannot vote as the last one.
