@@ -1,7 +1,7 @@
 # 05 · Backend Schema and API Surface
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** current hardening branch · schema from `db/migrations/001_awards.sql` as modified by `002`–`010`
+**Verified against:** current hardening branch · schema from `db/migrations/001_awards.sql` as modified by `002`–`009`
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -169,7 +169,7 @@ Filled from the file HR's directory exports, or one person at a time. Only these
 | `is_anonymous` | BOOLEAN | NOT NULL, default FALSE | Current community API rejects anonymous submissions; retained for historical records |
 | `voter_email` | TEXT | nullable | Drives duplicate prevention; the API does not expose it directly |
 | `legacy_responses` | JSONB | NOT NULL, default `'{}'` | Current LEGACY submissions store `guidingQuestionResponse`; imported historical rows may contain the older response keys |
-| `nominee_emails` | TEXT[] | NOT NULL, default `'{}'` | Added by `010`. The nominee's `staff_roster.email`; several for a clique; empty when nobody on the list matches. Not returned by any endpoint |
+| `nominee_emails` | TEXT[] | NOT NULL, default `'{}'` | Added by `009`. The nominee's `staff_roster.email`; several for a clique; empty when nobody on the list matches. Not returned by any endpoint |
 | `created_at` | TIMESTAMPTZ | NOT NULL, default `now()` | |
 
 Indexes:
@@ -260,7 +260,7 @@ Index: `vote_email_proofs_email_idx (email, created_at)`. Codes never entered ar
 2. Seed the 14 community categories with keys, titles, descriptions and sort order (`ON CONFLICT (category_key) DO NOTHING`).
 3. If `data/nominations.json` exists, import each record into `nominations` keyed by `source_id` (`ON CONFLICT DO NOTHING`). The file is absent in this repository.
 4. Execute `002` (delete known demo rows by `source_id`) and `003` (drop retired OTP tables).
-5. Execute `004` (department-aware LEGACY duplicate key), `005` (drop admin password hashes), `006` (disable the retired award and update its description), `007` (codes and sign-ins), `008` (closing dates), `009` (the managers supplied for this cycle) and `010` (who was nominated). `009` runs on every update like the rest, so it also turns those managers on again if an admin had turned one off or made them staff. A new file has to be added to the list in the script.
+5. Execute `004` (department-aware LEGACY duplicate key), `005` (drop admin password hashes), `006` (disable the retired award and update its description), `007` (codes and sign-ins), `008` (closing dates) and `009` (who was nominated). A new file has to be added to the list in the script.
 
 Safe to run on every deploy. The community list contains 14 categories.
 
