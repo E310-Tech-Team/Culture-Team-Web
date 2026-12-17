@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { flushSync } from "react-dom";
+import { CheckCircle2 } from "lucide-react";
 import { ClosingDays } from "@/components/ClosingDays";
 import { focusOnArrival, HoldingNotice, SavedNote } from "@/components/Delivery";
 import { Navbar } from "@/components/Navbar";
@@ -160,7 +161,8 @@ export default function FinalistsPage() {
   return (
     <>
       <Navbar />
-      <main tabIndex={-1} className="wrap py-10 outline-none sm:py-16">
+      <main className="flex-1 py-8 sm:py-14 md:py-20">
+        <div tabIndex={-1} className="mx-auto max-w-5xl px-4 outline-none sm:px-6 lg:px-8">
         {delivery.phase === "code" ? (
           <>
             <h1 ref={focusOnArrival} tabIndex={-1} className="wide max-w-[16ch] text-display outline-none">Your ballot is ready to send</h1>
@@ -176,15 +178,15 @@ export default function FinalistsPage() {
         ) : delivery.phase !== "idle" ? (
           <HoldingNotice what="your ballot" phase={delivery.phase} retryAt={delivery.retryAt} onRetry={delivery.retryNow} onEdit={delivery.backToEditing} />
         ) : submitted ? (
-          <section className="inked p-6 sm:p-12 lg:p-16">
-            <p aria-hidden="true" className="hand text-[clamp(4rem,12vw,9rem)]">thank you</p>
-            <h1 ref={focusOnArrival} tabIndex={-1} className="wide mt-4 text-title outline-none" role="status">Your ballot is in.</h1>
-            <p className="mt-5 max-w-[54ch] text-lead text-paper/80">
+          <section className="mx-auto max-w-2xl rounded-3xl border border-[#a7f3d0] bg-[#ecfdf5] p-8 text-center shadow-sm sm:p-10">
+            <CheckCircle2 className="mx-auto h-8 w-8 text-[#047857]" aria-hidden="true" />
+            <h1 ref={focusOnArrival} tabIndex={-1} className="mt-3 font-serif text-xl font-bold text-[#064e3b] outline-none sm:text-2xl" role="status">Your ballot is in.</h1>
+            <p className="mt-2 text-sm text-[#065f46]">
               {submitted.editsLeftOut
                 ? "Your first attempt had already reached us before the connection dropped, so those choices count. The changes you made afterwards were not added."
                 : "Winners stay private until the official announcement."}
             </p>
-            <Link href="/" className="btn mt-8">Back to home</Link>
+            <Link href="/" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#091420] px-5 py-3 text-sm font-bold text-white">Back to home</Link>
           </section>
         ) : isLive && ballot && checking && !unanswered ? (
           <CheckChoices ballot={ballot} choices={choices} email={email} onChange={changeChoice} onCast={castBallot} />
@@ -238,6 +240,7 @@ export default function FinalistsPage() {
             </div>
           </section>
         )}
+        </div>
       </main>
       <Footer />
     </>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useState } from "react";
+import { LoaderCircle } from "lucide-react";
 import { useOnline } from "@/lib/useReliableSubmit";
 
 /** For a heading that replaces what the person was using, so keyboard and screen-reader users land on it. */
@@ -30,19 +31,22 @@ export function HoldingNotice({ what, phase, retryAt, onRetry, onEdit }: Holding
   const seconds = Math.max(1, Math.ceil((retryAt - now) / 1000));
 
   return (
-    <section className="inked p-6 sm:p-12">
-      <h2 ref={focusOnArrival} tabIndex={-1} className="wide text-title outline-none" role="status">
+    <section className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-10">
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100">
+        <LoaderCircle className="h-7 w-7 animate-spin text-slate-500" aria-hidden="true" />
+      </span>
+      <h2 ref={focusOnArrival} tabIndex={-1} className="mt-5 font-serif text-xl font-bold text-[#091420] outline-none sm:text-2xl" role="status">
         {phase === "sending" ? `Sending ${what}` : online ? "Still trying" : "You're offline"}
       </h2>
-      <p className="mt-5 max-w-[54ch] text-lead">
+      <p className="mx-auto mt-2 max-w-[54ch] text-sm leading-relaxed text-slate-600">
         {phase === "sending"
           ? "This usually takes a moment. You can't send it twice by accident."
           : `We couldn't confirm ${what} yet. Everything is safe on this device, and it will be sent by itself when the connection returns, even if you close this page and come back.`}
       </p>
       {phase === "waiting" && (
         <>
-          {online && <p className="mt-3 text-paper/80">Trying again in {seconds} {seconds === 1 ? "second" : "seconds"}.</p>}
-          <div className="mt-8 flex flex-wrap gap-3">
+          {online && <p className="mt-3 text-sm text-slate-600">Trying again in {seconds} {seconds === 1 ? "second" : "seconds"}.</p>}
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
             <button type="button" onClick={onRetry} className="btn">Try now</button>
             <button type="button" onClick={onEdit} className="btn btn-quiet">Go back and edit</button>
           </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 import { focusOnArrival, HoldingNotice, SavedNote } from "@/components/Delivery";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
@@ -100,7 +101,8 @@ export default function VotingPage() {
   return (
     <>
       <Navbar />
-      <main tabIndex={-1} className="wrap py-10 outline-none sm:py-16">
+      <main className="flex-1 py-8 sm:py-14 md:py-20">
+        <div tabIndex={-1} className="mx-auto max-w-5xl px-4 outline-none sm:px-6 lg:px-8">
         {delivery.phase === "sending" || delivery.phase === "waiting" ? (
           <HoldingNotice what="your nominations" phase={delivery.phase} retryAt={delivery.retryAt} onRetry={delivery.retryNow} onEdit={delivery.backToEditing} />
         ) : sent ? (
@@ -109,7 +111,10 @@ export default function VotingPage() {
           <p role="status" className="text-lead">Opening your nominations</p>
         ) : !isCompanyEmail(draft.voterEmail) ? (
           <>
-            <h1 className="wide max-w-[14ch] text-display">Nominate a colleague</h1>
+            <header className="mb-8 text-center">
+              <span className="text-xs font-bold uppercase tracking-[0.24em] text-slate-500">End-of-Year Awards</span>
+              <h1 className="mt-2 font-serif text-3xl font-bold text-[#091420] sm:text-5xl">Submit an award nomination</h1>
+            </header>
             <Steps items={[
               `Go through the ${COMMUNITY_AWARD_CATEGORIES.length} awards. Name someone and say why, or skip any where you don't know who to choose.`,
               "Stop whenever you like. Your answers are kept on this device.",
@@ -140,11 +145,13 @@ export default function VotingPage() {
                 ))}
               </div>
             </div>
-            <div className="mt-8 rounded-3xl border border-line bg-white p-4 shadow-sm sm:p-8 lg:p-10">
+            <div className="mt-8 overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8 lg:p-10">
+              <div className="-mx-4 -mt-4 mb-8 h-1.5 bg-[#D2F844] sm:-mx-8 sm:-mt-8 lg:-mx-10 lg:-mt-10" />
               {draft.track === "community" ? <CommunityForm {...formProps} /> : <LegacyForm {...formProps} />}
             </div>
           </>
         )}
+        </div>
       </main>
       <Footer />
     </>
@@ -153,17 +160,17 @@ export default function VotingPage() {
 
 function Sent({ track, editsLeftOut }: { track: AwardTrack; editsLeftOut: boolean }) {
   return (
-    <section className="inked p-6 sm:p-12 lg:p-16">
-      <p aria-hidden="true" className="hand text-[clamp(4rem,12vw,9rem)]">thank you</p>
-      <h1 ref={focusOnArrival} tabIndex={-1} className="wide mt-4 text-title outline-none" role="status">
+    <section className="mx-auto max-w-2xl rounded-3xl border border-[#a7f3d0] bg-[#ecfdf5] p-8 text-center shadow-sm sm:p-10">
+      <CheckCircle2 className="mx-auto h-8 w-8 text-[#047857]" aria-hidden="true" />
+      <h1 ref={focusOnArrival} tabIndex={-1} className="mt-3 font-serif text-xl font-bold text-[#064e3b] outline-none sm:text-2xl" role="status">
         {track === "community" ? "Your nominations are in." : "Your LEGACY nominees are in."}
       </h1>
-      <p className="mt-5 max-w-[54ch] text-lead text-paper/80">
+      <p className="mt-2 text-sm text-[#065f46]">
         {editsLeftOut
           ? "Your first attempt had already reached us before the connection dropped, so that version counts. The changes you made afterwards were not added. Tell the Culture Team if something needs correcting."
           : "The Culture Team will review every entry. Please keep your choices to yourself until the winners are announced."}
       </p>
-      <Link href="/" className="btn mt-8">Back to home</Link>
+      <Link href="/" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#091420] px-5 py-3 text-sm font-bold text-white">Back to home</Link>
     </section>
   );
 }

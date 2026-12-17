@@ -122,11 +122,11 @@
     align-items: center;
     justify-content: center;
     gap: 0.625rem;
-    border: 2px solid var(--color-brand);
+    border: 2px solid var(--color-ink);
     border-radius: 0.75rem;
-    background: var(--color-brand);
+    background: var(--color-ink);
     padding: 0.75rem 1.5rem;
-    color: var(--color-ink);
+    color: white;
     font-weight: 700;
     text-align: center;
     box-shadow: 0 1px 2px rgb(9 20 32 / 0.12);
@@ -138,9 +138,9 @@
   .btn-small { min-height: 2.625rem; padding: 0.5rem 1.125rem; font-size: 0.9375rem; }
   @media (hover: hover) {
     .btn:hover:enabled, a.btn:hover, summary.btn:hover {
-      border-color: var(--color-lime-400);
-      background: var(--color-lime-400);
-      color: var(--color-ink);
+      border-color: var(--color-navy-700);
+      background: var(--color-navy-700);
+      color: white;
       box-shadow: 0 8px 20px rgb(9 20 32 / 0.14);
       transform: translateY(-1px);
     }
