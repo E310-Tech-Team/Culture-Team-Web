@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { clearDraft, DRAFT_TTL_MS, loadDraft, saveDraft } from "../../src/lib/savedDraft.ts";
 import { sendOnce } from "../../src/lib/sendOnce.ts";
-import { CLIQUE, communityProblem, departmentAfterRename, parseDraft, REVIEW_STEP, withNominee } from "../../src/lib/nominationDraft.ts";
+import { CLIQUE, communityProblem, departmentAfterRename, parseDraft, REVIEW_STEP, withNameLeft, withNominee } from "../../src/lib/nominationDraft.ts";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
@@ -86,6 +86,16 @@ describe("nomination drafts", () => {
     assert.equal(draft.community["Foodie of the Year"].nomineeName, "Chidi Eze");
     assert.equal(draft.community["Office Celebrity"].nomineeName, "Ada Obi");
     assert.equal(withNominee(parseDraft(null), CLIQUE, "Chidi Eze").community[CLIQUE].cliqueMembers[0].name, "Chidi Eze");
+  });
+
+  it("keeps a name left on the home page, but never over one already chosen", () => {
+    const empty = parseDraft(null);
+    assert.equal(withNameLeft(empty, "Foodie of the Year", " Chidi Eze ").community["Foodie of the Year"].nomineeName, "Chidi Eze");
+    assert.equal(withNameLeft(empty, "Foodie of the Year", "  "), empty);
+    const chosen = withNominee(empty, "Foodie of the Year", "Ada Obi");
+    assert.equal(withNameLeft(chosen, "Foodie of the Year", "Chidi Eze"), chosen);
+    const clique = withNominee(empty, CLIQUE, "Ada Obi");
+    assert.equal(withNameLeft(clique, CLIQUE, "Chidi Eze"), clique);
   });
 
   it("fills in a known person's department, and lets go of it when the name becomes someone else's", () => {

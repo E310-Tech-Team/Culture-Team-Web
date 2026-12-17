@@ -102,6 +102,12 @@ export function nomineeLabel(category: string, entry: CommunityNomination): stri
     : entry.nomineeName.trim();
 }
 
+/** Keeps a name left on the home page without pressing its button. It never replaces someone already chosen. */
+export function withNameLeft(draft: NominationDraft, category: string, name: string): NominationDraft {
+  if (!name.trim() || nomineeLabel(category, draft.community[category])) return draft;
+  return withNominee(draft, category, name.trim());
+}
+
 /** What is still needed before this category can be sent, or "" when it is complete. */
 export function missingFrom(category: string, entry: CommunityNomination): string {
   if (category === CLIQUE) {
@@ -191,7 +197,6 @@ export function legacyBody(draft: NominationDraft) {
   };
 }
 
-/** Everyone already named in this draft with their department, so a colleague is only typed once. */
 /**
  * The department to show once a name changes to `name`. One filled in for a person named elsewhere follows
  * the name; one typed here stays. `member` picks a clique member.
@@ -207,6 +212,7 @@ export function departmentAfterRename(draft: NominationDraft, category: string, 
   return wasFilledIn ? elsewhere.get(name.trim()) ?? "" : current.department;
 }
 
+/** Everyone already named in this draft with their department, so a colleague is only typed once. */
 export function peopleInDraft(draft: NominationDraft): Map<string, string> {
   const people = new Map<string, string>();
   const remember = (name: string, department: string) => {

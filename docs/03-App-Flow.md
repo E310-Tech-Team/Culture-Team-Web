@@ -206,6 +206,8 @@ Connections here drop often, so work is never held only on the page.
 | Unsaved ballot edits (admin) | `culture-awards:ballot-edits:v1` | Saved, discarded, or 14 days |
 | Admin session | Cookie `culture_session`, limited to the base path | 8 hours |
 
+A name written on the home page joins the nomination draft when its button is pressed, and also when someone leaves the page any other way. Leaving only fills an award with nobody in it; pressing the button replaces the name.
+
 How a submission survives a bad connection (`src/lib/useReliableSubmit.ts`):
 
 1. The browser gives the submission a random `submissionId` and keeps both on the device before sending.

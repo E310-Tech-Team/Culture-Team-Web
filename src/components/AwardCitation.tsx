@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { nominateHref } from "@/lib/awardsContent";
-import { countComplete, loadNominationDraft, saveNominationDraft, withNominee } from "@/lib/nominationDraft";
+import { countComplete, loadNominationDraft, saveNominationDraft, withNameLeft, withNominee } from "@/lib/nominationDraft";
 import { COMMUNITY_AWARD_CATEGORIES } from "@/lib/types";
 
 const TOTAL = COMMUNITY_AWARD_CATEGORIES.length;
@@ -36,6 +36,26 @@ export function AwardCitation() {
       roll(0);
     }, 0);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  const keepName = useEffectEvent(() => {
+    try {
+      const draft = loadNominationDraft();
+      const kept = withNameLeft(draft, category, name);
+      if (kept !== draft) saveNominationDraft(kept);
+    } catch {
+      // Storage is blocked: the name can only be kept by staying on this page.
+    }
+  });
+
+  // pagehide covers closing or reloading the tab; the cleanup covers moving to another page of this app.
+  useEffect(() => {
+    const leave = () => keepName();
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
   }, []);
 
   const nominate = (event: React.FormEvent) => {
