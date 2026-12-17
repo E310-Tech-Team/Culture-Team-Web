@@ -78,7 +78,7 @@ export function StaffCodeStep({ email, onProven, onOtherEmail }: Props) {
       {error && <p id="staff-code-error" role="alert" className="error mt-4">{error}</p>}
       <p role="status" className="mt-4 font-bold empty:hidden">{notice}</p>
       <p id="staff-code-help" className="mt-4 text-muted">
-        The code works for 10 minutes, in this browser only. After that you stay signed in here for 30 days. If nothing arrives, look in your junk folder and check that the address above is right.
+        The code works for 10 minutes, in this browser only. After that you stay signed in here for 30 days. Nothing yet? No wahala: look in your junk folder, and check that the address above is right.
       </p>
       <div className="mt-2 flex flex-wrap gap-x-8">
         <button type="button" onClick={sendAnother} disabled={busy !== ""} className="link min-h-11">{busy === "sending" ? "Sending" : "Send a new code"}</button>

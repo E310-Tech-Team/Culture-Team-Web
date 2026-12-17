@@ -175,6 +175,13 @@ export function missingFrom(category: string, entry: CommunityNomination): strin
   return entry.reason.trim() ? "" : `Add a reason for nominating someone in ${category}.`;
 }
 
+/** A word of encouragement next to the count. */
+export function cheerFor(done: number): string {
+  if (done === 0) return "Oya, let's go.";
+  if (done === COMMUNITY_AWARD_CATEGORIES.length) return "E choke! Full house.";
+  return done * 2 < COMMUNITY_AWARD_CATEGORIES.length ? "No dulling." : "Keep the energy.";
+}
+
 export const countComplete = (draft: NominationDraft) =>
   COMMUNITY_AWARD_CATEGORIES.filter((category) => !missingFrom(category, draft.community[category])).length;
 

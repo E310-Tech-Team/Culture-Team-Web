@@ -7,7 +7,7 @@ import { AwardDeck } from "@/components/nominate/AwardDeck";
 import { NameLine } from "@/components/nominate/NameLine";
 import { shortAwardName } from "@/lib/awardsContent";
 import {
-  CATCHPHRASE, CLIQUE, communityProblem, countComplete, departmentAfterRename, emptyNomination, isStarted, missingFrom,
+  CATCHPHRASE, cheerFor, CLIQUE, communityProblem, countComplete, departmentAfterRename, emptyNomination, isStarted, missingFrom,
   nomineeLabel, REVIEW_STEP, suggestionsFor,
   type CommunityNomination, type NominationDraft,
 } from "@/lib/nominationDraft";
@@ -118,7 +118,7 @@ export function CommunityForm({ draft, staff, signer, onChange, onSubmit, error,
   return (
     <form onSubmit={handleSubmit} noValidate className="gap-x-14 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)]">
       <div className="mb-8 lg:sticky lg:top-26 lg:mb-0 lg:self-start">
-        <p className="font-bold lg:mb-3">{done} of {TOTAL} done</p>
+        <p className="font-bold lg:mb-3">{done} of {TOTAL} done. <span className="font-normal text-muted">{cheerFor(done)}</span></p>
         <progress value={done} max={TOTAL} aria-label="Awards completed" className="mt-2 block h-2 w-full appearance-none border border-brand bg-paper lg:hidden [&::-moz-progress-bar]:bg-brand [&::-webkit-progress-bar]:bg-paper [&::-webkit-progress-value]:bg-brand" />
         <details key={step} className="mt-3 lg:hidden">
           <summary className="link inline-block list-none py-3 text-sm [&::-webkit-details-marker]:hidden">See all awards</summary>
@@ -293,7 +293,7 @@ function reviewNote(draft: NominationDraft): string {
   const done = countComplete(draft);
   const halfFilled = COMMUNITY_AWARD_CATEGORIES.filter((category) => isStarted(category, draft.community[category])).length - done;
   if (halfFilled) return `${halfFilled === 1 ? "One award is" : `${halfFilled} awards are`} half filled. Finish or clear ${halfFilled === 1 ? "it" : "them"} before you send.`;
-  if (done === 0) return "Choose someone for at least one award before you send.";
+  if (done === 0) return "Choose someone for at least one award before you send. Somebody must deserve something.";
   if (done === TOTAL) return `All ${TOTAL} awards are sent together. You can change any name until then.`;
   return `You have filled in ${done} of ${TOTAL} awards. You can send without the others, but each email sends one set, so you can't add them later.`;
 }

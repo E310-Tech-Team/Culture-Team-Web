@@ -23,7 +23,11 @@ The home page shows the idea at once: an award title, "goes to", and a ruled lin
 
 **Not used, on purpose:** generated or stock photographs, gradients, glows, blur, shadows, rounded cards, pills, icon chips, small spaced-out labels above headings, decorative counters. Do not bring them back.
 
-Tone of voice: plain and warm. Say what happens next ("Your ballot is in."). No slogans in the interface.
+Tone of voice, for staff: cruise and vibes, in the everyday English of a Nigerian office ("No wahala", "abeg", "no dulling"). Asked for on 2026-12-17. Three rules keep it clear:
+
+- **The joke goes first or last, the fact stays plain.** Someone who misses the joke still learns what the code is for. The questions people ask before they start are `SMALL_GIST` in `src/lib/awardsContent.ts`, so they can be changed in one place.
+- **No jokes where a mistake costs something:** error messages, the final check, the two confirmations, the LEGACY award and the admin pages stay plain. So do the emails.
+- **Never at anyone's expense,** and nothing about faith, tribe, looks or drink.
 
 ## 2. Logo
 

@@ -1,9 +1,10 @@
 /** Browser-side saving: drafts survive a closed tab, and an uncertain reply is sent again. */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { SMALL_GIST } from "../../src/lib/awardsContent.ts";
 import { clearDraft, DRAFT_TTL_MS, loadDraft, saveDraft } from "../../src/lib/savedDraft.ts";
 import { nextSubmission, sendOnce } from "../../src/lib/sendOnce.ts";
-import { clearNominationDraft, CLIQUE, communityBody, communityProblem, departmentAfterRename, loadNominationDraft, openDraftFor, parseDraft, REVIEW_STEP, saveNominationDraft, suggestionsFor, withNameLeft, withNominee } from "../../src/lib/nominationDraft.ts";
+import { cheerFor, clearNominationDraft, CLIQUE, communityBody, communityProblem, departmentAfterRename, loadNominationDraft, openDraftFor, parseDraft, REVIEW_STEP, saveNominationDraft, suggestionsFor, withNameLeft, withNominee } from "../../src/lib/nominationDraft.ts";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
@@ -231,5 +232,16 @@ describe("nomination drafts", () => {
       const problem = communityProblem({ ...draft, community: { ...draft.community, "Foodie of the Year": entry } });
       assert.equal(problem?.step, Object.keys(draft.community).indexOf("Foodie of the Year"));
     }
+  });
+});
+
+describe("the playful words", () => {
+  it("cheers at the start, on the way, past halfway and at the end", () => {
+    assert.deepEqual([0, 1, 6, 7, 13, 14].map(cheerFor), ["Oya, let's go.", "No dulling.", "No dulling.", "Keep the energy.", "Keep the energy.", "E choke! Full house."]);
+  });
+
+  it("promises to keep answers for as long as they are really kept", () => {
+    assert.equal(DRAFT_TTL_MS, 2 * 7 * 24 * 60 * 60 * 1000);
+    assert.match(SMALL_GIST.flat().join(" "), /within two weeks/);
   });
 });

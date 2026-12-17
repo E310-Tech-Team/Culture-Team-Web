@@ -11,6 +11,7 @@ import { Steps } from "@/components/Steps";
 import { CommunityForm } from "@/components/nominate/CommunityForm";
 import { LegacyForm } from "@/components/nominate/LegacyForm";
 import { SignOut } from "@/components/SignOut";
+import { SmallGist } from "@/components/SmallGist";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
 import {
   clearNominationDraft, communityBody, legacyBody, loadNominationDraft, openDraftFor, parseDraft, saveNominationDraft, signDraft,
@@ -165,15 +166,23 @@ export default function VotingPage() {
         ) : access === "signed-out" || !session ? (
           <>
             <h1 className="wide max-w-[14ch] text-display">Nominate a colleague</h1>
-            <Steps items={[
-              "Enter your work email, then the code we send you. After that you stay signed in on this device.",
-              `Go through the ${COMMUNITY_AWARD_CATEGORIES.length} awards. Pick a colleague and tap why, or skip any where you don't know who to choose.`,
-              "Stop whenever you like. Your answers are kept on this device.",
-              "Send them together. Each email sends one set, so a skipped award can't be added later.",
-            ]} />
-            <ClosingDays only="nominations" className="mt-6 text-lead font-bold" />
-            <div className="mt-10"><StaffEmailGate onContinue={openForm} /></div>
-            <p className="mt-12 text-muted">Looking for the final vote? <Link href="/finalists" className="link">Go to finalist voting</Link></p>
+            <div className="gap-x-16 lg:grid lg:grid-cols-2">
+              <div>
+                <p className="mt-6 max-w-[52ch] text-lead">Somebody in this office deserves their flowers. Oya, do the needful.</p>
+                <Steps items={[
+                  "Enter your work email, then the code we send you.",
+                  `Flick through the ${COMMUNITY_AWARD_CATEGORIES.length} awards. Pick your person and tap why, or skip and keep it moving.`,
+                  "Send everything once. You can't add a skipped award later, so no rushing.",
+                ]} />
+                <ClosingDays only="nominations" className="mt-6 text-lead font-bold" />
+                <div className="mt-10"><StaffEmailGate onContinue={openForm} /></div>
+                <p className="mt-8 text-muted">Looking for the final vote? <Link href="/finalists" className="link">Go to finalist voting</Link></p>
+              </div>
+              <section aria-labelledby="gist-heading" className="mt-14 border-t-2 border-ink pt-8 lg:mt-6 lg:border-t-0 lg:border-l-2 lg:pt-0 lg:pl-12">
+                <h2 id="gist-heading" className="wide mb-6 text-title">Small gist before you start</h2>
+                <SmallGist />
+              </section>
+            </div>
           </>
         ) : (
           <>
@@ -219,7 +228,9 @@ function Sent({ track, editsLeftOut }: { track: AwardTrack; editsLeftOut: boolea
       <p className="mt-5 max-w-[54ch] text-lead text-paper/80">
         {editsLeftOut
           ? "Your first attempt had already reached us before the connection dropped, so that version counts. The changes you made afterwards were not added. Tell the Culture Team if something needs correcting."
-          : "The Culture Team will review every entry. Please keep your choices to yourself until the winners are announced."}
+          : track === "community"
+            ? "You try! The Culture Team will check every entry. Keep your picks to yourself until the winners are announced, abeg."
+            : "The Culture Team will review every entry. Please keep your choices to yourself until the winners are announced."}
       </p>
       <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
         <Link href="/" className="btn">Back to home</Link>

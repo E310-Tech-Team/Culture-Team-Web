@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { nominateHref } from "@/lib/awardsContent";
+import { SmallGist } from "@/components/SmallGist";
 import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS } from "@/lib/types";
 
 export default function AwardsInformationPage() {
@@ -49,15 +50,13 @@ export default function AwardsInformationPage() {
           </div>
         </section>
 
-        <section aria-labelledby="guidelines-heading" className="wrap flex flex-col gap-8 py-16 sm:py-24 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-[60ch]">
+        <section aria-labelledby="guidelines-heading" className="wrap grid gap-x-12 gap-y-8 py-16 sm:py-24 md:grid-cols-2 md:grid-rows-[auto_1fr]">
+          <div>
             <h2 id="guidelines-heading" className="wide text-title">Before you nominate</h2>
-            <p className="mt-5 text-lead text-muted">
-              Nominate with genuine appreciation, never at someone&apos;s expense. Gender-specific categories must be
-              followed, and awards have no effect on HR appraisals, promotions, or salaries.
-            </p>
+            <p className="mt-5 max-w-[48ch] text-lead text-muted">Male awards are for men and female awards are for women. Every other one is open to everybody.</p>
           </div>
-          <Link href="/voting" className="btn shrink-0 self-start lg:self-auto">Submit a nomination</Link>
+          <div className="md:row-span-2"><SmallGist /></div>
+          <Link href="/voting" className="btn justify-self-start self-start">Submit a nomination</Link>
         </section>
       </main>
       <Footer />

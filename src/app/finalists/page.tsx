@@ -237,7 +237,7 @@ export default function FinalistsPage() {
           <>
             <h1 className="wide max-w-[14ch] text-display">Finalist voting is open</h1>
             <Steps items={[
-              "Enter your work email, then the code we send you. It stops anyone voting in your name. After that you stay signed in on this device.",
+              "Enter your work email, then the code we send you. After that you stay signed in on this device.",
               "Choose one finalist in every category, and check your choices.",
               "Cast your ballot. You get one, and it can't be changed afterwards.",
             ]} />
