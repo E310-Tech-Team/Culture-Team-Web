@@ -2,7 +2,7 @@
 
 Official web portal and peer nomination system for the **Reach All Hub Limited Culture Awards: Culture Champion ("Lead by Example")**.
 
-Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript** and **Tailwind CSS v4**. The design follows the Reach All Hub logo: black ink on white paper, with handwriting for people's names.
+Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript** and **Tailwind CSS v4**. The design follows the Reach All Hub logo: black type on white paper and one purple (`#450f67`), with handwriting for people's names.
 
 ---
 

@@ -68,7 +68,7 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
               type="button"
               onClick={() => goTo(index)}
               aria-current={index === step ? "step" : undefined}
-              className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm font-semibold hover:bg-wash aria-[current=step]:bg-ink aria-[current=step]:text-paper"
+              className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm font-semibold hover:bg-wash aria-[current=step]:inked"
             >
               <span className="min-w-0">{shortAwardName(item)}</span>
               {name && <span className="hand max-w-[45%] truncate text-xl">{name}</span>}
@@ -82,7 +82,7 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
           type="button"
           onClick={() => goTo(REVIEW_STEP)}
           aria-current={isReview ? "step" : undefined}
-          className="flex min-h-11 w-full items-center px-3 py-1.5 text-left text-sm font-semibold hover:bg-wash aria-[current=step]:bg-ink aria-[current=step]:text-paper"
+          className="flex min-h-11 w-full items-center px-3 py-1.5 text-left text-sm font-semibold hover:bg-wash aria-[current=step]:inked"
         >
           Review and send
         </button>
@@ -96,7 +96,7 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
 
       <div className="mb-8 lg:sticky lg:top-26 lg:mb-0 lg:self-start">
         <p className="font-bold lg:mb-3">{done} of {TOTAL} done</p>
-        <progress value={done} max={TOTAL} aria-label="Awards completed" className="mt-2 block h-2 w-full appearance-none border border-ink bg-paper lg:hidden [&::-moz-progress-bar]:bg-ink [&::-webkit-progress-bar]:bg-paper [&::-webkit-progress-value]:bg-ink" />
+        <progress value={done} max={TOTAL} aria-label="Awards completed" className="mt-2 block h-2 w-full appearance-none border border-brand bg-paper lg:hidden [&::-moz-progress-bar]:bg-brand [&::-webkit-progress-bar]:bg-paper [&::-webkit-progress-value]:bg-brand" />
         <details key={step} className="mt-3 lg:hidden">
           <summary className="link inline-block list-none py-3 text-sm [&::-webkit-details-marker]:hidden">See all awards</summary>
           <nav aria-label="Awards" className="mt-2">{steps}</nav>

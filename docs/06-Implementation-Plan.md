@@ -22,6 +22,7 @@
 | 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 merged in PR #6; 6.7–6.9 done in Phase 6b; 6.10 partly done with Phase 5; 6.11 open; 6.12 built in Phase 6c |
 | 6b | Redesign led by the logo, and saving that survives bad connections | ✅ | PR #19 `c3a3732`; live since 2026-12-17 |
 | 6c | Voters prove their address with an emailed code; one set of nominations per email; phone fixes | 🟡 | Built and tested on 2026-12-17; not merged or live. Needs the mailbox on the server before voting opens |
+| 6d | Purple `#450f67` for buttons, links, names, choices and bands ([04 §3](04-UI-UX-Design-Brief.md#3-colour)) | 🟡 | Branch `feat/brand-purple`, built on Phase 6c. Not merged or live |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
