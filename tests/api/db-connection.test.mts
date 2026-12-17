@@ -1,8 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getDatabasePoolOptions } from "../../src/lib/db.ts";
+import { getDatabaseConnectionString, getDatabasePoolOptions } from "../../src/lib/db.ts";
 
 describe("PostgreSQL connection TLS settings", () => {
+  it("uses the Vercel Postgres URL when DATABASE_URL is absent", () => {
+    assert.equal(
+      getDatabaseConnectionString(undefined, "postgresql://pooled.example/postgres"),
+      "postgresql://pooled.example/postgres",
+    );
+  });
+
+  it("prefers an explicitly configured DATABASE_URL", () => {
+    assert.equal(
+      getDatabaseConnectionString("postgresql://configured.example/postgres", "postgresql://pooled.example/postgres"),
+      "postgresql://configured.example/postgres",
+    );
+  });
+
   it("uses the supplied CA certificate and removes sslmode from the pooler URL", () => {
     const connectionString = "postgresql://test-user:test-password@aws-test.pooler.supabase.com:6543/postgres?sslmode=require&supa=base-pooler.x";
     const caCertificate = "-----BEGIN CERTIFICATE-----\\nlocal-test-certificate\\n-----END CERTIFICATE-----\\n";

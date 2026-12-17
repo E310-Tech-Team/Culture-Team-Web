@@ -4,14 +4,30 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 
 const { Pool } = pg;
-const connectionString = process.env.DATABASE_URL;
+const connectionString =
+  process.env.DATABASE_URL || process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL;
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 if (!connectionString) {
-  throw new Error("DATABASE_URL must be set before running migrations.");
+  throw new Error("DATABASE_URL, POSTGRES_URL_NON_POOLING, or POSTGRES_URL must be set before running migrations.");
 }
 
-const pool = new Pool({ connectionString, ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: true } : undefined });
+let resolvedConnectionString = connectionString;
+let ssl;
+
+if (process.env.DATABASE_SSL_CA) {
+  const url = new URL(connectionString);
+  url.searchParams.delete("sslmode");
+  resolvedConnectionString = url.toString();
+  ssl = {
+    ca: process.env.DATABASE_SSL_CA.replace(/\\n/g, "\n"),
+    rejectUnauthorized: true,
+  };
+} else if (process.env.DATABASE_SSL === "true") {
+  ssl = { rejectUnauthorized: true };
+}
+
+const pool = new Pool({ connectionString: resolvedConnectionString, ssl });
 const filename = path.join(root, "db/migrations/001_awards.sql");
 
 try {
@@ -97,6 +113,7 @@ try {
   await pool.query(await readFile(path.join(root, "db/migrations/006_remove_ultimate_team_player.sql"), "utf8"));
   await pool.query(await readFile(path.join(root, "db/migrations/007_vote_email_proofs.sql"), "utf8"));
   await pool.query(await readFile(path.join(root, "db/migrations/008_closing_dates.sql"), "utf8"));
+  await pool.query(await readFile(path.join(root, "db/migrations/009_seed_legacy_managers.sql"), "utf8"));
   console.log("Database migrations and award categories are ready.");
 } finally {
   await pool.end();
