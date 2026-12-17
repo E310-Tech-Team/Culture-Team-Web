@@ -53,9 +53,9 @@ export function BallotCategoryEditor({ category, standings, onChange, onRemove }
 
   return (
     <details open={!category.id || undefined} className="group border-t-2 border-ink">
-      <summary className="flex min-h-16 list-none items-center justify-between gap-4 px-2 py-3 hover:bg-wash group-open:bg-ink group-open:text-paper [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-16 list-none items-center justify-between gap-4 px-2 py-3 hover:bg-wash group-open:inked [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 text-lead font-bold">{category.title || "New category"}</span>
-        <span className={`shrink-0 text-sm ${needsFinalists(category) ? "font-bold" : "text-muted group-open:text-smoke"}`}>{statusOf(category)}</span>
+        <span className={`shrink-0 text-sm ${needsFinalists(category) ? "font-bold" : "text-muted group-open:text-paper/80"}`}>{statusOf(category)}</span>
       </summary>
 
       <div className="space-y-6 px-2 pt-6 pb-12">

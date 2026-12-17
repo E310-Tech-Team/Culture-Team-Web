@@ -33,7 +33,7 @@ export function LegacyLetters() {
             aria-controls="pillar-panel"
             tabIndex={index === active ? 0 : -1}
             onClick={() => setActive(index)}
-            className="wide border-b-4 border-coal px-1 pt-2 pb-1 text-left text-[clamp(3rem,15.2vw,13.5rem)] text-faint transition-colors duration-200 hover:text-smoke aria-selected:border-paper aria-selected:text-paper"
+            className="wide border-b-4 border-paper/25 px-1 pt-2 pb-1 text-left text-[clamp(3rem,15.2vw,13.5rem)] text-paper/55 transition-colors duration-200 hover:text-paper/80 aria-selected:border-paper aria-selected:text-paper"
           >
             {letter}
           </button>
@@ -49,7 +49,7 @@ export function LegacyLetters() {
         <h3 className="wide text-title">{pillar.title}</h3>
         <div className="space-y-4 text-lead">
           <p>{pillar.meaning}</p>
-          <p className="text-smoke">{pillar.inPractice}</p>
+          <p className="text-paper/80">{pillar.inPractice}</p>
         </div>
       </div>
     </>

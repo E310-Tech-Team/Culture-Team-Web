@@ -192,10 +192,10 @@ export default function AdminBallotPage() {
           </div>
         ) : (
           <>
-            <section aria-label="Voting status" className={`mt-8 flex flex-col gap-5 border-2 border-ink p-5 sm:p-7 md:flex-row md:items-center md:justify-between ${isLive ? "on-ink bg-ink text-paper" : ""}`}>
+            <section aria-label="Voting status" className={`mt-8 flex flex-col gap-5 border-2 p-5 sm:p-7 md:flex-row md:items-center md:justify-between ${isLive ? "inked border-brand" : "border-ink"}`}>
               <div>
                 <p className="text-lead font-bold">{isLive ? "Voting is open to staff" : "Voting is closed"}</p>
-                <p className={`mt-1 max-w-[62ch] ${isLive ? "text-smoke" : "text-muted"}`}>{isLive ? "Close it to change the ballot." : blocker ?? "Everything is ready."}</p>
+                <p className={`mt-1 max-w-[62ch] ${isLive ? "text-paper/80" : "text-muted"}`}>{isLive ? "Close it to change the ballot." : blocker ?? "Everything is ready."}</p>
               </div>
               <button type="button" onClick={toggleLive} disabled={busy || (!isLive && blocker !== null)} className="btn shrink-0">{isLive ? "Close voting" : "Open voting"}</button>
             </section>

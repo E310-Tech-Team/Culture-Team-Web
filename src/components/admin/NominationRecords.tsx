@@ -39,7 +39,7 @@ export function NominationRecords({ nominations, award, person, onAward, onPerso
           <h2 id="records-heading" className="wide text-title">Every nomination</h2>
           <p className="mt-3 text-muted">
             <span role="status">{found.length === nominations.length ? `${found.length} in total, newest first.` : `${found.length} of ${nominations.length} match.`}</span>{" "}
-            {person && <button type="button" onClick={() => onPerson("")} className="link text-ink">Show everyone</button>}
+            {person && <button type="button" onClick={() => onPerson("")} className="link">Show everyone</button>}
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:w-[36rem]">

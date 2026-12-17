@@ -35,7 +35,7 @@ export function Navbar() {
               key={href}
               href={href}
               aria-current={pathname === href ? "page" : undefined}
-              className="py-2.5 font-semibold decoration-2 underline-offset-8 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-4"
+              className="py-2.5 font-semibold decoration-2 underline-offset-8 decoration-brand hover:underline aria-[current=page]:underline aria-[current=page]:decoration-4"
             >
               {label}
             </Link>
@@ -50,14 +50,14 @@ export function Navbar() {
               <span className="group-open:hidden">Menu</span>
               <span className="hidden group-open:inline">Close</span>
             </summary>
-            <nav aria-label="Main" className="on-ink absolute inset-x-0 top-full bg-ink text-paper">
+            <nav aria-label="Main" className="inked absolute inset-x-0 top-full">
               {[{ href: "/", label: "Home" }, ...LINKS, { href: "/voting", label: "Nominate" }].map(({ href, label }) => (
                 <Link
                   key={href}
                   href={href}
                   aria-current={pathname === href ? "page" : undefined}
                   onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}
-                  className="wide wrap block border-t border-coal py-5 text-2xl aria-[current=page]:underline"
+                  className="wide wrap block border-t border-paper/25 py-5 text-2xl aria-[current=page]:underline"
                 >
                   {label}
                 </Link>

@@ -31,7 +31,7 @@ export function LegacyForm({ draft, onChange, onSubmit, error, onError }: Props)
         For active managers and management members with manager access on the roster. If that isn&apos;t you, choose
         Community awards instead.
       </p>
-      <blockquote className="on-ink my-8 bg-ink p-6 text-paper sm:p-10">
+      <blockquote className="inked my-8 p-6 sm:p-10">
         <p className="wide text-[clamp(1.25rem,1rem+1.1vw,1.875rem)] !leading-[1.15]">“{LEGACY_GUIDING_QUESTION}”</p>
       </blockquote>
       <p className="max-w-[62ch] text-muted">
