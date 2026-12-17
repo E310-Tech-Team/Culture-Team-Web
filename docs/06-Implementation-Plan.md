@@ -1,7 +1,7 @@
 # 06 · Implementation Plan
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** `main` @ `13659be`, 2026-12-17
+**Verified against:** `main` @ `c3a3732`, 2026-12-17
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md)
 
 > Status legend: ✅ Done (merged to `main`) · 🟡 In progress · ⬜ Pending · ⚪ Deferred / out of scope
@@ -20,7 +20,7 @@
 | 4 | Run locally and document the system (this `docs/` set) | ✅ | Docs are included in PR #6 |
 | 5 | Deploy to the organisation's server at `https://ethree10hr.com/culture` | ✅ | Live since 2026-12-17. Off-site backups (5.6) and the voting-day limit (5.7) are still open |
 | 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 merged in PR #6; 6.7–6.9 done in Phase 6b; 6.10 partly done with Phase 5; 6.11 and 6.12 open |
-| 6b | Redesign led by the logo, and saving that survives bad connections | 🟡 | Built and tested on `feat/ui-redesign`; not merged or live yet |
+| 6b | Redesign led by the logo, and saving that survives bad connections | ✅ | PR #19 `c3a3732`; live since 2026-12-17 |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -97,7 +97,7 @@ Dates for completed phases are approximate; git history carries the real timesta
 | 5.2 | `deploy/vps/`: setup, deploy with automatic rollback, nginx snippet, systemd unit, nightly backup | ✅ PRs #16 and #17. Rehearsed on 2026-12-17 in throwaway Ubuntu 24.04 machines: setup, update, failed updates, rollback, restore, reboot |
 | 5.3 | Merge to `main` | ✅ 2026-12-17 |
 | 5.4 | Run `setup.sh --check`, then `setup.sh`, on the server | ✅ 2026-12-17, release `20261217-085829-13659be` |
-| 5.5 | Go through "Checks after going live" in 02-TRD §5.5 from outside, then record the date here | 🟡 2026-12-17: pages, files, API, access rules, headers, closed ports and the HR platform checked. Left: a real admin sign-in, a test nomination and the first nightly backup |
+| 5.5 | Go through "Checks after going live" in 02-TRD §5.5 from outside, then record the date here | 🟡 2026-12-17: pages, files, API, access rules, headers, closed ports and the HR platform checked. Admin sign-in confirmed the same day. Left: a test nomination and the first nightly backup |
 | 5.6 | Copy the backups off the server | ⬜ Destination not chosen |
 | 5.7 | Decide whether the per-address limits (30 nominations and 20 votes a minute) suit a whole office voting from one connection | ⬜ Before voting opens |
 
@@ -119,14 +119,14 @@ Independent of Phase 5; can run in parallel. Ordered by value. Items 6.1–6.6 w
 | 6.4 | ✅ | Rewrite `README.md` sections that still described OTP, 4-hour staff sessions and `data/`; refresh the structure tree | Misled new contributors | `README.md` (also documents `npm test`, CI and the rate limits) |
 | 6.5 | ✅ | Remove dead code: `src/lib/dataStore.ts`, `CitationStack`, `HeroVisual`, `ProcessDraw`, `ValuesBento`, `TiltCard`, `canvas-confetti` dependency | Smaller surface | Files and dependency removed. **Still open:** strip the OTP tables from `001` once every environment has run `003` (`db/migrations/001_awards.sql`) |
 | 6.6 | ✅ | Admin inspection dialog: show available LEGACY responses and add accessible dialog behavior | Reviewers needed the CSV to read full evaluations | Extracted to `src/components/NominationInspectionDialog.tsx`: dialog semantics, focus trap, Escape and backdrop close, focus returned to the opener |
-| 6.7 | 🟡 | Form accessibility: associate every label, make leaderboard cards buttons, table caption and `scope` | Done in Phase 6b, lands with it. See [Design Brief §9](04-UI-UX-Design-Brief.md#9-accessibility) | `/voting`, `/admin` |
-| 6.8 | 🟡 | Replace hex literals with `@theme` tokens; honour reduced motion everywhere | Done in Phase 6b: Tailwind's own palette is switched off and all motion is CSS | All pages, `layout.tsx` |
-| 6.9 | 🟡 | Remove the fixed "Current Stage" card; show the real voting state | Done in Phase 6b | `/admin`, `/finalists` |
+| 6.7 | ✅ | Form accessibility: associate every label, make leaderboard cards buttons, table caption and `scope` | Done in Phase 6b. See [Design Brief §9](04-UI-UX-Design-Brief.md#9-accessibility) | `/voting`, `/admin` |
+| 6.8 | ✅ | Replace hex literals with `@theme` tokens; honour reduced motion everywhere | Done in Phase 6b: Tailwind's own palette is switched off and all motion is CSS | All pages, `layout.tsx` |
+| 6.9 | ✅ | Remove the fixed "Current Stage" card; show the real voting state | Done in Phase 6b | `/admin`, `/finalists` |
 | 6.10 | 🟡 | Security headers (CSP, HSTS, frame-ancestors) and a `GET /api/health` endpoint | Proxy hardening and container health check | Headers: `deploy/vps/nginx-culture-portal.conf`, production only. Deploys check `/api/finalists/status`, so a separate health route has not been needed |
 | 6.11 | ⬜ | Purge expired `auth_sessions` on login or via a scheduled job | Table grows forever | `src/lib/auth.ts` or `scripts/` |
 | 6.12 | ⬜ | Decide on staff identity verification (magic link via a mail provider) or formally accept the risk in the PRD | [PRD §9.2](01-PRD.md#9-known-gaps-and-open-questions) | New provider integration if adopted |
 
-### Phase 6b — Redesign and saving 🟡
+### Phase 6b — Redesign and saving ✅
 
 Asked for on 2026-12-17: a look led by the Reach All Hub logo and its colours, no generic AI patterns, and no lost work on a poor connection.
 
@@ -135,7 +135,8 @@ Asked for on 2026-12-17: a look led by the Reach All Hub logo and its colours, n
 | Design system, all public pages, forms and admin pages ([04](04-UI-UX-Design-Brief.md)) | Built |
 | Drafts, automatic re-sending and the server's receipt ([03 §4](03-App-Flow.md#4-saving-and-recovery)) | Built, with tests |
 | Removed: 11 generated photographs (about 8.7 MB), `framer-motion`, `lucide-react`, the custom dropdown and the old motion components | Done; recoverable from git history |
-| Merge, then run the server update ([02-TRD §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) | Pending approval |
+| Merge, then run the server update ([02-TRD §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) | Done 2026-12-17: PR #19, release `20261217-100343-c3a3732`. Pages, files, fonts, access rules and a saved draft checked on the live site |
+| A name left on the home page without pressing its button is kept too ([03 §4](03-App-Flow.md#4-saving-and-recovery)) | Built, with a test; live after the next server update |
 
 No database migration and no new environment variables. The previous version can be put back with the rollback step in 02-TRD §5.5.
 
