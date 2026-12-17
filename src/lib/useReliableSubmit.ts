@@ -60,7 +60,7 @@ export function useReliableSubmit(path: string, storageKey: string, onAnswer: (a
     if (result.kind === "code-needed") {
       attempts.current = 0;
       remember(held);
-      setCodeFor(String(current.body.email ?? ""));
+      setCodeFor(String(current.body.email ?? current.body.voterEmail ?? ""));
       setPhase("code");
       return;
     }

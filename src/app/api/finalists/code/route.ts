@@ -25,8 +25,9 @@ export async function POST(request: Request) {
     if (issued.kind === "alreadySent") return NextResponse.json({ success: true, alreadySent: true });
     if (issued.kind === "tooMany") {
       const minutes = Math.ceil(issued.retryAfterSeconds / 60);
+      const when = minutes > 60 ? "tomorrow" : `in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
       return NextResponse.json(
-        { success: false, error: `Too many codes were requested for this address. Use the newest one, or try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.` },
+        { success: false, error: `Too many codes were requested for this address. Use the newest one, or try again ${when}.` },
         { status: 429, headers: { "Retry-After": String(issued.retryAfterSeconds) } },
       );
     }

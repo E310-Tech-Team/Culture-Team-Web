@@ -2,16 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import { bringIntoView } from "@/components/Delivery";
+import { NameLine } from "@/components/nominate/NameLine";
 import { shortAwardName } from "@/lib/awardsContent";
 import {
   CATCHPHRASE, CLIQUE, communityProblem, countComplete, departmentAfterRename, emptyNomination, isStarted, missingFrom,
-  nomineeLabel, peopleInDraft, REVIEW_STEP,
+  nomineeLabel, REVIEW_STEP, suggestionsFor,
   type CommunityNomination, type NominationDraft,
 } from "@/lib/nominationDraft";
+import type { Person } from "@/lib/people";
+import { AWARD_REASONS, toggleReason } from "@/lib/reasons";
 import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS } from "@/lib/types";
 
 type Props = {
   draft: NominationDraft;
+  /** HR's list without the person signed in. Empty until an admin uploads it. */
+  staff: readonly Person[];
+  /** The person signed in, when they are on that list. */
+  signer: Person | null;
   onChange: (change: Partial<NominationDraft>) => void;
   onSubmit: () => void;
   error: string;
@@ -19,9 +26,8 @@ type Props = {
 };
 
 const TOTAL = COMMUNITY_AWARD_CATEGORIES.length;
-const PEOPLE_LIST = "people-already-named";
 
-export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Props) {
+export function CommunityForm({ draft, staff, signer, onChange, onSubmit, error, onError }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [direction, setDirection] = useState(1);
   const { step } = draft;
@@ -30,7 +36,6 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
   const started = isStarted(category, draft.community[category]);
   const missing = missingFrom(category, draft.community[category]);
   const done = countComplete(draft);
-  const people = peopleInDraft(draft);
 
   const goTo = (next: number, message = "", change: Partial<NominationDraft> = {}) => {
     setDirection(next < step ? -1 : 1);
@@ -95,8 +100,6 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
 
   return (
     <form onSubmit={handleSubmit} noValidate className="gap-x-14 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <datalist id={PEOPLE_LIST}>{[...people.keys()].map((name) => <option key={name} value={name} />)}</datalist>
-
       <div className="mb-8 lg:sticky lg:top-26 lg:mb-0 lg:self-start">
         <p className="font-bold lg:mb-3">{done} of {TOTAL} done</p>
         <progress value={done} max={TOTAL} aria-label="Awards completed" className="mt-2 block h-2 w-full appearance-none border border-brand bg-paper lg:hidden [&::-moz-progress-bar]:bg-brand [&::-webkit-progress-bar]:bg-paper [&::-webkit-progress-value]:bg-brand" />
@@ -109,13 +112,14 @@ export function CommunityForm({ draft, onChange, onSubmit, error, onError }: Pro
 
       <div key={step} className="step-in min-w-0" style={{ "--from": `${direction * 24}px` } as React.CSSProperties}>
         {isReview ? (
-          <Review draft={draft} onChange={onChange} goTo={goTo} headingRef={heading} error={error} />
+          <Review draft={draft} signer={signer} onChange={onChange} goTo={goTo} headingRef={heading} error={error} />
         ) : (
           <Category
             key={category}
             category={category}
             number={step + 1}
             draft={draft}
+            staff={staff}
             headingRef={heading}
             onChange={(entry) => onChange({ community: { ...draft.community, [category]: entry } })}
           />
@@ -145,12 +149,15 @@ type CategoryProps = {
   category: (typeof COMMUNITY_AWARD_CATEGORIES)[number];
   number: number;
   draft: NominationDraft;
+  staff: readonly Person[];
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onChange: (entry: CommunityNomination) => void;
 };
 
-function Category({ category, number, draft, headingRef, onChange }: CategoryProps) {
+function Category({ category, number, draft, staff, headingRef, onChange }: CategoryProps) {
   const entry = draft.community[category];
+  const suggest = (member?: number) => ({ people: suggestionsFor(draft, staff, category, member), hasStaffList: staff.length > 0 });
+  const reasons = AWARD_REASONS[category] ?? [];
   const isCatchphrase = category === CATCHPHRASE;
   const setMember = (index: number, change: { name?: string; department?: string }) =>
     onChange({ ...entry, cliqueMembers: entry.cliqueMembers.map((member, at) => (at === index ? { ...member, ...change } : member)) });
@@ -158,6 +165,24 @@ function Category({ category, number, draft, headingRef, onChange }: CategoryPro
   const reason = (
     <div>
       <label htmlFor="nomination-reason" className="label">{isCatchphrase ? "What is the catchphrase?" : "Why them?"}</label>
+      {reasons.length > 0 && (
+        <div role="group" aria-labelledby="ready-reasons" className="mb-4">
+          <p id="ready-reasons" className="mb-3 text-muted">Tap any that fit, or write your own.</p>
+          <div className="flex flex-wrap gap-2">
+            {reasons.map((ready) => (
+              <button
+                key={ready}
+                type="button"
+                aria-pressed={entry.reason.includes(ready)}
+                onClick={() => onChange({ ...entry, reason: toggleReason(entry.reason, ready) })}
+                className="min-h-11 border-2 border-brand px-3 py-2 text-left text-sm font-semibold transition-transform duration-150 hover:bg-wash active:scale-[0.98] aria-pressed:inked"
+              >
+                {ready}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <textarea
         id="nomination-reason"
         maxLength={5000}
@@ -186,7 +211,10 @@ function Category({ category, number, draft, headingRef, onChange }: CategoryPro
                   id={`clique-name-${index}`}
                   label={`Member ${index + 1}`}
                   value={member.name}
-                  onChange={(name) => setMember(index, { name, department: departmentAfterRename(draft, category, name, index) })}
+                  onChange={(name) => setMember(index, { name, department: departmentAfterRename(draft, staff, category, name, index) })}
+                  {...suggest(index)}
+                  department={member.department}
+                  onPick={(person) => setMember(index, person)}
                 />
                 <div>
                   <label htmlFor={`clique-department-${index}`} className="label">Department</label>
@@ -211,7 +239,10 @@ function Category({ category, number, draft, headingRef, onChange }: CategoryPro
               id="nominee-name"
               label={isCatchphrase ? "Who says it?" : "Their name"}
               value={entry.nomineeName}
-              onChange={(nomineeName) => onChange({ ...entry, nomineeName, nomineeDepartment: departmentAfterRename(draft, category, nomineeName) })}
+              onChange={(nomineeName) => onChange({ ...entry, nomineeName, nomineeDepartment: departmentAfterRename(draft, staff, category, nomineeName) })}
+              {...suggest()}
+              department={entry.nomineeDepartment}
+              onPick={(person) => onChange({ ...entry, nomineeName: person.name, nomineeDepartment: person.department })}
             />
             <div className="max-w-md">
               <label htmlFor="nominee-department" className="label">
@@ -227,30 +258,9 @@ function Category({ category, number, draft, headingRef, onChange }: CategoryPro
   );
 }
 
-type NameLineProps = { id: string; label: string; value: string; onChange: (value: string) => void; placeholder?: string; suggest?: boolean };
-
-export function NameLine({ id, label, value, onChange, placeholder = "Full name", suggest = true }: NameLineProps) {
-  return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="font-bold">{label}</label>
-      <input
-        id={id}
-        list={suggest ? PEOPLE_LIST : undefined}
-        maxLength={200}
-        autoComplete="off"
-        autoCapitalize="words"
-        spellCheck={false}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        className="hand sign-here pt-1 text-[clamp(2rem,1.5rem+2vw,3.25rem)]"
-      />
-    </div>
-  );
-}
-
 type ReviewProps = {
   draft: NominationDraft;
+  signer: Person | null;
   onChange: Props["onChange"];
   goTo: (step: number) => void;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
@@ -266,7 +276,7 @@ function reviewNote(draft: NominationDraft): string {
   return `You have filled in ${done} of ${TOTAL} awards. You can send without the others, but each email sends one set, so you can't add them later.`;
 }
 
-function Review({ draft, onChange, goTo, headingRef, error }: ReviewProps) {
+function Review({ draft, signer, onChange, goTo, headingRef, error }: ReviewProps) {
   return (
     <>
       <h2 ref={headingRef} tabIndex={-1} className="wide text-title outline-none">Check, then send</h2>
@@ -293,13 +303,20 @@ function Review({ draft, onChange, goTo, headingRef, error }: ReviewProps) {
         })}
       </ul>
 
-      <div className="mt-10 grid items-end gap-x-6 gap-y-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <NameLine id="nominator-name" label="Signed by you" value={draft.nominatorName} onChange={(nominatorName) => onChange({ nominatorName })} placeholder="Your full name" suggest={false} />
-        <div>
-          <label htmlFor="nominator-department" className="label">Your department<span className="font-normal text-muted"> (optional)</span></label>
-          <input id="nominator-department" maxLength={160} autoComplete="organization" value={draft.nominatorDepartment} onChange={(event) => onChange({ nominatorDepartment: event.target.value })} className="field" />
+      {signer ? (
+        <div className="mt-10">
+          <p className="font-bold">Signed by you</p>
+          <p className="hand sign-here pt-1 text-[clamp(2rem,1.5rem+2vw,3.25rem)] wrap-anywhere">{signer.name}</p>
         </div>
-      </div>
+      ) : (
+        <div className="mt-10 grid items-end gap-x-6 gap-y-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <NameLine id="nominator-name" label="Signed by you" value={draft.nominatorName} onChange={(nominatorName) => onChange({ nominatorName })} placeholder="Your full name" />
+          <div>
+            <label htmlFor="nominator-department" className="label">Your department<span className="font-normal text-muted"> (optional)</span></label>
+            <input id="nominator-department" maxLength={160} autoComplete="organization" value={draft.nominatorDepartment} onChange={(event) => onChange({ nominatorDepartment: event.target.value })} className="field" />
+          </div>
+        </div>
+      )}
       <p className="mt-3 text-sm text-muted">Your name and work email are recorded with every nomination.</p>
 
       <div className="mt-8 space-y-4" aria-describedby={error ? "nomination-error" : undefined}>

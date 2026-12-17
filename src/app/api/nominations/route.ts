@@ -4,8 +4,14 @@ import { requireAdmin } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { COMMUNITY_AWARD_CATEGORIES, LEGACY_DEPARTMENTS } from "@/lib/types";
-import { isCompanyEmail, readCompanyEmail } from "@/lib/security";
+import { codeNeeded } from "@/lib/codeNeeded";
+import { exactPerson, sameName } from "@/lib/people";
+import { readJsonBody } from "@/lib/readJsonBody";
+import { readCompanyEmail } from "@/lib/security";
+import type { StaffRow } from "@/lib/staffFile";
+import { readActiveStaff } from "@/lib/staffList";
 import { hasSentNominations, isDuplicateError, nominationsAlreadySaved, nominationSourceId, readSubmissionId } from "@/lib/submissionReceipt";
+import { getProvenEmail } from "@/lib/voteProof";
 
 type CommunityNominationInput = {
   awardCategory: (typeof COMMUNITY_AWARD_CATEGORIES)[number];
@@ -13,6 +19,7 @@ type CommunityNominationInput = {
   nomineeDepartment: string;
   nominationReason: string;
   friendshipCliqueMembers: string;
+  nomineeEmails: string[];
 };
 type FriendshipCliqueMemberInput = {
   name: string;
@@ -38,16 +45,14 @@ async function answerIfAlreadySent(
   );
 }
 
-async function postCommunityNominations(body: Record<string, unknown>) {
-  const voterEmail = readCompanyEmail(body.voterEmail);
-  const nominatorName = typeof body.nominatorName === "string" ? body.nominatorName.trim() : "";
-  const nominatorDepartment = typeof body.nominatorDepartment === "string" ? body.nominatorDepartment.trim() : "";
+async function postCommunityNominations(body: Record<string, unknown>, voterEmail: string) {
+  const staff = await readActiveStaff();
+  const signer = staff.find(({ email }) => email === voterEmail);
+  const nominatorName = signer?.name ?? (typeof body.nominatorName === "string" ? body.nominatorName.trim() : "");
+  const nominatorDepartment = signer?.department ?? (typeof body.nominatorDepartment === "string" ? body.nominatorDepartment.trim() : "");
   const rawNominations = body.nominations;
   const submissionId = readSubmissionId(body.submissionId);
 
-  if (!voterEmail) {
-    return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
-  }
   if (!nominatorName || nominatorName.length > 160 || nominatorDepartment.length > 160) {
     return NextResponse.json({ success: false, error: "Enter your full name and a valid department." }, { status: 400 });
   }
@@ -61,6 +66,8 @@ async function postCommunityNominations(body: Record<string, unknown>) {
     return NextResponse.json({ success: false, error: "Choose someone for at least one award." }, { status: 400 });
   }
 
+  // Someone matched to the staff list is told apart by email. Otherwise the same name counts as the same person.
+  const isSelf = (person: StaffRow | undefined, name: string) => (person ? person.email === voterEmail : sameName(name, nominatorName));
   const seenCategories = new Set<string>();
   const nominations: CommunityNominationInput[] = [];
   for (const rawNomination of rawNominations) {
@@ -86,22 +93,29 @@ async function postCommunityNominations(body: Record<string, unknown>) {
       return NextResponse.json({ success: false, error: `Enter a valid nomination reason for ${awardCategory}.` }, { status: 400 });
     }
 
-    let resolvedNomineeName = nomineeName;
-    let resolvedNomineeDepartment = nomineeDepartment;
+    const nominee = exactPerson(staff, nomineeName, nomineeDepartment);
+    let nominees = nominee ? [nominee] : [];
+    let includesSelf = isSelf(nominee, nomineeName);
+    let resolvedNomineeName = nominee?.name ?? nomineeName;
+    let resolvedNomineeDepartment = nominee?.department || nomineeDepartment;
     let friendshipCliqueMembers = "";
     if (awardCategory === "Best Friendship Clique") {
       if (!Array.isArray(rawNomination.friendshipCliqueMembers) || rawNomination.friendshipCliqueMembers.length < 2) {
         return NextResponse.json({ success: false, error: "Add at least two clique members with their names and departments." }, { status: 400 });
       }
 
+      nominees = [];
       const members: FriendshipCliqueMemberInput[] = [];
       const memberNames = new Set<string>();
       for (const rawMember of rawNomination.friendshipCliqueMembers) {
         if (!isRecord(rawMember)) {
           return NextResponse.json({ success: false, error: "Each clique member must include a name and department." }, { status: 400 });
         }
-        const name = typeof rawMember.name === "string" ? rawMember.name.trim() : "";
-        const department = typeof rawMember.department === "string" ? rawMember.department.trim() : "";
+        const typedName = typeof rawMember.name === "string" ? rawMember.name.trim() : "";
+        const typedDepartment = typeof rawMember.department === "string" ? rawMember.department.trim() : "";
+        const member = exactPerson(staff, typedName, typedDepartment);
+        const name = member?.name ?? typedName;
+        const department = member?.department || typedDepartment;
         if (!name || name.length > 200 || !department || department.length > 160) {
           return NextResponse.json({ success: false, error: "Enter a valid full name and department for every clique member." }, { status: 400 });
         }
@@ -111,12 +125,21 @@ async function postCommunityNominations(body: Record<string, unknown>) {
         }
         memberNames.add(normalizedName);
         members.push({ name, department });
+        if (member) nominees.push(member);
+        includesSelf ||= isSelf(member, name);
       }
       resolvedNomineeName = members.map((member) => member.name).join(", ");
       resolvedNomineeDepartment = members.map((member) => member.department).join(", ");
       friendshipCliqueMembers = members.map((member) => `${member.name} — ${member.department}`).join("\n");
     } else if (!nomineeName || nomineeName.length > 200) {
       return NextResponse.json({ success: false, error: `Enter a valid nominee name for ${awardCategory}.` }, { status: 400 });
+    }
+
+    if (includesSelf) {
+      return NextResponse.json(
+        { success: false, error: `You can't nominate yourself for ${awardCategory}. If you mean a colleague with the same name, pick them from the list.` },
+        { status: 400 },
+      );
     }
 
     seenCategories.add(awardCategory);
@@ -126,6 +149,7 @@ async function postCommunityNominations(body: Record<string, unknown>) {
       nomineeDepartment: resolvedNomineeDepartment,
       nominationReason,
       friendshipCliqueMembers,
+      nomineeEmails: nominees.map(({ email }) => email),
     });
   }
 
@@ -145,8 +169,8 @@ async function postCommunityNominations(body: Record<string, unknown>) {
            award_track, award_category, nominee_name, nominee_department,
            nomination_reason, friendship_clique_members, selected_legacy_pillars,
            nominator_role, nominator_name, nominator_email, nominator_department,
-           is_anonymous, voter_email, legacy_responses, source_id
-         ) VALUES ('community', $1, $2, $3, $4, $5, '[]'::jsonb, 'staff', $6, $7, $8, FALSE, $7, '{}'::jsonb, $9)`,
+           is_anonymous, voter_email, legacy_responses, source_id, nominee_emails
+         ) VALUES ('community', $1, $2, $3, $4, $5, '[]'::jsonb, 'staff', $6, $7, $8, FALSE, $7, '{}'::jsonb, $9, $10)`,
         [
           nomination.awardCategory,
           nomination.nomineeName,
@@ -157,6 +181,7 @@ async function postCommunityNominations(body: Record<string, unknown>) {
           voterEmail,
           nominatorDepartment,
           nominationSourceId(submissionId, index),
+          nomination.nomineeEmails,
         ],
       );
     }
@@ -170,14 +195,10 @@ async function postCommunityNominations(body: Record<string, unknown>) {
   }
 }
 
-async function postLegacyNominations(body: Record<string, unknown>) {
-  const voterEmail = readCompanyEmail(body.voterEmail);
+async function postLegacyNominations(body: Record<string, unknown>, voterEmail: string) {
   const rawNominations = body.nominations;
   const submissionId = readSubmissionId(body.submissionId);
 
-  if (!voterEmail) {
-    return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
-  }
   if (body.acceptedRules !== true) {
     return NextResponse.json({ success: false, error: "Confirm the respectful nomination rules before submitting." }, { status: 400 });
   }
@@ -188,19 +209,22 @@ async function postLegacyNominations(body: Record<string, unknown>) {
     return NextResponse.json({ success: false, error: "Submit at least two LEGACY nominees." }, { status: 400 });
   }
 
+  const staff = await readActiveStaff();
   const seenNominees = new Set<string>();
-  const nominations: Array<{ nomineeName: string; nomineeDepartment: (typeof LEGACY_DEPARTMENTS)[number]; response: string }> = [];
+  const nominations: Array<{ nomineeName: string; nomineeDepartment: (typeof LEGACY_DEPARTMENTS)[number]; response: string; nomineeEmails: string[] }> = [];
   for (const rawNomination of rawNominations) {
     if (!isRecord(rawNomination)) {
       return NextResponse.json({ success: false, error: "Each LEGACY nominee must be a valid entry." }, { status: 400 });
     }
 
-    const nomineeName = typeof rawNomination.nomineeName === "string" ? rawNomination.nomineeName.trim() : "";
+    const typedName = typeof rawNomination.nomineeName === "string" ? rawNomination.nomineeName.trim() : "";
     const rawNomineeDepartment = typeof rawNomination.nomineeDepartment === "string"
       ? rawNomination.nomineeDepartment.trim()
       : "";
     const nomineeDepartment = LEGACY_DEPARTMENTS.find((department) => department === rawNomineeDepartment);
     const response = typeof rawNomination.response === "string" ? rawNomination.response.trim() : "";
+    const nominee = exactPerson(staff, typedName, rawNomineeDepartment);
+    const nomineeName = nominee?.name ?? typedName;
     if (
       !nomineeName ||
       nomineeName.length > 200 ||
@@ -215,7 +239,7 @@ async function postLegacyNominations(body: Record<string, unknown>) {
       return NextResponse.json({ success: false, error: "Each nominee can be submitted only once per department." }, { status: 400 });
     }
     seenNominees.add(normalizedNominee);
-    nominations.push({ nomineeName, nomineeDepartment, response });
+    nominations.push({ nomineeName, nomineeDepartment, response, nomineeEmails: nominee ? [nominee.email] : [] });
   }
 
   const pool = getPool();
@@ -250,8 +274,8 @@ async function postLegacyNominations(body: Record<string, unknown>) {
            award_track, award_category, nominee_name, nominee_department,
            nomination_reason, friendship_clique_members, selected_legacy_pillars,
            nominator_role, nominator_name, nominator_email, nominator_department,
-           is_anonymous, voter_email, legacy_responses, source_id
-         ) VALUES ('legacy', 'LEGACY Culture Champion', $1, $2, $3, '', '[]'::jsonb, $4, $5, $6, $7, FALSE, $6, $8::jsonb, $9)`,
+           is_anonymous, voter_email, legacy_responses, source_id, nominee_emails
+         ) VALUES ('legacy', 'LEGACY Culture Champion', $1, $2, $3, '', '[]'::jsonb, $4, $5, $6, $7, FALSE, $6, $8::jsonb, $9, $10)`,
         [
           nomination.nomineeName,
           nomination.nomineeDepartment,
@@ -262,6 +286,7 @@ async function postLegacyNominations(body: Record<string, unknown>) {
           rosterEntry.department || "",
           JSON.stringify({ guidingQuestionResponse: nomination.response }),
           nominationSourceId(submissionId, index),
+          nomination.nomineeEmails,
         ],
       );
     }
@@ -339,97 +364,14 @@ export async function POST(request: Request) {
   if (limited) return limited;
 
   try {
-    const body = await request.json();
-    if (!isRecord(body)) {
-      return NextResponse.json({ success: false, error: "A valid nomination request is required." }, { status: 400 });
-    }
-    if (body.awardTrack === "legacy") {
-      if (!Array.isArray(body.nominations)) {
-        return NextResponse.json({ success: false, error: "Submit at least two LEGACY nominees together." }, { status: 400 });
-      }
-      return await postLegacyNominations(body);
-    }
-    if (Array.isArray(body.nominations)) {
-      if (body.awardTrack !== undefined && body.awardTrack !== "community") {
-        return NextResponse.json({ success: false, error: "Choose a valid award track." }, { status: 400 });
-      }
-      return await postCommunityNominations(body);
-    }
-    if (body.awardTrack === "community") {
-      return NextResponse.json({ success: false, error: "Submit all community categories together at the final step." }, { status: 400 });
-    }
-    if (body.awardTrack !== "community") {
+    const body = await readJsonBody(request);
+    // The nominations belong to the proven address. The one in the request only says who filled them in.
+    const voterEmail = await getProvenEmail();
+    if (!voterEmail || readCompanyEmail(body.voterEmail) !== voterEmail) return codeNeeded();
+    if (body.awardTrack !== undefined && body.awardTrack !== "community" && body.awardTrack !== "legacy") {
       return NextResponse.json({ success: false, error: "Choose a valid award track." }, { status: 400 });
     }
-    const category = typeof body.awardCategory === "string" ? body.awardCategory.trim() : "";
-    const nomineeName = typeof body.nomineeName === "string" ? body.nomineeName.trim() : "";
-    const reason = typeof body.nominationReason === "string" ? body.nominationReason.trim() : "";
-    const voterEmail = typeof body.voterEmail === "string" ? body.voterEmail.trim().toLowerCase() : "";
-
-    if (!isCompanyEmail(voterEmail)) {
-      return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
-    }
-    if (body.isAnonymous === true) {
-      return NextResponse.json({ success: false, error: "Anonymous nominations are no longer accepted." }, { status: 400 });
-    }
-    if (!nomineeName || !reason) {
-      return NextResponse.json({ success: false, error: "Nominee name and a nomination reason are required." }, { status: 400 });
-    }
-    if (nomineeName.length > 200 || reason.length > 5000) {
-      return NextResponse.json({ success: false, error: "The nominee name or nomination reason exceeds the allowed length." }, { status: 400 });
-    }
-    if (typeof body.nominatorName !== "string" || !body.nominatorName.trim() || body.nominatorName.trim().length > 160) {
-      return NextResponse.json({ success: false, error: "Enter your full name." }, { status: 400 });
-    }
-    if (body.selfNomination === true) {
-      return NextResponse.json({ success: false, error: "Self-nominations are not allowed." }, { status: 400 });
-    }
-    if (body.acceptedRules !== true) {
-      return NextResponse.json({ success: false, error: "Confirm the respectful nomination rules before submitting." }, { status: 400 });
-    }
-    if (!COMMUNITY_AWARD_CATEGORIES.includes(category as (typeof COMMUNITY_AWARD_CATEGORIES)[number])) {
-      return NextResponse.json({ success: false, error: "Choose a valid community award category." }, { status: 400 });
-    }
-    if (
-      category === "Best Catchphrase of the Year" &&
-      (typeof body.nomineeDepartment !== "string" || !body.nomineeDepartment.trim())
-    ) {
-      return NextResponse.json({ success: false, error: "Enter the catchphrase speaker's department." }, { status: 400 });
-    }
-    if (category === "Best Friendship Clique" && !(typeof body.friendshipCliqueMembers === "string" && body.friendshipCliqueMembers.trim())) {
-      return NextResponse.json({ success: false, error: "Friendship Clique nominations require each member's name and department." }, { status: 400 });
-    }
-
-    const { rows } = await getPool().query(
-      `INSERT INTO nominations(
-         award_track, award_category, nominee_name, nominee_department,
-         nomination_reason, friendship_clique_members, selected_legacy_pillars,
-         nominator_role, nominator_name, nominator_email, nominator_department,
-         is_anonymous, voter_email, legacy_responses
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, $14::jsonb)
-       RETURNING id, created_at AS "createdAt"`,
-      [
-        "community",
-        category,
-        nomineeName,
-        typeof body.nomineeDepartment === "string" ? body.nomineeDepartment.trim() : "",
-        reason,
-        typeof body.friendshipCliqueMembers === "string" ? body.friendshipCliqueMembers.trim() : "",
-        "[]",
-        "staff",
-        body.nominatorName.trim(),
-        voterEmail,
-        typeof body.nominatorDepartment === "string" ? body.nominatorDepartment.trim() : "",
-        false,
-        voterEmail,
-        JSON.stringify({}),
-      ],
-    );
-
-    return NextResponse.json({
-      success: true,
-      nomination: { id: rows[0].id, createdAt: rows[0].createdAt },
-    }, { status: 201 });
+    return await (body.awardTrack === "legacy" ? postLegacyNominations(body, voterEmail) : postCommunityNominations(body, voterEmail));
   } catch (error) {
     if (isDuplicateError(error)) {
       return NextResponse.json({ success: false, error: "You have already submitted this nominee for this award and department." }, { status: 409 });

@@ -7,6 +7,8 @@ import {
   communityNomination,
   legacyNomination,
   loginAsAdmin,
+  nominate,
+  proveEmail,
   queryDatabase,
   staffEmail,
 } from "./helpers.mts";
@@ -17,9 +19,7 @@ interface CreatedEnvelope {
   submittedCount?: number;
 }
 
-function submit(body: Record<string, unknown>) {
-  return api<CreatedEnvelope>("/api/nominations", { method: "POST", body });
-}
+const submit = nominate<CreatedEnvelope>;
 
 describe("POST /api/nominations", () => {
   let adminCookie = "";
@@ -32,21 +32,23 @@ describe("POST /api/nominations", () => {
     await addRosterMember(adminCookie, { email: managerEmail, role: "manager", displayName: "Active Manager" });
     await addRosterMember(adminCookie, { email: staffRosterEmail, role: "staff", displayName: "Roster Staff" });
     await addRosterMember(adminCookie, { email: retiredManagerEmail, role: "manager", displayName: "Retired Manager" });
-    const deactivate = await api("/api/admin/roster", {
-      method: "PATCH",
-      cookie: adminCookie,
-      body: { email: retiredManagerEmail, active: false },
-    });
-    assert.equal(deactivate.status, 200);
   });
 
   describe("company-email gate", () => {
-    it("rejects addresses outside @r4cglobal.org (400)", async () => {
-      for (const voterEmail of ["someone@gmail.com", "someone@r4cglobal.org.evil.com", "someone@r4cglobal.com", "someone+2@r4cglobal.org", ""]) {
-        const result = await submit(communityNomination({ voterEmail }));
-        assert.equal(result.status, 400, `expected ${JSON.stringify(voterEmail)} to be rejected`);
-        assert.equal(result.body.success, false);
+    it("asks for a code first, and saves nothing for an address this browser has not proven (401)", async () => {
+      const someone = staffEmail("unproven");
+      const cookie = await proveEmail(staffEmail("proven"));
+      for (const attempt of [
+        { body: communityNomination({ voterEmail: someone }) },
+        { body: communityNomination({ voterEmail: someone }), cookie },
+        { body: legacyNomination({ voterEmail: managerEmail }), cookie },
+        { body: communityNomination({ voterEmail: "someone@gmail.com" }), cookie },
+      ]) {
+        const result = await api<{ codeNeeded?: boolean }>("/api/nominations", { method: "POST", ...attempt });
+        assert.equal(result.status, 401, JSON.stringify(result.body));
+        assert.equal(result.body.codeNeeded, true);
       }
+      assert.deepEqual(await queryDatabase("SELECT 1 FROM nominations WHERE voter_email = $1", [someone]), []);
     });
 
     it("matches the company domain case-insensitively (201)", async () => {
@@ -130,11 +132,19 @@ describe("POST /api/nominations", () => {
       }));
       assert.equal(missing.status, 400);
 
+      const withSelf = await submit(communityNomination({
+        awardCategory: "Best Friendship Clique",
+        nominatorName: "Grace Hopper",
+        friendshipCliqueMembers: [{ name: "Ada Lovelace", department: "Engineering" }, { name: "grace  hopper", department: "Operations" }],
+      }));
+      assert.equal(withSelf.status, 400);
+      assert.match(withSelf.body.error ?? "", /yourself/);
+
       const listed = await submit(communityNomination({
         awardCategory: "Best Friendship Clique",
         friendshipCliqueMembers: [
           { name: "Ada Lovelace", department: "Engineering" },
-          { name: "Grace Hopper", department: "Operations" },
+          { name: "Katherine Johnson", department: "Operations" },
         ],
       }));
       assert.equal(listed.status, 201, JSON.stringify(listed.body));
@@ -179,9 +189,11 @@ describe("POST /api/nominations", () => {
       assert.equal(result.status, 403);
     });
 
-    it("rejects a LEGACY nomination from a deactivated manager (403)", async () => {
-      const result = await submit(legacyNomination({ voterEmail: retiredManagerEmail }));
-      assert.equal(result.status, 403);
+    it("rejects a LEGACY nomination from a manager who was turned off after signing in (401)", async () => {
+      const cookie = await proveEmail(retiredManagerEmail);
+      assert.equal((await api("/api/admin/roster", { method: "PATCH", cookie: adminCookie, body: { email: retiredManagerEmail, active: false } })).status, 200);
+      const result = await api("/api/nominations", { method: "POST", cookie, body: legacyNomination({ voterEmail: retiredManagerEmail }) });
+      assert.equal(result.status, 401);
     });
 
     it("rejects a LEGACY nomination filed under a community category (400)", async () => {
@@ -230,6 +242,77 @@ describe("POST /api/nominations", () => {
         ],
       }));
       assert.equal(missingResponse.status, 400);
+    });
+  });
+
+  describe("people on the staff list", () => {
+    const stored = async (email: string, award = "Foodie of the Year") => (await queryDatabase(
+      "SELECT nominee_name, nominee_department, nominee_emails, nominator_name, nominator_department FROM nominations WHERE voter_email = $1 AND award_category = $2",
+      [email, award],
+    ))[0];
+    const ada = { email: staffEmail("ada"), role: "staff", displayName: "Adá Linked", department: "Finance" } as const;
+    const twinInMusic = { email: staffEmail("twin-music"), role: "staff", displayName: "Twin Name", department: "Music" } as const;
+    const twinInMedia = { email: staffEmail("twin-media"), role: "staff", displayName: "Twin Name", department: "Media" } as const;
+
+    before(async () => {
+      for (const member of [ada, twinInMusic, twinInMedia]) await addRosterMember(adminCookie, member);
+    });
+
+    it("links a nominee to their staff record, spelled the way HR spells it", async () => {
+      const voterEmail = staffEmail("links");
+      assert.equal((await submit(communityNomination({ voterEmail, nomineeName: " ada  LINKED ", nomineeDepartment: "" }))).status, 201);
+      const row = await stored(voterEmail);
+      assert.deepEqual([row.nominee_name, row.nominee_department, row.nominee_emails], [ada.displayName, ada.department, [ada.email]]);
+    });
+
+    it("links every clique member who is on the list", async () => {
+      const voterEmail = staffEmail("links-clique");
+      const friendshipCliqueMembers = [{ name: "Ada Linked", department: "Finance" }, { name: "Somebody Else", department: "Choir" }];
+      assert.equal((await submit(communityNomination({ voterEmail, awardCategory: "Best Friendship Clique", friendshipCliqueMembers }))).status, 201);
+      assert.deepEqual((await stored(voterEmail, "Best Friendship Clique")).nominee_emails, [ada.email]);
+    });
+
+    it("tells people with the same name apart by department, and guesses at nobody", async () => {
+      const voterEmail = staffEmail("links-twin");
+      assert.equal((await submit(communityNomination({ voterEmail, nomineeName: "Twin Name", nomineeDepartment: "Media" }))).status, 201);
+      assert.deepEqual((await stored(voterEmail)).nominee_emails, [twinInMedia.email]);
+      const unsure = staffEmail("links-unsure");
+      assert.equal((await submit(communityNomination({ voterEmail: unsure, nomineeName: "Twin Name", nomineeDepartment: "" }))).status, 201);
+      assert.deepEqual((await stored(unsure)).nominee_emails, []);
+    });
+
+    it("lets someone nominate a colleague with their own name, but not leave it unclear which of them is meant", async () => {
+      const unclear = await submit(communityNomination({ voterEmail: twinInMusic.email, nomineeName: "Twin Name", nomineeDepartment: "" }));
+      assert.equal(unclear.status, 400);
+      assert.match(unclear.body.error ?? "", /yourself/);
+      assert.equal((await submit(communityNomination({ voterEmail: twinInMusic.email, nomineeName: "Twin Name", nomineeDepartment: "Media" }))).status, 201);
+      assert.deepEqual((await stored(twinInMusic.email)).nominee_emails, [twinInMedia.email]);
+    });
+
+    it("keeps a name that is not on the list as it was typed", async () => {
+      const voterEmail = staffEmail("links-none");
+      assert.equal((await submit(communityNomination({ voterEmail, nomineeName: "New Starter" }))).status, 201);
+      const row = await stored(voterEmail);
+      assert.deepEqual([row.nominee_name, row.nominee_emails], ["New Starter", []]);
+    });
+
+    it("signs with the name on the list, whatever was typed, and refuses a nomination for oneself", async () => {
+      const voter = { email: staffEmail("signer"), role: "manager", displayName: "Signer Person", department: "Logistics" } as const;
+      await addRosterMember(adminCookie, voter);
+      const self = await submit(communityNomination({ voterEmail: voter.email, nominatorName: "Someone Else", nomineeName: "signer person" }));
+      assert.equal(self.status, 400);
+      assert.match(self.body.error ?? "", /yourself/);
+      const asMember = [{ name: "Signer Person", department: "Logistics" }, { name: "Ada Linked", department: "Finance" }];
+      assert.equal((await submit(communityNomination({ voterEmail: voter.email, awardCategory: "Best Friendship Clique", friendshipCliqueMembers: asMember }))).status, 400);
+
+      assert.equal((await submit(communityNomination({ voterEmail: voter.email, nominatorName: "Someone Else" }))).status, 201);
+      const row = await stored(voter.email);
+      assert.deepEqual([row.nominator_name, row.nominator_department], [voter.displayName, voter.department]);
+
+      assert.equal((await submit(legacyNomination({ voterEmail: voter.email, nomineeName: "Ada Linked" }))).status, 201);
+      const [legacy] = await queryDatabase(
+        "SELECT nominee_name, nominee_department, nominee_emails FROM nominations WHERE voter_email = $1 AND award_track = 'legacy' AND nominee_emails <> '{}'", [voter.email]);
+      assert.deepEqual(legacy, { nominee_name: ada.displayName, nominee_department: "FINANCE", nominee_emails: [ada.email] });
     });
   });
 

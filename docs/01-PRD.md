@@ -17,7 +17,7 @@ The Culture Team Portal is the public website and voting system for Reach All Hu
 - submit nominations, and
 - vote on the finalist ballot once the Culture Team publishes it.
 
-Behind the public pages sits an admin portal where the Culture Team collates nominations, exports them to a spreadsheet, maintains the manager roster, configures the finalist ballot and opens or closes voting. Admin access requires an allowlisted address and the server-side temporary password.
+Behind the public pages sits an admin portal where the Culture Team collates nominations, exports them to a spreadsheet, maintains the staff list, configures the finalist ballot and opens or closes voting. Admin access requires an allowlisted address and the server-side temporary password.
 
 ### 1.1 The two award tracks
 
@@ -35,13 +35,13 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 1. **One source of truth for the awards.** Every staff member can read the same rules, categories and timeline.
 2. **Low-friction participation.** One award at a time, no account, and nothing is lost when the page closes or the connection drops.
 3. **Fair and auditable collation.** Every submission is stored with its track, category, timestamps and submitter role, exportable to CSV for the Culture Team.
-4. **Controlled finalist voting.** The ballot is invisible until an admin publishes it, each person proves their address with an emailed code and votes once, and voting can be closed again.
-5. **Respectful by design.** Nominators must confirm the nomination is appreciative rather than mocking; self-nominations are rejected; current community nominations are not anonymous and record the submitter's name and entered work email.
+4. **Controlled finalist voting.** The ballot is invisible until an admin publishes it, each person votes once from an address they have proven, and voting can be closed again.
+5. **Respectful by design.** Nominators must confirm the nomination is appreciative rather than mocking; self-nominations are rejected; current community nominations are not anonymous and record the submitter's name and proven work email.
 
 ## 3. Non-goals (as of this version)
 
-- No HR integration. The awards are explicitly separate from appraisals, promotions or salary.
-- No staff accounts or passwords. Voters prove their address with a one-time code; nominators do not (see §7 and §9.1).
+- No live link to HR. An admin uploads the staff file HR's directory exports, and only names, work emails and departments are kept. The awards are explicitly separate from appraisals, promotions or salary.
+- No staff accounts or passwords. People prove their work email with one emailed code and stay signed in on that device for 30 days (see §7).
 - No email other than that code. No announcements, reminders or receipts.
 - No public results page. Winners are announced at the end-of-year party, not on the portal.
 - No multi-tenant or multi-year support. One ballot, one awards cycle, one organisation.
@@ -62,10 +62,12 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F1 | Landing page: write a name onto an award, the 14 awards, the LEGACY letters, the house rules | ✅ Built | `/` |
 | F2 | How it works: how to take part, the pillars, choosing the Champion, guidelines | ✅ Built | `/about`, one page with a side index |
 | F3 | Awards overview page listing both tracks and all 14 categories | ✅ Built | `/nominate` |
-| F4 | Staff email gate (`@r4cglobal.org` pattern) before nominating or voting | ✅ Built | Client and server both validate the pattern |
-| F4a | A 6-digit code emailed to the address before a finalist vote | ✅ Built | Decided 2026-12-17: voting only. Sent from the HR platform's mailbox ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) |
+| F4 | Company email only (`@r4cglobal.org` pattern) for nominating and voting | ✅ Built | Client and server both validate the pattern |
+| F4a | A 6-digit code emailed to the address, once for each device, then signed in for 30 days | ✅ Built | Since 2026-12-17 it covers nominating as well as voting, because the staff list must not be public. Sign out is on both pages for shared devices. Sent from the HR platform's mailbox ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) |
 | F5 | Community nomination form for all categories, reasons, clique members and rules acknowledgement | ✅ Built | `/voting`; everything is sent together, and anonymous or self-nominations are not accepted |
 | F5a | Skip any award where you don't know who to nominate | ✅ Built | Asked for by staff, 2026-12-17. At least one award is needed |
+| F5b | Suggest colleagues after two letters, and fill in their department | ✅ Built | From the uploaded staff list, on both nomination forms. A name that is not on the list can still be typed |
+| F5c | Ready-made reasons to tap for every award except Best Catchphrase | ✅ Built | `src/lib/reasons.ts`. They go into the reason box, where they can be edited |
 | F6 | LEGACY nomination form for multiple nominees with departments and evidence-based responses, manager-only | ✅ Built | Server checks roster role `manager` and active |
 | F7 | Nominations, ballots and unsaved ballot edits kept on the device | ✅ Built | 14 days, survives closing the browser; see [03 §4](03-App-Flow.md#4-saving-and-recovery) |
 | F7a | A submission is delivered once however poor the connection | ✅ Built | Re-sent automatically with the same id; the server records it once |
@@ -73,7 +75,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F9 | Admin sign-in with an allowlisted email and temporary shared password | ✅ Built | Server-side password; HttpOnly cookie, 8-hour database session |
 | F10 | Admin collation: who is leading each award, full ranking per award, searchable table, inspection dialog | ✅ Built | Accessible dialog shows nomination metadata and available LEGACY responses |
 | F11 | CSV export of all nominations, spreadsheet-safe | ✅ Built | UTF-8 BOM, formula-injection guard |
-| F12 | Staff roster management (add or update, deactivate, reactivate) | ✅ Built | `/admin/ballot` |
+| F12 | Staff list: upload HR's directory file, add or correct one person, make someone a manager, turn someone off | ✅ Built | `/admin/ballot`. The file is read in the admin's browser, so phone numbers and staff numbers never reach the server |
 | F13 | Finalist ballot editor: title, instructions, categories, finalists with photo URL, enable or disable | ✅ Built | Locked while the ballot is live; suggests the most nominated people for each award |
 | F14 | Publish or close the finalist ballot with readiness check | ✅ Built | Every enabled category needs 2+ active finalists |
 | F14a | Closing dates for nominating and voting, set by an admin and shown to staff until the day is over | ✅ Built | Information only: nothing opens or closes by itself |
@@ -97,8 +99,11 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 - As a staff member on a poor connection, I can press send once and trust that it arrives, and is not counted twice.
 - As a staff member, once voting opens I can pick one finalist in each category and submit a single ballot.
 - As a staff member, if I try to vote twice I am told my ballot was already recorded.
-- As a staff member, I confirm a code sent to my work email before I vote, so nobody can vote in my name.
-- As a staff member, if that confirmation runs out before my ballot arrives, I confirm again and the same ballot is sent.
+- As a staff member, I type two letters of a colleague's name, pick them, and their department is filled in.
+- As a staff member, I can tap a ready-made reason instead of writing one.
+- As a staff member, I confirm one code sent to my work email, so nobody can nominate or vote in my name, and I am not asked again on my phone for 30 days.
+- As someone on a shared computer, I can sign out, the next person never sees my nominations or my ballot, and my unsent nominations are there when I sign in again.
+- As a staff member, if that confirmation runs out before my nominations or ballot arrive, I confirm again and the same thing is sent.
 
 **Manager**
 
@@ -110,7 +115,8 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 - As an admin, I sign in using an email on the configured allowlist and stay signed in for the working day.
 - As an admin, I see totals, the top nominee and a leaderboard, and can filter submissions by track, category, nominee or free text.
 - As an admin, I can download every nomination as a CSV that opens cleanly in Excel or Google Sheets.
-- As an admin, I can add managers to the roster so they can submit LEGACY nominations, and deactivate anyone who leaves.
+- As an admin, I can upload the file HR exports instead of typing everyone in, and I am told which lines could not be used.
+- As an admin, I can make someone on the list a manager so they can submit LEGACY nominations, and turn off anyone who leaves, which also signs them out.
 - As an admin, I can build the finalist ballot from the collated nominations, publish it when ready, watch vote totals, and close it.
 - As an admin, I can move a closing date at any time, including while voting is open.
 - As an admin, I cannot accidentally edit finalists while voting is live; I must close the ballot first.
@@ -120,17 +126,21 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | Rule | Enforced where |
 |---|---|
 | Staff addresses must match `^[a-z0-9._-]{1,64}@r4cglobal\.org$` (case-insensitive). No `+` or `%`: mail for `ada+1@` reaches `ada@`, and some servers pass `ada%example.com@` on to `ada@example.com`, so one person could have many votes | Client (`StaffEmailGate`) and every public API |
-| The finalist ballot is shown to, and a vote accepted from, only a browser that entered the code sent to the address. The vote is recorded for that address, never for one in the request | `GET /api/finalists`, `POST /api/finalists/vote` → 401 |
-| A code has 6 digits, works for 10 minutes, for 5 tries, once, and only in the browser that asked for it. At most 5 codes an hour per address. Entering it is good for 60 minutes | `src/lib/voteProof.ts` |
+| The staff list and the finalist ballot are shown to, and nominations and votes accepted from, only a browser that entered the code sent to the address. They are recorded for that address, never for one in the request | `GET /api/staff`, `POST /api/nominations`, `GET /api/finalists`, `POST /api/finalists/vote` → 401 |
+| Colleagues see names and departments only, never email addresses | `GET /api/staff` |
+| A nominee on the staff list is linked to their record and stored as HR spells them. If two people share a name, the department decides; if that does not settle it, nobody is linked | `POST /api/nominations`, `src/lib/people.ts` |
+| Someone on the staff list signs with the name on it | `POST /api/nominations` |
+| A code has 6 digits, works for 10 minutes, for 5 tries, once, and only in the browser that asked for it. At most 5 codes an hour and 20 a day per address. Entering it signs that browser in for 30 days, until the person signs out or an admin turns them off | `src/lib/voteProof.ts` |
 | One community set and one LEGACY set of nominations per email | `POST /api/nominations` → 409 |
 | Nominee name ≤ 200 chars; reason ≤ 5000 chars; nominator name ≤ 160 chars | `POST /api/nominations` |
 | An award with nothing written for it is skipped. One that is started must be finished or cleared, so it is never left out by accident | Client |
-| Self-nominations are rejected | Client and API |
+| Self-nominations are rejected: by staff record when the nominee is on the list, otherwise by name. A colleague who shares the name has to be picked from the list | Client and API |
+| An address that is turned off in the staff list cannot sign in, even while its mailbox still works | `POST /api/finalists/code/verify` → 403 |
 | Rules acknowledgement checkbox is mandatory | Client and API |
 | LEGACY track: at least two nominees, each with a name, approved department and evidence-based response; submitter must be an **active manager** in `staff_roster` | API (403 if not a manager) |
 | Community track: at least one of the 14 categories, and at most one nomination in each; "Best Friendship Clique" requires at least two members with names and departments | API |
 | One nomination per (voter email, track, category, nominee name), case- and whitespace-insensitive | Database unique index → 409 |
-| Community nominations cannot be anonymous; current submissions record the nominator's name and entered work email | API |
+| Community nominations cannot be anonymous; current submissions record the nominator's name and proven work email | API |
 | Admin sign-in requires an address in `ADMIN_EMAILS` and the server-side `ADMIN_ACCESS_PASSWORD`; successful sign-in creates an 8-hour session | `POST /api/auth/login` |
 | Admin sessions expire after 8 hours; cookie is HttpOnly, SameSite=Lax, Secure in production | `src/lib/auth.ts` |
 | Ballot can only go live when there is 1+ enabled category and every enabled category has 2+ active finalists | `PATCH /api/admin/ballot` |
@@ -154,7 +164,10 @@ None of these are instrumented in the code today; they are **Proposed** measures
 
 ## 9. Known gaps and open questions
 
-1. **Nominators are not verified (accepted 2026-12-17).** Votes need a code; nominations do not. Someone who types a colleague's address uses up that colleague's one set, and there is no admin tool to remove it: it takes a database change by the maintainer.
+1. **A code proves a mailbox, not a person.**
+   - **No undo for a sent set.** There is no admin tool to remove a set of nominations: it takes a database change by the maintainer.
+   - **A signed-in device is trusted for 30 days.** Whoever picks up an unlocked phone, or a shared computer nobody signed out of, can read that person's unsent choices and send them. Both pages name who is signed in and offer to sign out.
+   - **The staff list is only as fresh as the last upload.** A new starter is missing, and someone who left is still suggested, until an admin uploads again or turns them off.
    - **A mailbox is a vote.** A shared mailbox such as a team address can vote once too, and the portal cannot tell it from a person's. Compare the addresses in `finalist_votes` with the staff list if a result is close.
    - **Codes can be used up.** Asking five times for a colleague's address blocks new codes for it for up to an hour. Nothing is lost: the newest code still works in the browser that asked, and the address is free again afterwards.
 2. **Hard-coded stage copy.** The admin dashboard's "Current Stage: Collation Phase" card is static text, not derived from ballot state.

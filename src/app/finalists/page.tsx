@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { flushSync } from "react-dom";
 import { ClosingDays } from "@/components/ClosingDays";
 import { focusOnArrival, HoldingNotice, SavedNote } from "@/components/Delivery";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { SignOut } from "@/components/SignOut";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
 import { Steps } from "@/components/Steps";
 import { withBasePath } from "@/lib/basePath";
-import { requestJson } from "@/lib/requestJson";
+import { RequestError, requestJson } from "@/lib/requestJson";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/savedDraft";
 import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS } from "@/lib/types";
 import { useReliableSubmit, type Answer } from "@/lib/useReliableSubmit";
@@ -41,8 +43,11 @@ function choicesOnBallot(ballot: Ballot, choices: Record<string, string>): Recor
 }
 
 export default function FinalistsPage() {
+  const router = useRouter();
   const [isLive, setIsLive] = useState<boolean | null>(null);
   const [statusError, setStatusError] = useState("");
+  /** Whether we have looked if this person is signed in already, so the email step does not flash past. */
+  const [hasTriedToOpen, setHasTriedToOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [ballot, setBallot] = useState<Ballot | null>(null);
   const [choices, setChoices] = useState<Record<string, string>>({});
@@ -53,8 +58,9 @@ export default function FinalistsPage() {
   const [submitted, setSubmitted] = useState<{ editsLeftOut: boolean } | null>(null);
   const form = useRef<HTMLFormElement>(null);
 
-  const openBallot = useCallback(async (staffEmail: string) => {
+  const openBallot = useCallback(async () => {
     const data = await requestJson("/api/finalists");
+    const staffEmail = String(data.email);
     const loaded = data.ballot as Ballot | null;
     setIsLive(data.isLive === true);
     if (data.isLive !== true || !loaded) return;
@@ -62,6 +68,7 @@ export default function FinalistsPage() {
     setError("");
     setEmail(staffEmail);
     setBallot(loaded);
+    setChecking(false);
     setChoices(saved?.email === staffEmail ? choicesOnBallot(loaded, saved.choices) : {});
   }, []);
 
@@ -78,7 +85,6 @@ export default function FinalistsPage() {
 
   useEffect(() => {
     const first = window.setTimeout(() => {
-      // The email is asked for again, so a shared computer never opens on someone else's choices.
       setHasSavedChoices(Object.keys(readSavedBallot()?.choices ?? {}).length > 0);
       void refreshStatus();
     }, 0);
@@ -88,6 +94,19 @@ export default function FinalistsPage() {
       window.clearInterval(interval);
     };
   }, [refreshStatus]);
+
+  // Someone still signed in on this device goes straight to their ballot.
+  useEffect(() => {
+    if (!isLive) return;
+    const first = window.setTimeout(() => {
+      openBallot()
+        .catch((openError: unknown) => {
+          if (!(openError instanceof RequestError && openError.status === 401)) setError(openError instanceof Error ? openError.message : "Unable to open the ballot.");
+        })
+        .finally(() => setHasTriedToOpen(true));
+    }, 0);
+    return () => window.clearTimeout(first);
+  }, [isLive, openBallot]);
 
   const forgetDraft = useCallback(() => {
     try {
@@ -184,7 +203,10 @@ export default function FinalistsPage() {
                 ? "Your first attempt had already reached us before the connection dropped, so those choices count. The changes you made afterwards were not added."
                 : "Winners stay private until the official announcement."}
             </p>
-            <Link href="/" className="btn mt-8">Back to home</Link>
+            <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
+              <Link href="/" className="btn">Back to home</Link>
+              <SignOut label="Sharing this device? Sign out" onDone={() => router.push("/")} />
+            </div>
           </section>
         ) : isLive && ballot && checking && !unanswered ? (
           <CheckChoices ballot={ballot} choices={choices} email={email} onChange={changeChoice} onCast={castBallot} />
@@ -194,7 +216,8 @@ export default function FinalistsPage() {
             <p className="mt-6 max-w-[60ch] text-lead text-muted">{ballot.instructions}</p>
             <div className="mt-6">
               <p className="font-bold">Voting as {email}</p>
-              <SavedNote failed={saveFailed} onClear={() => { delivery.discard(); forgetDraft(); setBallot(null); setEmail(""); }} />
+              <SavedNote failed={saveFailed} onClear={() => { delivery.discard(); forgetDraft(); }} />
+              <SignOut onDone={() => { setHasSavedChoices(chosen > 0); setBallot(null); setEmail(""); setChoices({}); setError(""); }} />
             </div>
 
             <div className="mt-12">
@@ -210,11 +233,11 @@ export default function FinalistsPage() {
               <button type="submit" className="btn">Check your choices</button>
             </div>
           </form>
-        ) : isLive ? (
+        ) : isLive && hasTriedToOpen ? (
           <>
             <h1 className="wide max-w-[14ch] text-display">Finalist voting is open</h1>
             <Steps items={[
-              "Enter your work email, then the code we send you. It stops anyone voting in your name.",
+              "Enter your work email, then the code we send you. It stops anyone voting in your name. After that you stay signed in on this device.",
               "Choose one finalist in every category, and check your choices.",
               "Cast your ballot. You get one, and it can't be changed afterwards.",
             ]} />
@@ -222,15 +245,15 @@ export default function FinalistsPage() {
             {hasSavedChoices && <p className="mt-6 max-w-[56ch] text-muted">If you started on this device, enter the same email to pick up where you left off.</p>}
             {/* A ballot kept from an earlier visit can be refused before this one is open. */}
             {error && <p role="alert" className="error mt-10 max-w-[52ch]">{error}</p>}
-            <div className="mt-10"><StaffEmailGate withCode onContinue={openBallot} /></div>
+            <div className="mt-10"><StaffEmailGate onContinue={openBallot} /></div>
           </>
         ) : (
           <section aria-live="polite">
             <h1 className="wide max-w-[14ch] text-display">
-              {statusError ? "We can't reach the ballot" : isLive === null ? "Checking the ballot" : "Finalist voting is closed"}
+              {statusError ? "We can't reach the ballot" : isLive === false ? "Finalist voting is closed" : "Checking the ballot"}
             </h1>
             <p role={statusError ? "alert" : undefined} className="mt-6 max-w-[52ch] text-lead text-muted">
-              {statusError || (isLive === null ? "One moment." : "HR will open it once the finalists are ready. This page opens by itself when that happens.")}
+              {statusError || (isLive !== false ? "One moment." : "HR will open it once the finalists are ready. This page opens by itself when that happens.")}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               {statusError && <button type="button" onClick={() => void refreshStatus()} className="btn">Try again</button>}
