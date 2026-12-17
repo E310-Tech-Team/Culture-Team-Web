@@ -8,6 +8,8 @@
 
 ## 1. Screen inventory
 
+Routes are written from the app's root. In production everything sits under `/culture`, so `/about` is `https://ethree10hr.com/culture/about`.
+
 | Route | File | Audience | Purpose | Data calls |
 |---|---|---|---|---|
 | `/` | `src/app/page.tsx` | Everyone | Landing: parallax hero, rotating value words, LEGACY showcase, three purpose cards, recognition feature, nomination CTA | None |
@@ -196,7 +198,7 @@ Roster management on the same page: **Add / update** does an upsert keyed by ema
 |---|---|---|
 | `/voting` | Whole form draft including the gated email | `sessionStorage` key `culture-awards:nomination-draft:v1`; cleared when the tab closes; validated on read and discarded if malformed |
 | `/finalists` | `isLive` polled every 15 s; email and ballot reset to the locked state if the poll says closed | Memory only |
-| `/admin`, `/admin/ballot` | Signed-in state derived from `GET /api/auth/me` on load | Cookie `culture_session` (8 h) |
+| `/admin`, `/admin/ballot` | Signed-in state derived from `GET /api/auth/me` on load | Cookie `culture_session` (8 h), limited to the base path |
 
 ## 5. Error and edge states by screen
 

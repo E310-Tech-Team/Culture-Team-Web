@@ -16,6 +16,7 @@ import {
   Trophy,
   ChevronRight,
 } from "lucide-react";
+import { withBasePath } from "@/lib/basePath";
 
 export default function HomePage() {
   const { scrollY } = useScroll();
@@ -31,7 +32,7 @@ export default function HomePage() {
         {/* ========================================================================= */}
         <section
           className="relative min-h-[calc(100vh-4rem)] min-h-[calc(100svh-4rem)] sm:min-h-[calc(100vh-5rem)] sm:min-h-[calc(100svh-5rem)] flex flex-col justify-center py-12 sm:py-20 md:py-24 border-b border-[#1E2D42] overflow-hidden bg-[#091420] bg-cover bg-center"
-          style={{ backgroundImage: "url('/images/hero-african-team.jpg')" }}
+          style={{ backgroundImage: `url('${withBasePath("/images/hero-african-team.jpg")}')` }}
         >
           {/* Full Screen Background Image with Smooth Parallax Depth */}
           <motion.div
@@ -39,7 +40,7 @@ export default function HomePage() {
             className="absolute inset-0 z-0 scale-105"
           >
             <Image
-              src="/images/hero-african-team.jpg"
+              src={withBasePath("/images/hero-african-team.jpg")}
               alt="Reach All Hub Culture Team collaborating in modern office"
               fill
               priority
@@ -246,7 +247,7 @@ export default function HomePage() {
             >
               <div className="lg:col-span-6 relative h-52 sm:h-72 md:h-80 w-full overflow-hidden group">
                 <Image
-                  src="/images/team-recognition-celebration.jpg"
+                  src={withBasePath("/images/team-recognition-celebration.jpg")}
                   alt="African Corporate Team Applauding a Colleague"
                   fill
                   unoptimized
@@ -307,12 +308,12 @@ export default function HomePage() {
         {/* ========================================================================= */}
         <section
           className="py-12 sm:py-16 md:py-20 text-white relative overflow-hidden bg-[#091420] bg-cover bg-center"
-          style={{ backgroundImage: "url('/images/culture-champion-spotlight.jpg')" }}
+          style={{ backgroundImage: `url('${withBasePath("/images/culture-champion-spotlight.jpg")}')` }}
         >
           {/* Subtle Background Image of African Culture Champion Recognition */}
           <div className="absolute inset-0 z-0">
             <Image
-              src="/images/culture-champion-spotlight.jpg"
+              src={withBasePath("/images/culture-champion-spotlight.jpg")}
               alt="Reach All Hub Culture Recognition"
               fill
               unoptimized

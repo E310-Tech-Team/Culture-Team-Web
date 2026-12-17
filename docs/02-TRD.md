@@ -1,7 +1,7 @@
 # 02 · Technical Requirements Document
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** `main` @ `9153b2e`, 2026-12-16
+**Verified against:** `main` @ `4037308` plus branch `feat/vps-deployment`, 2026-12-17
 **Companion docs:** [01-PRD](01-PRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -35,9 +35,9 @@ flowchart LR
 | Database driver | `pg` | `^8.23.1` | Single `Pool`, max 10 connections, 30 s idle, 5 s connect timeout |
 | Database | PostgreSQL | 17-alpine in Compose; Homebrew 15 works locally | Requires `pgcrypto` for `gen_random_uuid()` |
 | Lint | ESLint 9 flat config with `eslint-config-next` core-web-vitals + typescript | `^9` | `npm run lint` |
-| Node runtime | Node 22 (Alpine) in the Dockerfile; README asks for 20.9+ | — | |
+| Node runtime | Node 22 (Alpine) in the Dockerfile, Node 22 on the server; README asks for 20.9+ | — | |
 | Tests | Node's built-in test runner (`node --test`) over HTTP against the standalone build and a disposable Postgres schema | — | `npm test` → `scripts/test.mjs`; specs in `tests/api/*.test.mts`; needs Node 22.18+ for type stripping |
-| CI | GitHub Actions | — | `.github/workflows/ci.yml`: lint, `tsc --noEmit`, build, tests with a `postgres:17-alpine` service |
+| CI | GitHub Actions | — | `.github/workflows/ci.yml`: lint, `tsc --noEmit`, build, tests with a `postgres:17-alpine` service, once at the root and once under `/culture` |
 
 ## 3. Repository layout
 
@@ -50,7 +50,9 @@ Culture-Team-Web/
 │   ├── 004_legacy_department_duplicates.sql
 │   ├── 005_remove_admin_passwords.sql
 │   └── 006_remove_ultimate_team_player.sql
-├── deploy/production.env.example       # template for .env.production on the VM
+├── deploy/
+│   ├── production.env.example          # template for .env.production (Docker Compose)
+│   └── vps/                            # production: setup.sh, deploy.sh, nginx snippet, systemd unit, backup cron (§5.5)
 ├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
 ├── scripts/
 │   ├── migrate.mjs                     # runs migrations 001–007, seeds 14 categories and optional JSON import
@@ -77,6 +79,7 @@ Culture-Team-Web/
 │   │   ├── NominationInspectionDialog.tsx  # accessible modal used by /admin
 │   │   └── motion/                     # LegacyShowcase, WordRotator, ScatteredChampionBg
 │   └── lib/
+│       ├── basePath.ts      # BASE_PATH and withBasePath() for addresses Next.js does not prefix
 │       ├── db.ts            # getPool()
 │       ├── auth.ts          # createSession, destroySession, getCurrentUser, requireAdmin
 │       ├── security.ts      # opaque tokens, admin allowlist and password checks
@@ -109,7 +112,8 @@ All configuration is by environment variable. Nothing is read from files at runt
 | `TEST_DATABASE_URL` | Required for tests | `scripts/test.mjs` | Explicit disposable database; the runner drops and recreates only its `culture_test` schema and never falls back to `DATABASE_URL` |
 | `ALLOW_REMOTE_TEST_DATABASE` | Tests only | `scripts/test.mjs` | Must be `1` to allow a remote test database; use only with a dedicated disposable database |
 | `TEST_PORT`, `SKIP_BUILD` | Tests only | `scripts/test.mjs` | Test server port (default `3177`) and `1` to reuse an existing build |
-| `NODE_ENV`, `PORT`, `HOSTNAME` | Set by Docker | Next standalone server | `production`, `3000`, `0.0.0.0` in the image |
+| `NEXT_PUBLIC_BASE_PATH` | No (default empty) | `next.config.ts`, `basePath.ts`, the session cookie's path, `scripts/test.mjs` | Path the app is served under, e.g. `/culture`. **Build time only:** it is compiled into the browser code, so changing it needs a rebuild |
+| `NODE_ENV`, `PORT`, `HOSTNAME` | Set by Docker or the systemd unit | Next standalone server | `production`, `3000`, `0.0.0.0` in the image; `production`, `3200`, `127.0.0.1` on the server |
 | `NEXT_TELEMETRY_DISABLED` | Set by Docker | Next | `1` |
 
 Local development reads `.env.local` (Next.js loads it; `npm run db:migrate` passes it via `node --env-file`). `.env*` is git-ignored except `.env.example`.
@@ -118,6 +122,7 @@ Local development reads `.env.local` (Next.js loads it; `npm run db:migrate` pas
 
 - `distDir` switches to `.next-dev` in development so a dev server and a production build can coexist.
 - `output: "standalone"` is what the Dockerfile copies.
+- `basePath` comes from `NEXT_PUBLIC_BASE_PATH`. Next.js applies it to `<Link>` only; every `fetch()`, image source, plain `<a>` and CSS `url()` goes through `withBasePath()`. `tests/api/base-path.test.mts` fails when one does not.
 - `allowedDevOrigins` hard-codes two LAN IPs (`192.168.1.169`, `192.168.20.113`) for testing from other devices on the author's network. Harmless in production; adjust or remove for other environments.
 - `experimental.agentUpgrade: "security"` opts into Next's agent upgrade reminders (see `AGENTS.md`).
 - A Turbopack rule routes `*.css` through `@tailwindcss/turbopack`.
@@ -128,7 +133,8 @@ Local development reads `.env.local` (Next.js loads it; `npm run db:migrate` pas
 
 | Target | Status | How |
 |---|---|---|
-| **Single VM with Docker Compose** | ✅ Shipped | `docker-compose.production.yml`: `db` (postgres:17-alpine, private network, named volume) + `app` (built from `Dockerfile`, port `${APP_PORT:-3000}`) |
+| **`https://ethree10hr.com/culture`** (production) | 🟡 Scripts ready, not deployed | `deploy/vps/`: a systemd service with its own Node and PostgreSQL database, behind the nginx site that already serves the HR platform (§5.5) |
+| **Single VM with Docker Compose** | ✅ Supported | `docker-compose.production.yml`: `db` (postgres:17-alpine, private network, named volume) + `app` (built from `Dockerfile`, port `${APP_PORT:-3000}` on loopback only) |
 | **Self-hosted Node process** | ✅ Supported | `npm run db:migrate:deploy && npm run build && npm start` with env already loaded |
 | **Local development** | ✅ Running on the maintainer's Mac | Homebrew Postgres 15, `.env.local`, `npm run dev` on port 3000 |
 | Vercel or other PaaS | ⚪ Compatible, deployment settings required | Use persistent external Postgres and configure all server-side env vars; run migrations before production traffic |
@@ -153,6 +159,70 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 `scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`006` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, and the retired community award. It is safe to run on every deploy.
 
+### 5.5 Production: `/culture` on the HR platform's host
+
+Decided 2026-12-17: the portal shares the HR platform's address instead of having its own subdomain, and starts with an empty database. It therefore needs **no DNS record and no certificate**; it uses the host's.
+
+```mermaid
+flowchart LR
+  B[Browser] -->|HTTPS| N[nginx, existing HR site]
+  N -->|/culture and /culture/*| P[culture-portal.service<br/>127.0.0.1:3200]
+  N -->|everything else| H[HR platform, unchanged]
+  P --> D[(PostgreSQL on localhost<br/>database culture_awards)]
+```
+
+A systemd service rather than Docker: it needs nothing on the shared server beyond PostgreSQL and its own copy of Node, and it avoids Docker's published ports, which bypass `ufw`. The Compose file stays for other hosts.
+
+| Item | Where |
+|---|---|
+| Source clone (owned by root) | `/opt/culture-portal/repo` |
+| Releases, newest 5 kept | `/opt/culture-portal/releases/<UTC time>-<commit>`, with a `current` link |
+| Node 22, for this app only | `/opt/culture-portal/node` |
+| Settings | `/etc/culture-portal/env` (`root:culture`, `640`): `DATABASE_URL`, `ADMIN_EMAILS`, `ADMIN_ACCESS_PASSWORD` |
+| Service | `culture-portal.service`, runs as the `culture` system user |
+| nginx | `/etc/nginx/snippets/culture-portal.conf`, pulled in by `include snippets/culture-portal*.conf;` in the host's server block |
+| Backups | `/var/backups/culture-portal`: nightly at 02:45 UTC (14 days) and before each deploy (newest 10) |
+
+**First time**
+
+```bash
+sudo git clone https://github.com/E310-Tech-Team/Culture-Team-Web.git /opt/culture-portal/repo
+sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --check
+sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh
+```
+
+`--check` changes nothing. The setup asks for the three admin addresses and the shared password, builds and starts the portal, and only then shows the one line it adds to the host's nginx site and asks before adding it. It saves a copy of that file first, and puts it back if the HR platform's home page stops answering as before, the portal does not answer, or the setup is interrupted. After any stop, fix the cause and run it again: finished steps are skipped.
+
+**Each update** (a few minutes; the live release keeps serving until the new one is built)
+
+```bash
+sudo git -C /opt/culture-portal/repo pull --ff-only
+sudo bash /opt/culture-portal/repo/deploy/vps/deploy.sh
+```
+
+It dumps the database, runs the migrations, switches and checks `/culture/api/finalists/status`, which reads the database. If that fails, the previous release goes back by itself.
+
+**Undo**
+
+| To | Run |
+|---|---|
+| Go back one release | `sudo bash /opt/culture-portal/repo/deploy/vps/deploy.sh --rollback` |
+| Take the portal offline; nothing else changes | `sudo rm /etc/nginx/snippets/culture-portal.conf && sudo systemctl reload nginx` |
+| Put back the data from before a deploy | `sudo systemctl stop culture-portal`, then `sudo -u postgres pg_restore --clean --if-exists -d culture_awards <dump>`, then `sudo systemctl start culture-portal` |
+
+Migrations only move forward, so a rollback does not touch the database. To change an admin setting, edit `/etc/culture-portal/env` and run `sudo systemctl restart culture-portal`.
+
+**Checks after going live**
+
+| Check | Expect |
+|---|---|
+| `/culture`, `/culture/about`, `/culture/voting`, `/culture/finalists`, `/culture/admin` | Pages with images and fonts, no errors in the browser console |
+| `/culture/api/finalists/status` | `{"success":true,"isLive":false}` |
+| Sign in at `/culture/admin`, then look at the cookie | `culture_session` with path `/culture`, `Secure`, `HttpOnly` |
+| Port 3200 from another machine | Refused or times out |
+| The HR platform's sign-in page | Still works |
+| `/var/backups/culture-portal` the next morning | A `nightly-<date>.dump` |
+
 ## 6. Integrations
 
 | Integration | Status |
@@ -167,7 +237,7 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 - Admin sign-in requires an address on `ADMIN_EMAILS` and the server-side `ADMIN_ACCESS_PASSWORD`. The allowlist is configuration, not a database seed; admin rows are created after successful authentication.
 - The temporary password is shared by the allowlisted admins. Use a high-entropy random value, share it privately, and rotate it after the short-term need ends.
-- Session tokens are 48 random bytes (base64url); only their SHA-256 hash is stored. Cookie is HttpOnly, SameSite=Lax, path `/`, Secure in production.
+- Session tokens are 48 random bytes (base64url); only their SHA-256 hash is stored. Cookie is HttpOnly, SameSite=Lax, Secure in production, and its path is the base path, so another app on the same host never receives it.
 - `requireAdmin()` re-checks the allowlist on every request, so removing an address from `ADMIN_EMAILS` revokes access immediately even with a live session.
 - All SQL is parameterised. Ballot writes run in explicit transactions with `FOR UPDATE` / `FOR SHARE` on the settings row.
 - CSV export prefixes cells starting with `= + - @ \t \r` with `'` to defeat spreadsheet formula injection, escapes quotes and adds a UTF-8 BOM.
@@ -176,12 +246,14 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 - Secrets are never committed: `.env*` is ignored by git and by `.dockerignore`.
 - Rate limiting on sign-in requests (10 per 15 min), nominations (30 per min) and votes (20 per min) per client address, enforced before the body is read; excess requests get `429` with `Retry-After`. IP buckets remain in-process and are not shared across instances. The limiter identifies clients from `X-Forwarded-For` / `X-Real-IP`, so the reverse proxy must set one of them or every client shares one bucket.
 
+- In production the portal shares a browser origin with the HR platform. The nginx snippet passes on only the `culture_session` cookie, sets a Content-Security-Policy that limits scripts, requests and form posts to `/culture`, and turns off camera, microphone and location for portal pages. It also sends HSTS, `nosniff`, `X-Frame-Options: DENY` and a referrer policy. **Do not add raw-HTML rendering or third-party scripts here without reviewing that policy:** on a shared origin a script injection would not stop at the portal.
+
 **Not in place (Proposed hardening)**
 
 - No per-account lockout on sign-in (limits are per address only) and no shared rate-limit store for multi-instance deployments.
 - No CSRF token. Mitigated partly by SameSite=Lax and JSON bodies, but state-changing admin routes rely on that alone.
 - No audit log of admin actions (publish/close, roster changes).
-- No security headers configured (CSP, HSTS, X-Frame-Options). Add at the reverse proxy or in `next.config.ts`.
+- Security headers come from the production nginx snippet only. Vercel and Compose deployments send none. The policy allows inline scripts, which Next.js needs for its static pages.
 - Staff identity is unverified (see PRD §9.2).
 
 ## 8. Non-functional requirements
@@ -189,12 +261,12 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 | Area | Requirement | Current state |
 |---|---|---|
 | Performance | Pages interactive in under 2 s on office Wi-Fi | Hero images are served `unoptimized` (full-size JPEGs); no measurement yet |
-| Availability | Available through the nomination and voting windows | Single container, `restart: unless-stopped`; no health endpoint for the app (Postgres has `pg_isready`) |
-| Data durability | No loss of nominations or votes | Named Docker volume; **no backup job defined** — add `pg_dump` cron on the VM |
+| Availability | Available through the nomination and voting windows | Single process, restarted by systemd (or Docker); deploys check `/api/finalists/status`. No uptime monitor yet |
+| Data durability | No loss of nominations or votes | Nightly and pre-deploy `pg_dump` on the server (§5.5). **No off-site copy yet.** The Compose setup has no backup job |
 | Privacy | New community nominations require a named submitter | Anonymous submissions are rejected; historical rows marked anonymous still have nominator fields blanked when read |
 | Accessibility | Keyboard-operable forms, visible focus, reduced-motion respect | Partially met; see [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) §7 |
 | Browser support | Current Chrome, Edge, Safari, Firefox; mobile Safari and Chrome | Responsive layouts; native `<details>` used for menus |
-| Observability | Errors visible to operators | `console.error` only; read with `docker compose logs app` |
+| Observability | Errors visible to operators | `console.error` only; read with `journalctl -u culture-portal` (or `docker compose logs app`) |
 
 ## 9. Development workflow
 

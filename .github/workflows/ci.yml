@@ -11,9 +11,14 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, type-check, build and test
+    name: Lint, type-check, build and test (${{ matrix.base-path || 'root' }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The root (local, Vercel) and the path production uses. It is compiled into the build.
+        base-path: ["", "/culture"]
 
     services:
       postgres:
@@ -34,6 +39,7 @@ jobs:
       # The test runner drops and recreates only its `culture_test` schema in this disposable service.
       TEST_DATABASE_URL: postgresql://culture:ci-only-password@localhost:5432/culture_awards
       DATABASE_SSL: "false"
+      NEXT_PUBLIC_BASE_PATH: ${{ matrix.base-path }}
 
     steps:
       - name: Check out

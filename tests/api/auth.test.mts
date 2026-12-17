@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { BASE_PATH } from "../../src/lib/basePath.ts";
 import {
   ADMIN_EMAIL,
   ADMIN_ACCESS_PASSWORD,
@@ -8,6 +9,8 @@ import {
   sessionCookie,
 } from "./helpers.mts";
 import type { LoginEnvelope } from "./helpers.mts";
+
+const cookiePath = (setCookie: string) => /;\s*path=([^;]+)/i.exec(setCookie)?.[1];
 
 interface MeEnvelope {
   success?: boolean;
@@ -73,6 +76,7 @@ describe("admin authentication", () => {
     const setCookie = login.headers.get("set-cookie") ?? "";
     assert.match(setCookie, /HttpOnly/i);
     assert.match(setCookie, /SameSite=Lax/i);
+    assert.equal(cookiePath(setCookie), BASE_PATH || "/");
 
     const cookie = sessionCookie(login.headers);
     const me = await api<MeEnvelope>("/api/auth/me", { cookie });
@@ -89,6 +93,7 @@ describe("admin authentication", () => {
 
     const logout = await api("/api/auth/logout", { method: "POST", cookie });
     assert.equal(logout.status, 200);
+    assert.equal(cookiePath(logout.headers.get("set-cookie") ?? ""), BASE_PATH || "/", "the browser only drops a cookie whose path matches");
 
     const after = await api("/api/nominations", { cookie });
     assert.equal(after.status, 401);

@@ -14,6 +14,7 @@ import {
 import { isCompanyEmail } from "@/lib/companyEmail";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
+import { withBasePath } from "@/lib/basePath";
 
 type AwardTrack = "community" | "legacy";
 type CommunityNomination = {
@@ -457,7 +458,7 @@ export default function VotingPage() {
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/nominations", {
+      const response = await fetch(withBasePath("/api/nominations"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -538,7 +539,7 @@ export default function VotingPage() {
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/nominations", {
+      const response = await fetch(withBasePath("/api/nominations"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

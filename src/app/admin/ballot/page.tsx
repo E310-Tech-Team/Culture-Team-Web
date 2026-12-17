@@ -6,6 +6,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Dropdown } from "@/components/Dropdown";
 import { ArrowLeft, Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { withBasePath } from "@/lib/basePath";
 
 type FinalistDraft = {
   displayName: string;
@@ -33,7 +34,7 @@ type RosterMember = {
 };
 
 async function requestJson(url: string, init?: RequestInit) {
-  const response = await fetch(url, init);
+  const response = await fetch(withBasePath(url), init);
   const data = await response.json();
   if (!response.ok || !data.success) {
     throw new Error(data.error || "The request could not be completed.");

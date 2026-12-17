@@ -1,9 +1,12 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { BASE_PATH } from "@/lib/basePath";
 import { getPool } from "@/lib/db";
 import { createOpaqueToken, hashToken, isAdminEmail } from "@/lib/security";
 
 export const SESSION_COOKIE = "culture_session";
+// Under a base path the domain belongs to another app too, which must not receive this cookie.
+const SESSION_COOKIE_PATH = BASE_PATH || "/";
 const SESSION_DURATION_SECONDS = 60 * 60 * 8;
 
 export interface AuthUser {
@@ -24,7 +27,7 @@ export async function createSession(userId: string, response?: NextResponse): Pr
     httpOnly: true,
     secure: process.env.SESSION_COOKIE_SECURE === "true" || process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: "/",
+    path: SESSION_COOKIE_PATH,
     expires: expiresAt,
   } as const;
   if (response) {
@@ -41,7 +44,7 @@ export async function destroySession(): Promise<void> {
   if (token) {
     await getPool().query("DELETE FROM auth_sessions WHERE token_hash = $1", [hashToken(token)]);
   }
-  cookieStore.delete(SESSION_COOKIE);
+  cookieStore.delete({ name: SESSION_COOKIE, path: SESSION_COOKIE_PATH });
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {

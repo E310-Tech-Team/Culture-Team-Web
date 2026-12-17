@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
 import { COMMUNITY_AWARD_CATEGORIES, COMMUNITY_AWARD_DESCRIPTIONS } from "@/lib/types";
 import { ArrowLeft, CheckCircle2, LockKeyhole, RefreshCw, ShieldCheck } from "lucide-react";
+import { withBasePath } from "@/lib/basePath";
 
 type Finalist = {
   id: string;
@@ -42,7 +43,7 @@ export default function FinalistsPage() {
 
   const refreshBallotStatus = useCallback(async () => {
     try {
-      const response = await fetch("/api/finalists/status", { cache: "no-store" });
+      const response = await fetch(withBasePath("/api/finalists/status"), { cache: "no-store" });
       const data = await response.json();
       if (!response.ok || !data.success || typeof data.isLive !== "boolean") {
         throw new Error(data.error || "Unable to check finalist voting status.");
@@ -72,7 +73,7 @@ export default function FinalistsPage() {
     setError("");
     setLoading(true);
     try {
-      const response = await fetch(`/api/finalists?email=${encodeURIComponent(staffEmail)}`);
+      const response = await fetch(withBasePath(`/api/finalists?email=${encodeURIComponent(staffEmail)}`));
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Unable to load finalist voting.");
       if (!data.isLive || !data.ballot) {
@@ -100,7 +101,7 @@ export default function FinalistsPage() {
     setError("");
     setLoading(true);
     try {
-      const response = await fetch("/api/finalists/vote", {
+      const response = await fetch(withBasePath("/api/finalists/vote"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -204,7 +205,7 @@ export default function FinalistsPage() {
                             >
                               {finalist.photoUrl && (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src={finalist.photoUrl} alt="" className="w-full h-40 object-cover rounded-xl mb-3" />
+                                <img src={withBasePath(finalist.photoUrl)} alt="" className="w-full h-40 object-cover rounded-xl mb-3" />
                               )}
                               <span className="block font-bold">{finalist.displayName}</span>
                               {finalist.department && <span className={`block mt-1 text-xs ${selected ? "text-slate-300" : "text-slate-500"}`}>{finalist.department}</span>}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Cormorant_Garamond } from "next/font/google";
+import { withBasePath } from "@/lib/basePath";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   title: "End-of-Year Awards | Reach All Hub",
   description: "LEGACY Culture Champion and staff-voted community awards for Reach All Hub Limited.",
   icons: {
-    icon: "/logo.png",
+    icon: withBasePath("/logo.png"),
   },
 };
 
