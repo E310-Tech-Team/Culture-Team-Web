@@ -1,7 +1,7 @@
 # 03 · App Flow
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** branch `feat/staff-names`, 2026-12-17
+**Verified against:** branch `feat/flick-cards`, 2026-12-17
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -15,11 +15,12 @@ Routes are written from the app's root. In production everything sits under `/cu
 | `/` | `src/app/page.tsx` | Everyone | Landing: write a colleague's name onto an award, the 14 award titles as links, the six LEGACY letters, the house rules, what is open now and until when | `GET /api/finalists/status` |
 | `/about` | `src/app/about/page.tsx` | Everyone | How it works, on one page with a side index: how to take part and the closing dates, the two awards, the LEGACY values, choosing the Champion, guidelines | `GET /api/finalists/status` |
 | `/nominate` | `src/app/nominate/page.tsx` | Everyone | The 14 awards and what each means; each opens the form on that award. Then the LEGACY Champion | None |
-| `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email and code once for each device, then the nomination form with colleagues suggested as people type. Community: one award per step with an index, skip and a review. LEGACY: all nominees on one page | `GET /api/staff`, `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `POST /api/nominations`, `POST /api/staff/sign-out` |
+| `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email and code once for each device, then the nomination form with colleagues suggested as people type. Community: one card per award to flick or skip, a form for the ones said yes to, an index and a review. LEGACY: all nominees on one page | `GET /api/staff`, `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `POST /api/nominations`, `POST /api/staff/sign-out` |
 | `/finalists` | `src/app/finalists/page.tsx` | Staff | Closed screen until the ballot is live, then email and code unless already signed in on this device, then one choice per award and a check of all the choices before the ballot is cast | `GET /api/finalists/status` (every 15 s), `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `GET /api/finalists`, `POST /api/finalists/vote`, `POST /api/staff/sign-out` |
+| `/mail` | Nominees | Email and code unless signed in, then one sealed letter for each award they were told about. Reached from the email; not in the menu | `GET /api/staff/mail`, `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `POST /api/staff/sign-out` |
 | `/admin` | `src/app/admin/page.tsx` | Culture Team | Admin email + temporary password sign-in, then who is leading each award, one award's full ranking, a searchable table, one nomination in a dialog, CSV export, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
 | `/admin/staff` | `src/app/admin/staff/page.tsx` | Culture Team | The staff list: upload HR's file, add or correct one person, mark managers, turn someone off | `GET/POST/PATCH /api/admin/roster`, `POST /api/admin/roster/import` |
-| `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), the dates staff see, ballot title and instructions, award and finalist editor with one-click suggestions from the nominations | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `PUT /api/admin/dates` |
+| `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), the dates staff see, ballot title and instructions, award and finalist editor with one-click suggestions from the nominations, the switch for messages to nominees | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `PUT /api/admin/dates`, `PUT /api/admin/notices` |
 
 Every page renders the shared `Navbar` and `Footer`. There is no `not-found.tsx`, `loading.tsx` or `error.tsx`; Next.js defaults apply.
 
@@ -105,6 +106,8 @@ sequenceDiagram
     Page->>Staff: "Still trying", and the same submission is sent again
   end
 ```
+
+**Cards** (`AwardDeck`). Each award without an answer shows as a card. Right, or **Nominate**, opens its form with the cursor in the first field; left, or **Skip**, moves on; "Bring back the last one" goes back. The card is passed over when the person already wrote something for that award, came by a link to it, or chose it in the index or the review. An upward or downward swipe on the card scrolls the page.
 
 **Picking a colleague** (`NameLine`). Suggestions start after two letters and match the start of any part of a name, with or without accents and dots, then departments. Tap one, or use the arrow keys and Enter. Until HR's file has been uploaded the line works as plain typing. A name that is not on the list is kept as typed, with a note to check the spelling. The person signed in is never suggested to themself.
 
@@ -219,6 +222,25 @@ flowchart TD
   Check -- no --> E400[400 needs two finalists]
   Check -- yes --> LiveYes[is_live = true<br/>/finalists opens within 15 s]
   LiveYes --> Close[Close voting, then confirm → PATCH isLive false]
+```
+
+**Messages to nominees** are started and stopped on the ballot page.
+
+```mermaid
+sequenceDiagram
+  participant Timer as Server, every 10 minutes
+  participant DB as Database
+  participant Mail as HR mailbox
+  actor Nominee
+  Timer->>DB: From 4 pm: someone nominated before 4 pm and not told yet?
+  DB-->>Timer: One person and their new awards, written down as told
+  Timer->>Mail: "You've got mail", with the awards only
+  alt Not now
+    Timer->>DB: Take it back, try at a later check
+  else Sent
+    Mail->>Nominee: Email with a link to /mail
+    Nominee->>Nominee: Breaks the seal, the award writes itself
+  end
 ```
 
 The **staff list** has its own page, `/admin/staff`, reached by the "Staff list" button on `/admin`. Any of the admins can change it.

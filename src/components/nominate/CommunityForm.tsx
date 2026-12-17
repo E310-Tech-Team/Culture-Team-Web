@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { bringIntoView } from "@/components/Delivery";
+import { AwardDeck } from "@/components/nominate/AwardDeck";
 import { NameLine } from "@/components/nominate/NameLine";
 import { shortAwardName } from "@/lib/awardsContent";
 import {
@@ -29,18 +31,31 @@ const TOTAL = COMMUNITY_AWARD_CATEGORIES.length;
 
 export function CommunityForm({ draft, staff, signer, onChange, onSubmit, error, onError }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const [direction, setDirection] = useState(1);
   const { step } = draft;
+  /** The award somebody said yes to, or came for by a link or the index. Its form opens instead of its card. */
+  const [chosen, setChosen] = useState(() => (Number(new URLSearchParams(window.location.search).get("award")) === step + 1 ? step : null));
   const isReview = step === REVIEW_STEP;
   const category = COMMUNITY_AWARD_CATEGORIES[Math.min(step, TOTAL - 1)];
   const started = isStarted(category, draft.community[category]);
   const missing = missingFrom(category, draft.community[category]);
   const done = countComplete(draft);
+  const isCard = !isReview && !started && chosen !== step;
 
   const goTo = (next: number, message = "", change: Partial<NominationDraft> = {}) => {
     setDirection(next < step ? -1 : 1);
+    setChosen(null);
     onChange({ ...change, step: next });
     onError(message);
+  };
+  const choose = (award: number) => {
+    goTo(award);
+    setChosen(award);
+  };
+  const nominate = () => {
+    flushSync(() => setChosen(step));
+    panel.current?.querySelector<HTMLElement>("input, textarea")?.focus();
   };
   const skip = () => goTo(step + 1, "", { community: { ...draft.community, [category]: emptyNomination(category) } });
 
@@ -49,7 +64,9 @@ export function CommunityForm({ draft, staff, signer, onChange, onSubmit, error,
     if (arrivedAt.current === step) return;
     arrivedAt.current = step;
     heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: "center" });
+    const card = heading.current?.closest("article");
+    if (card) card.scrollIntoView({ block: "nearest" });
+    else heading.current?.scrollIntoView({ block: "center" });
   }, [step]);
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -74,7 +91,7 @@ export function CommunityForm({ draft, staff, signer, onChange, onSubmit, error,
           <li key={item} className="border-t border-line">
             <button
               type="button"
-              onClick={() => goTo(index)}
+              onClick={() => choose(index)}
               aria-current={index === step ? "step" : undefined}
               className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm font-semibold hover:bg-wash aria-[current=step]:inked"
             >
@@ -110,9 +127,11 @@ export function CommunityForm({ draft, staff, signer, onChange, onSubmit, error,
         <nav aria-label="Awards" className="hidden lg:block">{steps}</nav>
       </div>
 
-      <div key={step} className="step-in min-w-0" style={{ "--from": `${direction * 24}px` } as React.CSSProperties}>
+      <div ref={panel} key={`${step} ${isCard}`} className={`min-w-0 ${isCard ? "" : "step-in"}`} style={{ "--from": `${direction * 24}px` } as React.CSSProperties}>
         {isReview ? (
-          <Review draft={draft} signer={signer} onChange={onChange} goTo={goTo} headingRef={heading} error={error} />
+          <Review draft={draft} signer={signer} onChange={onChange} onChoose={choose} headingRef={heading} error={error} />
+        ) : isCard ? (
+          <AwardDeck step={step} direction={direction} headingRef={heading} onNominate={nominate} onSkip={() => goTo(step + 1)} />
         ) : (
           <Category
             key={category}
@@ -121,16 +140,19 @@ export function CommunityForm({ draft, staff, signer, onChange, onSubmit, error,
             draft={draft}
             staff={staff}
             headingRef={heading}
-            onChange={(entry) => onChange({ community: { ...draft.community, [category]: entry } })}
+            onChange={(entry) => {
+              setChosen(step); // Emptying the form again must not turn it back into a card under someone's hands.
+              onChange({ community: { ...draft.community, [category]: entry } });
+            }}
           />
         )}
 
         {error && <p id="nomination-error" ref={bringIntoView} role="alert" className="error mt-8">{error}</p>}
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          {step > 0 && <button type="button" onClick={() => goTo(step - 1)} className="btn btn-quiet">Back</button>}
-          <button type="submit" className="btn">{isReview ? sendLabel(done) : step === TOTAL - 1 ? "Review" : "Next award"}</button>
-          {!isReview && missing && (
+          {step > 0 && <button type="button" onClick={() => goTo(step - 1)} className={isCard ? "link min-h-11" : "btn btn-quiet"}>{isCard ? "Bring back the last one" : "Back"}</button>}
+          {!isCard && <button type="submit" className="btn">{isReview ? sendLabel(done) : step === TOTAL - 1 ? "Review" : "Next award"}</button>}
+          {!isReview && !isCard && missing && (
             <button type="button" onClick={skip} className="btn btn-quiet">{started ? "Clear and skip" : "Skip this award"}</button>
           )}
         </div>
@@ -262,7 +284,7 @@ type ReviewProps = {
   draft: NominationDraft;
   signer: Person | null;
   onChange: Props["onChange"];
-  goTo: (step: number) => void;
+  onChoose: (award: number) => void;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   error: string;
 };
@@ -276,7 +298,7 @@ function reviewNote(draft: NominationDraft): string {
   return `You have filled in ${done} of ${TOTAL} awards. You can send without the others, but each email sends one set, so you can't add them later.`;
 }
 
-function Review({ draft, signer, onChange, goTo, headingRef, error }: ReviewProps) {
+function Review({ draft, signer, onChange, onChoose, headingRef, error }: ReviewProps) {
   return (
     <>
       <h2 ref={headingRef} tabIndex={-1} className="wide text-title outline-none">Check, then send</h2>
@@ -295,7 +317,7 @@ function Review({ draft, signer, onChange, goTo, headingRef, error }: ReviewProp
                 {name && <p className="hand truncate text-3xl">{name}</p>}
                 {missing && <p className={started ? "text-sm font-semibold text-alert" : "text-sm text-muted"}>{started ? missing : "Skipped"}</p>}
               </div>
-              <button type="button" onClick={() => goTo(index)} className="btn btn-quiet btn-small">
+              <button type="button" onClick={() => onChoose(index)} className="btn btn-quiet btn-small">
                 {started ? "Change" : "Choose"}<span className="sr-only"> {category}</span>
               </button>
             </li>
@@ -317,7 +339,7 @@ function Review({ draft, signer, onChange, goTo, headingRef, error }: ReviewProp
           </div>
         </div>
       )}
-      <p className="mt-3 text-sm text-muted">Your name and work email are recorded with every nomination.</p>
+      <p className="mt-3 text-sm text-muted">Your name and work email are recorded with every nomination, for the Culture Team only. Nobody you nominate is told who chose them, or why.</p>
 
       <div className="mt-8 space-y-4" aria-describedby={error ? "nomination-error" : undefined}>
         <label className="flex gap-3">

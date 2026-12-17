@@ -25,7 +25,7 @@
 | 6d | Purple `#450f67` for buttons, links, names, choices and bands ([04 §3](04-UI-UX-Design-Brief.md#3-colour)) | ✅ | PR #22 `578fe87`; live since 2026-12-17 |
 | 6e | Guidance for people taking part: what to do, what is final, and by when | ✅ | PR #24 `6e28d8c`, merged 2026-12-17; on the server with the next update |
 | 6f | Names from HR's staff list, one code per device, ready-made reasons | ✅ | PR #26 `349a6d6`; live since 2026-12-17 |
-| 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | ⬜ | Agreed in outline, in that order, each as its own change |
+| 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | 🟡 | First part built on 2026-12-17 on branch `feat/flick-cards`, made from `production`; not merged. The other two are agreed in outline |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -204,12 +204,25 @@ Asked for on 2026-12-17: names should come from HR instead of being typed, and t
 | Upload HR's file on the live site, and mark the managers | Pending, before nominations are announced |
 | Two or three colleagues try it on their own phones, without help | Pending |
 
+### Phase 6g — Making it fun 🟡
+
+Asked for on 2026-12-17: voting should be fun, with interactive animation, and people should know when they are nominated but not by whom.
+
+| Part | State |
+|---|---|
+| Award cards to flick, and names that sign themselves ([04 §7](04-UI-UX-Design-Brief.md#7-motion)) | Built; walked through in a browser from 320 to 1280 px |
+| "You've got mail": the daily email, the letter page and the admin switch (migration `010`) ([03](03-App-Flow.md), [05](05-Backend-Schema.md)) | Built, with tests. Off until an admin starts it |
+| Merge after 6f, then `git pull` and `deploy.sh` on the server, which also runs `010` | Pending approval |
+| One real email opened in HR's mail program and on an iPhone | Pending, when the switch is first turned on |
+| Campaigns: posters, sharing, a campaign wall. Nominee lists would no longer be private, so this needs its own decision | ⬜ Not started |
+| Voting and the party: casting, a sticker, a guessing game, the reveal | ⬜ Not started |
+
 ### Phase 7 — Awards-cycle operations runbook ⬜
 
 Executed by the Culture Team once Phase 5 is live. The software already supports every step.
 
 1. **Staff list.** In E310HR, open the Directory, tick everyone on each page, and choose Export CSV. In the portal, sign in at `/admin`, choose "Staff list" and upload that file (any of the admins can), read what it left out, and save. Then open the list and choose "Make manager" for every department manager: only they can submit LEGACY nominations. Upload again if HR adds people, and turn off anyone who leaves. Delete the exported file from your computer afterwards, because it holds phone numbers.
-2. **Set the dates and tell staff.** On `/admin/ballot`, set the last day to nominate under "Dates staff see", then send the first message below. The date is information only: nominations stay open whenever the site is up.
+2. **Set the dates and tell staff.** On `/admin/ballot`, set the last day to nominate under "Dates staff see", then send the first message below. The date is information only: nominations stay open whenever the site is up. To let nominees know, choose "Start the emails" under "Tell people they were nominated": the first ones go out from 4 pm. Wait until a good number of people have nominated, because a quiet day narrows down who it was.
 3. **Collate.** Watch `/admin` during the window; export the CSV at close. Hand the LEGACY rows to senior management.
 4. **Build the ballot.** For each of the 14 community categories, add the shortlisted finalists: the most nominated people are offered as one-click suggestions (name, department, details, optional `https://` photo). Disable any category with fewer than two finalists or leave it with 2+.
 5. **Publish.** First send yourself a voting code and see it arrive ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)). Then click "Open voting"; the page says what is missing if it is not ready. `/finalists` unlocks within 15 s. Set the last day to vote and send the third message below.

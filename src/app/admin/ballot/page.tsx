@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BallotCategoryEditor, needsFinalists, type CategoryDraft } from "@/components/admin/BallotCategoryEditor";
 import { ClosingDatesForm } from "@/components/admin/ClosingDatesForm";
+import { NomineeNotices } from "@/components/admin/NomineeNotices";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import type { ClosingDates } from "@/lib/closingDates";
@@ -58,6 +59,7 @@ export default function AdminBallotPage() {
   const [ballot, setBallot] = useState<Ballot | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [dates, setDates] = useState<ClosingDates>({ nominationsCloseOn: null, votingClosesOn: null });
+  const [notices, setNotices] = useState({ tellNominees: false, peopleTold: 0 });
   const [edited, setEdited] = useState(false);
   const [unsaved, setUnsaved] = useState<UnsavedEdits | null>(null);
   const [savedVersion, setSavedVersion] = useState("");
@@ -68,7 +70,7 @@ export default function AdminBallotPage() {
 
   const loadBallot = useCallback(async () => {
     const data = await requestJson("/api/admin/ballot");
-    const settings = data.settings as ({ title?: string; instructions?: string; isLive?: boolean } & ClosingDates) | undefined;
+    const settings = data.settings as ({ title?: string; instructions?: string; isLive?: boolean; tellNominees: boolean; peopleTold: number } & ClosingDates) | undefined;
     const saved = {
       title: settings?.title || "End-of-Year Finalists",
       instructions: settings?.instructions || "",
@@ -77,7 +79,10 @@ export default function AdminBallotPage() {
     setBallot(saved);
     setSavedVersion(JSON.stringify(saved, (key, value) => (key === "votes" ? undefined : value)));
     setIsLive(settings?.isLive === true);
-    if (settings) setDates({ nominationsCloseOn: settings.nominationsCloseOn, votingClosesOn: settings.votingClosesOn });
+    if (settings) {
+      setDates({ nominationsCloseOn: settings.nominationsCloseOn, votingClosesOn: settings.votingClosesOn });
+      setNotices({ tellNominees: settings.tellNominees, peopleTold: settings.peopleTold });
+    }
     setEdited(false);
   }, []);
 
@@ -154,6 +159,16 @@ export default function AdminBallotPage() {
     return "Dates saved.";
   });
 
+  const toggleNotices = () => {
+    const tellNominees = !notices.tellNominees;
+    if (tellNominees && !window.confirm("Email nominees from today? Everyone nominated before 4 pm today gets a message this afternoon or evening.")) return;
+    void run(async () => {
+      await requestJson("/api/admin/notices", sendJson("PUT", { tellNominees }));
+      setNotices({ ...notices, tellNominees });
+      return tellNominees ? "Nominees will be told from 4 pm each day." : "Nominees will not be told.";
+    });
+  };
+
   const changeCategory = (index: number, change: Partial<CategoryDraft>) => ballot && edit({
     ...ballot,
     categories: ballot.categories.map((category, at) => (at === index ? { ...category, ...change } : category)),
@@ -206,6 +221,7 @@ export default function AdminBallotPage() {
             )}
 
             <ClosingDatesForm dates={dates} busy={busy} onSave={saveDates} />
+            <NomineeNotices isOn={notices.tellNominees} peopleTold={notices.peopleTold} busy={busy} onToggle={toggleNotices} />
 
             <form id="ballot-form" onSubmit={saveBallot} noValidate className="mt-12">
               <fieldset disabled={isLive || busy} className="min-w-0">

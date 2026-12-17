@@ -212,7 +212,7 @@ function Sent({ track, editsLeftOut }: { track: AwardTrack; editsLeftOut: boolea
   const router = useRouter();
   return (
     <section className="inked p-6 sm:p-12 lg:p-16">
-      <p aria-hidden="true" className="hand text-[clamp(4rem,12vw,9rem)]">thank you</p>
+      <p aria-hidden="true" className="hand pen-in text-[clamp(4rem,12vw,9rem)]">thank you</p>
       <h1 ref={focusOnArrival} tabIndex={-1} className="wide mt-4 text-title outline-none" role="status">
         {track === "community" ? "Your nominations are in." : "Your LEGACY nominees are in."}
       </h1>

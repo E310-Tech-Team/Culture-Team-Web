@@ -51,13 +51,14 @@ Culture-Team-Web/
 │   ├── 005_remove_admin_passwords.sql
 │   ├── 006_remove_ultimate_team_player.sql
 │   ├── 008_closing_dates.sql
-│   └── 009_nominee_emails.sql
+│   ├── 009_nominee_emails.sql
+│   └── 010_nominee_notices.sql
 ├── deploy/
 │   ├── production.env.example          # template for .env.production (Docker Compose)
 │   └── vps/                            # production: setup.sh, deploy.sh, nginx snippet, systemd unit, backup cron (§5.5)
 ├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
 ├── scripts/
-│   ├── migrate.mjs                     # runs migrations 001–009, seeds 14 categories and optional JSON import
+│   ├── migrate.mjs                     # runs migrations 001–010, seeds 14 categories and optional JSON import
 │   └── test.mjs                        # requires a disposable test DB; resets schema, migrates, builds and tests
 ├── public/                             # logos
 ├── src/
@@ -69,6 +70,7 @@ Culture-Team-Web/
 │   │   ├── nominate/page.tsx           # awards overview
 │   │   ├── voting/page.tsx             # nomination form
 │   │   ├── finalists/page.tsx          # finalist ballot
+│   │   ├── mail/page.tsx               # letters to nominees
 │   │   ├── admin/page.tsx              # sign-in + collation
 │   │   ├── admin/staff/page.tsx        # staff list and the upload from HR
 │   │   ├── admin/ballot/page.tsx       # ballot editor
@@ -76,15 +78,16 @@ Culture-Team-Web/
 │   │           ├── auth/{login,logout,me}/route.ts
 │   │       ├── nominations/route.ts, nominations/export/route.ts
 │   │       ├── admin/{roster,ballot}/route.ts, admin/roster/import/route.ts  # import: HR's staff file
-│   │       ├── staff/route.ts, staff/sign-out/route.ts  # who is signed in, and colleagues to pick from
+│   │       ├── staff/route.ts, staff/sign-out/route.ts, staff/mail/route.ts  # who is signed in, colleagues to pick from, their letters
+│   │       ├── admin/notices/route.ts  # starts and stops the messages to nominees
 │   │       ├── finalists/route.ts, finalists/status/route.ts, finalists/vote/route.ts
 │   │       └── finalists/code/route.ts, finalists/code/verify/route.ts  # the emailed code that signs staff in
 │   ├── components/
-│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx, FinalistStatus.tsx, ClosingDays.tsx, Steps.tsx, SignOut.tsx
+│   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx, FinalistStatus.tsx, ClosingDays.tsx, Steps.tsx, SignOut.tsx, Envelope.tsx
 │   │   ├── AwardCitation.tsx, LegacyLetters.tsx  # home page
 │   │   ├── NominationInspectionDialog.tsx  # native dialog used by /admin
-│   │   ├── nominate/                   # CommunityForm, LegacyForm, NameLine (the name picker)
-│   │   └── admin/                      # AdminSignIn, AwardStandings, NominationRecords, BallotCategoryEditor, ManagerRoster, StaffUpload
+│   │   ├── nominate/                   # CommunityForm, LegacyForm, AwardDeck (cards to flick), NameLine (the name picker)
+│   │   └── admin/                      # AdminSignIn, AwardStandings, NominationRecords, BallotCategoryEditor, ManagerRoster, StaffUpload, NomineeNotices
 │   └── lib/
 │       ├── basePath.ts      # BASE_PATH and withBasePath() for addresses Next.js does not prefix
 │       ├── db.ts            # getPool()
@@ -93,7 +96,10 @@ Culture-Team-Web/
 │       ├── voteProof.ts     # issues and checks the code that proves an address, and signs out
 │       ├── people.ts, staffFile.ts, staffList.ts  # finding a colleague, reading HR's file, the active list
 │       ├── reasons.ts       # ready-made reasons for each award
-│       ├── voteMail.ts      # sends that code over SMTP
+│       ├── mailer.ts        # the one connection to the mail server
+│       ├── voteMail.ts, nomineeMail.ts  # what the two kinds of email say
+│       ├── nomineeNotices.ts  # who is told about a nomination, and when
+│       ├── flick.ts         # whether a card let go was thrown, and which way
 │       ├── codeNeeded.ts    # the 401 that asks for a code
 │       ├── readJsonBody.ts  # reads a JSON request, and ignores a form posted by another website
 │       ├── security.ts      # opaque tokens, codes, admin allowlist and password checks
@@ -129,9 +135,10 @@ All configuration is by environment variable. Nothing is read from files at runt
 | `ADMIN_ACCESS_PASSWORD` | Yes for admin | `security.ts` | Shared temporary password; set a random value of at least 32 bytes and keep it server-side |
 | `SESSION_COOKIE_SECURE` | No | `createSession` | `"true"` forces the Secure flag; it is also forced when `NODE_ENV=production` |
 | `RATE_LIMIT_TRUSTED_PROXIES` | No (default `1`) | `clientIdentifier` | How many reverse proxies append to `X-Forwarded-For`; the client is that many addresses from the right. Passed through by `docker-compose.production.yml` |
-| `SMTP_HOST`, `SMTP_PORT` (default `587`) | Yes for nominating and voting | `voteMail.ts` | Mail server that sends the codes. Use the name on its certificate. `587` uses STARTTLS and `465` TLS from the start; without encryption nothing is sent, unless the host is this machine's loopback address |
+| `SMTP_HOST`, `SMTP_PORT` (default `587`) | Yes for nominating and voting | `mailer.ts` | Mail server that sends the codes and the messages to nominees. Use the name on its certificate. `587` uses STARTTLS and `465` TLS from the start; without encryption nothing is sent, unless the host is this machine's loopback address |
 | `SMTP_USER`, `SMTP_PASSWORD` | Yes for nominating and voting | same | The mailbox's sign-in. Both are needed: without them no code is sent |
 | `SMTP_FROM` | Yes for nominating and voting | same | Address the codes come from |
+| `NOTICE_HOUR` | No (default `16`) | `nomineeNotices.ts` | Hour in Lagos from which nominees are told each day. The tests use `0`; the admin page says 4 pm |
 | `TEST_DATABASE_URL` | Required for tests | `scripts/test.mjs` | Explicit disposable database; the runner drops and recreates only its `culture_test` schema and never falls back to `DATABASE_URL` |
 | `ALLOW_REMOTE_TEST_DATABASE` | Tests only | `scripts/test.mjs` | Must be `1` to allow a remote test database; use only with a dedicated disposable database |
 | `TEST_PORT`, `SKIP_BUILD` | Tests only | `scripts/test.mjs` | Test server port (default `3177`; the fake mail server takes the next one) and `1` to reuse an existing build |
@@ -180,7 +187,7 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 ### 5.4 Migration strategy
 
-`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`009` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, the emailed codes, the closing dates, and who was nominated. The files are listed by name in the script, so a new one has to be added there. Names and addresses of staff never go into a migration: the repository is public, and because each one runs on every update it would undo what an admin has changed. It is safe to run on every deploy.
+`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`010` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, the emailed codes, the closing dates, who was nominated, and who was told. The files are listed by name in the script, so a new one has to be added there. Names and addresses of staff never go into a migration: the repository is public, and because each one runs on every update it would undo what an admin has changed. It is safe to run on every deploy.
 
 Because every migration runs every time, `001` recreates the retired OTP tables and `003` drops them again on each deploy. A new table must never reuse their names; `vote_email_proofs` does not, and a test replays the migrations to prove codes survive a deploy.
 
@@ -298,6 +305,11 @@ Migrations only move forward, so a rollback does not touch the database. A relea
   - The reply is the same, and takes at least a second, whether or not the mailbox exists.
   - The admin session and the staff sign-in share the cookie `culture_session` as `<admin>.<vote>`, because nginx passes on that cookie only. Each half is looked up in its own table, so neither can stand in for the other.
 - **The staff list is not public.** `GET /api/staff` needs a proven address and returns names and departments only. HR's file is read in the admin's browser (`src/lib/staffFile.ts`), so phone numbers, staff numbers and positions are never sent, and the import keeps only three fields whatever it is sent. The portal has no access to the HR database.
+- **Nominees are told which award, never who or why.**
+  - `src/instrumentation.ts` starts a check every 10 minutes inside the server process, so nothing has to be set up on the host. It runs in production only, and not while building.
+  - From 4 pm in Lagos it writes to people nominated before 4 pm that day. A nomination sent later waits for the next day even if the server was down, so no email follows a nomination closely.
+  - The award is written to `nominee_notices` in one statement before the email goes out, so two servers cannot both write to someone. If the mail server says "not now", the row is removed and tried again later. An address it refuses for good counts as told.
+  - At most 60 messages an hour, because the mailbox is shared with the codes and the HR platform.
 - `requireAdmin()` re-checks the allowlist on every request, so removing an address from `ADMIN_EMAILS` revokes access immediately even with a live session.
 - All SQL is parameterised. Ballot writes run in explicit transactions with `FOR UPDATE` / `FOR SHARE` on the settings row.
 - CSV export prefixes cells starting with `= + - @ \t \r` with `'` to defeat spreadsheet formula injection, escapes quotes and adds a UTF-8 BOM.

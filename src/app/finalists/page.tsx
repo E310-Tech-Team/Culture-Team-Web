@@ -196,7 +196,7 @@ export default function FinalistsPage() {
           <HoldingNotice what="your ballot" phase={delivery.phase} retryAt={delivery.retryAt} onRetry={delivery.retryNow} onEdit={delivery.backToEditing} />
         ) : submitted ? (
           <section className="inked p-6 sm:p-12 lg:p-16">
-            <p aria-hidden="true" className="hand text-[clamp(4rem,12vw,9rem)]">thank you</p>
+            <p aria-hidden="true" className="hand pen-in text-[clamp(4rem,12vw,9rem)]">thank you</p>
             <h1 ref={focusOnArrival} tabIndex={-1} className="wide mt-4 text-title outline-none" role="status">Your ballot is in.</h1>
             <p className="mt-5 max-w-[54ch] text-lead text-paper/80">
               {submitted.editsLeftOut

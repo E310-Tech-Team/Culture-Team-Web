@@ -35,6 +35,8 @@ The `docs/` folder holds the six core documents, each verified against the code.
 - Each email can send one set of community nominations and one set of LEGACY nominations.
 - Community nominations and duplicate checks are stored in PostgreSQL. New submissions record the nominator's name and proven work email, and link nominees to their staff record. Existing anonymous records retain their original status.
 - LEGACY Champion nominations are a separate flow for active managers and management members with manager access in the admin-maintained roster. The form asks the PDF's single guiding question, requires at least two nominee entries with a department selected from the approved list and an evidence-based response for each, and submits the group in one transaction. Managers can submit nominees across departments, including the same nominee in different departments, but may list a nominee only once per department. Management evaluates each nominee across all LEGACY pillars; nominators do not select a single pillar.
+- Each award starts as a card: flick it right to nominate someone or left to skip, or use the two buttons.
+- Once an admin turns it on, people who were nominated for a community award get one email a day naming the award, never who chose them or why. `/mail` shows the same as sealed letters to open.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
 - **Server-side admin access**: Admins sign in with an email from the three-address allowlist; sessions use an HttpOnly cookie.
@@ -203,6 +205,7 @@ Culture-Team-Web/
 │   │   ├── nominate/page.tsx        # Awards overview
 │   │   ├── voting/page.tsx          # Staff nomination form
 │   │   ├── finalists/page.tsx       # Public finalist ballot
+│   │   ├── mail/page.tsx            # Letters to people who were nominated
 │   │   ├── admin/
 │   │   │   ├── page.tsx             # Sign-in, nominations dashboard, inspector, CSV export
 │   │   │   ├── staff/page.tsx       # Staff list and the upload from HR
@@ -214,7 +217,8 @@ Culture-Team-Web/
 │   │       ├── admin/ballot/route.ts         # GET, PUT, PATCH (admin)
 │   │       ├── admin/roster/route.ts         # GET, POST, PATCH (admin)
 │   │       ├── admin/roster/import/route.ts  # POST: HR's staff file (admin)
-│   │       ├── staff/{route,sign-out/route}.ts  # Who is signed in, and colleagues to pick from
+│   │       ├── admin/notices/route.ts        # PUT: start or stop the emails to nominees (admin)
+│   │       ├── staff/{route,sign-out/route,mail/route}.ts  # Who is signed in, colleagues to pick from, their letters
 │   │       └── finalists/{route,status/route,code/route,code/verify/route,vote/route}.ts
 │   ├── components/
 │   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx
@@ -224,6 +228,8 @@ Culture-Team-Web/
 │       ├── auth.ts                  # Admin sessions (HttpOnly cookie, 8 h)
 │       ├── sessionCookie.ts         # The one cookie: admin session and staff sign-in
 │       ├── voteProof.ts, voteMail.ts  # The code that proves an address, and sending it
+│       ├── nomineeNotices.ts, nomineeMail.ts  # Who is told they were nominated, when, and in what words
+│       ├── mailer.ts                # The one connection to the mail server
 │       ├── companyEmail.ts          # The @r4cglobal.org pattern
 │       ├── db.ts                    # pg Pool singleton
 │       ├── useReliableSubmit.ts     # Keeps a submission and re-sends it until it is answered
