@@ -63,13 +63,13 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F2 | How it works: how to take part, the pillars, choosing the Champion, guidelines | ✅ Built | `/about`, one page with a side index |
 | F3 | Awards overview page listing both tracks and all 14 categories | ✅ Built | `/nominate` |
 | F4 | Staff email gate (`@r4cglobal.org` pattern) before nominating or voting | ✅ Built | Client and server both validate the pattern |
-| F4a | A 6-digit code emailed to the address before a finalist vote | 🟡 Built, not live | Decided 2026-12-17: voting only. Needs a mailbox on the server ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) |
+| F4a | A 6-digit code emailed to the address before a finalist vote | ✅ Built | Decided 2026-12-17: voting only. Sent from the HR platform's mailbox ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) |
 | F5 | Community nomination form for all categories, reasons, clique members and rules acknowledgement | ✅ Built | `/voting`; everything is sent together, and anonymous or self-nominations are not accepted |
-| F5a | Skip any award where you don't know who to nominate | 🟡 Built, not live | Asked for by staff, 2026-12-17. At least one award is needed |
+| F5a | Skip any award where you don't know who to nominate | ✅ Built | Asked for by staff, 2026-12-17. At least one award is needed |
 | F6 | LEGACY nomination form for multiple nominees with departments and evidence-based responses, manager-only | ✅ Built | Server checks roster role `manager` and active |
 | F7 | Nominations, ballots and unsaved ballot edits kept on the device | ✅ Built | 14 days, survives closing the browser; see [03 §4](03-App-Flow.md#4-saving-and-recovery) |
 | F7a | A submission is delivered once however poor the connection | ✅ Built | Re-sent automatically with the same id; the server records it once |
-| F8 | One community set and one LEGACY set of nominations per email | 🟡 Built, not live | Decided 2026-12-17. A second set is refused with 409. The unique index on voter, track, category and nominee stays as a second guard |
+| F8 | One community set and one LEGACY set of nominations per email | ✅ Built | Decided 2026-12-17. A second set is refused with 409. The unique index on voter, track, category and nominee stays as a second guard |
 | F9 | Admin sign-in with an allowlisted email and temporary shared password | ✅ Built | Server-side password; HttpOnly cookie, 8-hour database session |
 | F10 | Admin collation: who is leading each award, full ranking per award, searchable table, inspection dialog | ✅ Built | Accessible dialog shows nomination metadata and available LEGACY responses |
 | F11 | CSV export of all nominations, spreadsheet-safe | ✅ Built | UTF-8 BOM, formula-injection guard |

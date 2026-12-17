@@ -18,12 +18,12 @@
 | 2 | Production Docker Compose deployment | ✅ | PR #3 `bb34bca` |
 | 3 | Nomination and voting flow improvements: OTP removed, draft autosave, custom Dropdown, status polling, accessibility passes | ✅ | PR #4 `106bcd4` |
 | 4 | Run locally and document the system (this `docs/` set) | ✅ | Docs are included in PR #6 |
-| 5 | Deploy to the organisation's server at `https://ethree10hr.com/culture` | ✅ | Live since 2026-12-17. Off-site backups (5.6) and the voting-day limit (5.7) are still open |
+| 5 | Deploy to the organisation's server at `https://ethree10hr.com/culture` | ✅ | Live since 2026-12-17. Off-site backups (5.6) are still open |
 | 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 merged in PR #6; 6.7–6.9 done in Phase 6b; 6.10 partly done with Phase 5; 6.11 open; 6.12 merged in Phase 6c |
 | 6b | Redesign led by the logo, and saving that survives bad connections | ✅ | PR #19 `c3a3732`; live since 2026-12-17 |
-| 6c | Voters prove their address with an emailed code; one set of nominations per email; phone fixes | 🟡 | Merged on 2026-12-17 in PR #21 `7675060`, and skipping awards and the shared mailbox in PR #23 `da53abb`; not live. Needs the mailbox on the server before voting opens |
-| 6d | Purple `#450f67` for buttons, links, names, choices and bands ([04 §3](04-UI-UX-Design-Brief.md#3-colour)) | 🟡 | Merged on 2026-12-17 in PR #22 `578fe87`; not live |
-| 6e | Guidance for people taking part: what to do, what is final, and by when | 🟡 | Built on 2026-12-17 on branch `feat/voting-guidance`; not merged or live |
+| 6c | Voters prove their address with an emailed code; one set of nominations per email; phone fixes | ✅ | PR #21 `7675060`, with skipping awards and the shared mailbox in PR #23 `da53abb`; live since 2026-12-17, and a real code has arrived |
+| 6d | Purple `#450f67` for buttons, links, names, choices and bands ([04 §3](04-UI-UX-Design-Brief.md#3-colour)) | ✅ | PR #22 `578fe87`; live since 2026-12-17 |
+| 6e | Guidance for people taking part: what to do, what is final, and by when | 🟡 | Built on 2026-12-17 on branch `feat/voting-guidance`; not merged |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -102,7 +102,7 @@ Dates for completed phases are approximate; git history carries the real timesta
 | 5.4 | Run `setup.sh --check`, then `setup.sh`, on the server | ✅ 2026-12-17, release `20261217-085829-13659be` |
 | 5.5 | Go through "Checks after going live" in 02-TRD §5.5 from outside, then record the date here | 🟡 2026-12-17: pages, files, API, access rules, headers, closed ports and the HR platform checked. Admin sign-in confirmed the same day. Left: a test nomination and the first nightly backup |
 | 5.6 | Copy the backups off the server | ⬜ Destination not chosen |
-| 5.7 | Decide whether the per-address limits (30 nominations and 20 votes a minute) suit a whole office voting from one connection. Codes allow 100 requests and 100 tries per 10 minutes for the same reason | ⬜ Before voting opens |
+| 5.7 | Decide whether the per-address limits (30 nominations and 20 votes a minute) suit a whole office voting from one connection. Codes allow 100 requests and 100 tries per 10 minutes for the same reason | ✅ Decided 2026-12-17: they stay. Fewer than 100 people will vote |
 
 Acceptance: `https://ethree10hr.com/culture` renders; `/culture/api/finalists/status` returns `{ "success": true, "isLive": false }`; an admin can sign in; a test community nomination appears in the dashboard and in the CSV; the HR platform still works.
 
@@ -139,11 +139,11 @@ Asked for on 2026-12-17: a look led by the Reach All Hub logo and its colours, n
 | Drafts, automatic re-sending and the server's receipt ([03 §4](03-App-Flow.md#4-saving-and-recovery)) | Built, with tests |
 | Removed: 11 generated photographs (about 8.7 MB), `framer-motion`, `lucide-react`, the custom dropdown and the old motion components | Done; recoverable from git history |
 | Merge, then run the server update ([02-TRD §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)) | Done 2026-12-17: PR #19, release `20261217-100343-c3a3732`. Pages, files, fonts, access rules and a saved draft checked on the live site |
-| A name left on the home page without pressing its button is kept too ([03 §4](03-App-Flow.md#4-saving-and-recovery)) | Built, with a test; live after the next server update |
+| A name left on the home page without pressing its button is kept too ([03 §4](03-App-Flow.md#4-saving-and-recovery)) | Built, with a test; PR #20, live since 2026-12-17 |
 
 No database migration and no new environment variables. The previous version can be put back with the rollback step in 02-TRD §5.5.
 
-### Phase 6c — Codes before voting 🟡
+### Phase 6c — Codes before voting ✅
 
 Asked for on 2026-12-17, to be ready before finalist voting opens.
 
@@ -164,8 +164,8 @@ Asked for on 2026-12-17, to be ready before finalist voting opens.
 | Skipping awards ([03 §3.1](03-App-Flow.md)) | Built, with tests |
 | Phones: cut-off award switch, touch areas, headings that broke mid-word | Fixed, measured on every page from 320 px |
 | Merge | Codes, one set per email and phone fixes: PR #21, 2026-12-17. Skipping and the shared mailbox: PR #23, 2026-12-17 |
-| On the server: `git pull`, then `setup.sh --mail-from`, then `deploy.sh` | Pending: run by the user on the server |
-| Send yourself a real code ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) has the command) and find it in the inbox, not the junk folder | Pending deploy. **Do this before announcing the vote** |
+| On the server: `git pull`, then `setup.sh --mail-from`, then `deploy.sh` | Done 2026-12-17. Pages, skipping and access rules checked on the live site; the code step can't be seen there until voting opens |
+| Send yourself a real code ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) has the command) and find it in the inbox, not the junk folder | Done 2026-12-17: it arrived |
 
 ### Phase 6e — Guidance for people taking part 🟡
 
@@ -178,7 +178,7 @@ Asked for on 2026-12-17. On the same day the rule changed after a staff review: 
 | Home page leads to the ballot while finalist voting is open | Built |
 | Three steps above the email box on `/voting` and `/finalists` | Built |
 | "Check your choices" before a ballot is cast | Built, checked by hand in a browser |
-| Merge | Pending approval |
+| Merge, then `git pull` and `deploy.sh` on the server, which also runs migration `008` | Pending approval |
 | Two or three colleagues try it on their own phones, without help, before it is announced | Pending |
 
 ### Phase 7 — Awards-cycle operations runbook ⬜
