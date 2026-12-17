@@ -185,7 +185,7 @@ Asked for on 2026-12-17. On the same day the rule changed after a staff review: 
 
 Executed by the Culture Team once Phase 5 is live. The software already supports every step.
 
-1. **Roster.** On `/admin/ballot`, add every department manager with role `manager`. Only they can submit LEGACY nominations.
+1. **Roster.** On `/admin/ballot`, review the seeded manager entries and their inferred display names; add any other department managers with role `manager`. Only active managers in this roster can submit LEGACY nominations.
 2. **Set the dates and tell staff.** On `/admin/ballot`, set the last day to nominate under "Dates staff see", then send the first message below. The date is information only: nominations stay open whenever the site is up.
 3. **Collate.** Watch `/admin` during the window; export the CSV at close. Hand the LEGACY rows to senior management.
 4. **Build the ballot.** For each of the 14 community categories, add the shortlisted finalists: the most nominated people are offered as one-click suggestions (name, department, details, optional `https://` photo). Disable any category with fewer than two finalists or leave it with 2+.
