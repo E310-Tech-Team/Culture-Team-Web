@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { getPool } from "@/lib/db";
-import { isCompanyEmail } from "@/lib/security";
+import { codeNeeded } from "@/lib/codeNeeded";
+import { getProvenEmail } from "@/lib/voteProof";
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
-    const email = new URL(request.url).searchParams.get("email")?.trim().toLowerCase() || "";
-    if (!isCompanyEmail(email)) {
-      return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
-    }
+    if (!(await getProvenEmail())) return codeNeeded();
     const { rows } = await getPool().query(
       `SELECT s.title AS "ballotTitle", s.instructions, s.is_live AS "isLive",
               c.id AS "categoryId", c.title AS "categoryTitle", c.description,

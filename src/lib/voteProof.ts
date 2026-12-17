@@ -1,0 +1,101 @@
+import { getPool } from "@/lib/db";
+import { createCode, createOpaqueToken, hashCode, hashToken, sameHash } from "@/lib/security";
+import { readToken, writeToken } from "@/lib/sessionCookie";
+
+export const CODE_MINUTES = 10;
+const PROOF_MINUTES = 60;
+const TRIES_PER_CODE = 5;
+const CODES_PER_HOUR = 5;
+const RESEND_SECONDS = 60;
+
+type Issued =
+  | { kind: "new"; token: string; code: string }
+  | { kind: "alreadySent" }
+  | { kind: "tooMany"; retryAfterSeconds: number };
+
+/** Prepares a code for this browser. Nothing is sent and no cookie is set here: the mail may still fail. */
+export async function issueCode(email: string): Promise<Issued> {
+  const current = await readToken("vote");
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    // One at a time for each address, so requests that arrive together cannot all pass the count.
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`vote-code:${email}`]);
+    await client.query("DELETE FROM vote_email_proofs WHERE created_at < now() - interval '2 hours'");
+
+    const { rowCount: alreadySent } = await client.query(
+      `SELECT 1 FROM vote_email_proofs
+        WHERE token_hash = $1 AND email = $2 AND proven_until IS NULL AND attempts < $3
+          AND created_at > now() - make_interval(secs => $4)`,
+      [hashToken(current), email, TRIES_PER_CODE, RESEND_SECONDS],
+    );
+    if (alreadySent) {
+      await client.query("COMMIT");
+      return { kind: "alreadySent" };
+    }
+
+    const { rows: [recent] } = await client.query(
+      `SELECT count(*)::int AS sent, ceil(extract(epoch FROM min(created_at) + interval '1 hour' - now()))::int AS wait
+         FROM vote_email_proofs WHERE email = $1 AND created_at > now() - interval '1 hour'`,
+      [email],
+    );
+    if (recent.sent >= CODES_PER_HOUR) {
+      await client.query("COMMIT");
+      return { kind: "tooMany", retryAfterSeconds: Math.max(1, recent.wait) };
+    }
+
+    const token = createOpaqueToken();
+    const code = createCode();
+    await client.query(
+      `INSERT INTO vote_email_proofs(token_hash, email, code_hash, code_expires_at)
+       VALUES ($1, $2, $3, now() + make_interval(mins => $4))`,
+      [hashToken(token), email, hashCode(token, code), CODE_MINUTES],
+    );
+    await client.query("COMMIT");
+    return { kind: "new", token, code };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/** A code that never left must not count against the address. */
+export async function withdrawCode(token: string): Promise<void> {
+  await getPool().query("DELETE FROM vote_email_proofs WHERE token_hash = $1", [hashToken(token)]);
+}
+
+/** Checks the code against the one sent for this browser. Returns the address it proves, or null. */
+export async function proveWithCode(code: string): Promise<string | null> {
+  const token = await readToken("vote");
+  // Counted before comparing, in one statement, so guesses sent together cannot get extra tries.
+  const { rows: [sent] } = await getPool().query(
+    `UPDATE vote_email_proofs SET attempts = attempts + 1
+      WHERE token_hash = $1 AND proven_until IS NULL AND attempts < $2 AND code_expires_at > now()
+      RETURNING code_hash`,
+    [hashToken(token), TRIES_PER_CODE],
+  );
+  if (!sent || !sameHash(sent.code_hash, hashCode(token, code))) return null;
+
+  const proof = createOpaqueToken();
+  const { rows: [proven] } = await getPool().query(
+    `UPDATE vote_email_proofs
+        SET token_hash = $2, code_hash = '', proven_until = now() + make_interval(mins => $3)
+      WHERE token_hash = $1 AND proven_until IS NULL
+      RETURNING email`,
+    [hashToken(token), hashToken(proof), PROOF_MINUTES],
+  );
+  if (!proven) return null;
+  await writeToken("vote", proof);
+  return proven.email;
+}
+
+/** The address this browser has proven, or null when it has not, or too long ago. */
+export async function getProvenEmail(): Promise<string | null> {
+  const { rows } = await getPool().query(
+    "SELECT email FROM vote_email_proofs WHERE token_hash = $1 AND proven_until > now()",
+    [hashToken(await readToken("vote"))],
+  );
+  return rows[0]?.email ?? null;
+}

@@ -3,16 +3,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { withBasePath } from "@/lib/basePath";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/savedDraft";
-import { sendOnce } from "@/lib/sendOnce";
+import { nextSubmission, sendOnce, type Submission } from "@/lib/sendOnce";
 
-type Submission = {
-  submissionId: string;
-  body: Record<string, unknown>;
-  /** What was sent first. If that copy was the one saved, later edits did not make it in. */
-  firstBody: string;
-  /** The person went back to edit, so nothing is sent until they submit again. */
-  onHold?: boolean;
-};
 export type Answer = { status: number; data: Record<string, unknown>; editsLeftOut: boolean };
 
 const FIRST_RETRY_SECONDS = 5;
@@ -21,10 +13,12 @@ const LONGEST_RETRY_SECONDS = 60;
 /**
  * Sends a form so that it arrives exactly once, however poor the connection. The submission is kept on
  * the device under one id until the app gives a definite answer, and is re-sent on a timer, when the
- * connection returns, and when the page is next opened.
+ * connection returns, and when the page is next opened. When the app first wants the address proven with
+ * a code, the phase is "code" and `codeFor` is that address; call `retryNow` once it is proven.
  */
 export function useReliableSubmit(path: string, storageKey: string, onAnswer: (answer: Answer) => void) {
-  const [phase, setPhase] = useState<"idle" | "sending" | "waiting">("idle");
+  const [phase, setPhase] = useState<"idle" | "sending" | "waiting" | "code">("idle");
+  const [codeFor, setCodeFor] = useState("");
   const [retryAt, setRetryAt] = useState(0);
   const submission = useRef<Submission | null>(null);
   const attempts = useRef(0);
@@ -43,9 +37,12 @@ export function useReliableSubmit(path: string, storageKey: string, onAnswer: (a
   }, [storageKey]);
 
   const deliver = useCallback(async () => {
-    const current = submission.current;
-    if (!current || current.onHold || inFlight.current) return;
+    const held = submission.current;
+    if (!held || held.onHold || inFlight.current) return;
     inFlight.current = true;
+    // Noted before sending: the page may be closed before an answer comes.
+    const current = { ...held, firstBody: held.firstBody ?? JSON.stringify(held.body) };
+    remember(current);
     setPhase("sending");
     const result = await sendOnce(withBasePath(path), { ...current.body, submissionId: current.submissionId });
     inFlight.current = false;
@@ -58,6 +55,13 @@ export function useReliableSubmit(path: string, storageKey: string, onAnswer: (a
         data: result.data,
         editsLeftOut: result.data.alreadySaved === true && JSON.stringify(current.body) !== current.firstBody,
       });
+      return;
+    }
+    if (result.kind === "code-needed") {
+      attempts.current = 0;
+      remember(held);
+      setCodeFor(String(current.body.email ?? ""));
+      setPhase("code");
       return;
     }
     const backoff = Math.min(LONGEST_RETRY_SECONDS, FIRST_RETRY_SECONDS * 2 ** attempts.current);
@@ -91,12 +95,7 @@ export function useReliableSubmit(path: string, storageKey: string, onAnswer: (a
   }, [deliver, phase, retryAt]);
 
   const submit = useCallback((body: Record<string, unknown>) => {
-    const held = submission.current;
-    remember({
-      submissionId: held?.submissionId ?? crypto.randomUUID(),
-      body,
-      firstBody: held?.firstBody ?? JSON.stringify(body),
-    });
+    remember(nextSubmission(submission.current, body, crypto.randomUUID()));
     attempts.current = 0;
     void deliver();
   }, [deliver, remember]);
@@ -108,7 +107,7 @@ export function useReliableSubmit(path: string, storageKey: string, onAnswer: (a
 
   const discard = useCallback(() => remember(null), [remember]);
 
-  return { phase, retryAt, submit, retryNow: deliver, backToEditing, discard };
+  return { phase, codeFor, retryAt, submit, retryNow: deliver, backToEditing, discard };
 }
 
 function subscribeToConnection(onChange: () => void) {

@@ -5,7 +5,7 @@ import { after, before, describe, it } from "node:test";
 import { COMMUNITY_AWARD_CATEGORIES } from "../../src/lib/types.ts";
 import {
   addRosterMember, api, ballotCategory, closeBallot, communityNomination, finalist, legacyNomination,
-  loginAsAdmin, publishBallot, readPublicBallot, saveBallot, staffEmail,
+  loginAsAdmin, proveEmail, publishBallot, readPublicBallot, saveBallot, staffEmail,
 } from "./helpers.mts";
 
 interface Reply { success?: boolean; error?: string; alreadySaved?: boolean; submittedCount?: number }
@@ -56,7 +56,7 @@ describe("re-sending nominations", () => {
     assert.equal((await nominate(body)).status, 201);
     const again = await nominate(body);
     assert.equal(again.status, 200, JSON.stringify(again.body));
-    assert.equal((await nominate({ ...body, submissionId: randomUUID() })).status, 409, "a new submission naming the same people");
+    assert.equal((await nominate({ ...body, submissionId: randomUUID() })).status, 409, "a new submission");
     assert.equal(await storedFor(voterEmail), 2);
   });
 
@@ -75,8 +75,12 @@ describe("re-sending nominations", () => {
 
 describe("re-sending a finalist ballot", () => {
   let votes: Array<{ categoryId: string; finalistId: string }> = [];
-  const vote = (email: string, submissionId?: string) =>
-    api<Reply>("/api/finalists/vote", { method: "POST", body: { email, votes, submissionId } });
+  const voterCookies = new Map<string, string>();
+  const vote = async (email: string, submissionId?: string) => {
+    const voter = voterCookies.get(email) ?? await proveEmail(email);
+    voterCookies.set(email, voter);
+    return api<Reply>("/api/finalists/vote", { method: "POST", cookie: voter, body: { email, votes, submissionId } });
+  };
   const totalVotes = async () => {
     const { body } = await api<AdminBallot>("/api/admin/ballot", { cookie });
     return body.categories.flatMap((category) => category.finalists).reduce((sum, item) => sum + item.votes, 0);

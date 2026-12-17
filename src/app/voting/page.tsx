@@ -99,17 +99,17 @@ export default function VotingPage() {
     <>
       <Navbar />
       <main tabIndex={-1} className="wrap py-10 outline-none sm:py-16">
-        {delivery.phase !== "idle" ? (
+        {delivery.phase === "sending" || delivery.phase === "waiting" ? (
           <HoldingNotice what="your nominations" phase={delivery.phase} retryAt={delivery.retryAt} onRetry={delivery.retryNow} onEdit={delivery.backToEditing} />
         ) : sent ? (
-          <Sent track={sent.track} editsLeftOut={sent.editsLeftOut} onAnother={() => setSent(null)} />
+          <Sent track={sent.track} editsLeftOut={sent.editsLeftOut} />
         ) : !draft || !formProps ? (
           <p role="status" className="text-lead">Opening your nominations</p>
         ) : !isCompanyEmail(draft.voterEmail) ? (
           <>
             <h1 className="wide max-w-[14ch] text-display">Nominate a colleague</h1>
             <p className="mt-6 mb-10 max-w-[52ch] text-lead text-muted">
-              {COMMUNITY_AWARD_CATEGORIES.length} awards, one at a time. Stop whenever you like: your answers are kept on this device.
+              {COMMUNITY_AWARD_CATEGORIES.length} awards, one at a time, and one set of nominations per email. Stop whenever you like: your answers are kept on this device.
             </p>
             <StaffEmailGate onContinue={(voterEmail) => change({ voterEmail })} />
             <p className="mt-12 text-muted">Looking for the final vote? <Link href="/finalists" className="link text-ink">Go to finalist voting</Link></p>
@@ -128,7 +128,7 @@ export default function VotingPage() {
                     type="button"
                     aria-pressed={draft.track === track}
                     onClick={() => change({ track })}
-                    className="min-h-11 flex-1 border-2 border-ink px-4 text-sm font-bold whitespace-nowrap first:border-r-0 hover:bg-wash aria-pressed:bg-ink aria-pressed:text-paper"
+                    className="min-h-11 flex-1 border-2 border-ink px-3 py-2 text-sm font-bold first:border-r-0 hover:bg-wash aria-pressed:bg-ink aria-pressed:text-paper"
                   >
                     {label}
                   </button>
@@ -144,7 +144,7 @@ export default function VotingPage() {
   );
 }
 
-function Sent({ track, editsLeftOut, onAnother }: { track: AwardTrack; editsLeftOut: boolean; onAnother: () => void }) {
+function Sent({ track, editsLeftOut }: { track: AwardTrack; editsLeftOut: boolean }) {
   return (
     <section className="on-ink bg-ink p-6 text-paper sm:p-12 lg:p-16">
       <p aria-hidden="true" className="hand text-[clamp(4rem,12vw,9rem)]">thank you</p>
@@ -156,10 +156,7 @@ function Sent({ track, editsLeftOut, onAnother }: { track: AwardTrack; editsLeft
           ? "Your first attempt had already reached us before the connection dropped, so that version counts. The changes you made afterwards were not added. Tell the Culture Team if something needs correcting."
           : "The Culture Team will review every entry. Please keep your choices to yourself until the winners are announced."}
       </p>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/" className="btn">Back to home</Link>
-        <button type="button" onClick={onAnother} className="btn btn-quiet">Nominate again</button>
-      </div>
+      <Link href="/" className="btn mt-8">Back to home</Link>
     </section>
   );
 }

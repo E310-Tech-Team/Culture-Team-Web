@@ -1,6 +1,6 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
-export { isCompanyEmail } from "./companyEmail";
+export { isCompanyEmail, readCompanyEmail } from "./companyEmail";
 
 export function createOpaqueToken(bytes = 32): string {
   return randomBytes(bytes).toString("base64url");
@@ -8,6 +8,22 @@ export function createOpaqueToken(bytes = 32): string {
 
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+export function createCode(): string {
+  return String(randomInt(1_000_000)).padStart(6, "0");
+}
+
+/**
+ * Six digits can be guessed from a plain hash in no time. Hashed with the token, which only the
+ * browser holds, a copy of the database gives nothing away, and no other browser can use the code.
+ */
+export function hashCode(token: string, code: string): string {
+  return hashToken(`${token}:${code}`);
+}
+
+export function sameHash(left: string, right: string): boolean {
+  return left.length === right.length && timingSafeEqual(Buffer.from(left), Buffer.from(right));
 }
 
 function configuredAdminEmails(): Set<string> {

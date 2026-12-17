@@ -2,8 +2,11 @@ import { NextResponse } from "next/server";
 import type { PoolClient } from "pg";
 import { getPool } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rateLimit";
-import { isCompanyEmail } from "@/lib/security";
+import { readJsonBody } from "@/lib/readJsonBody";
+import { readCompanyEmail } from "@/lib/security";
 import { isDuplicateError, readSubmissionId } from "@/lib/submissionReceipt";
+import { codeNeeded } from "@/lib/codeNeeded";
+import { getProvenEmail } from "@/lib/voteProof";
 
 /** A vote's id is derived from the submission, so the same ballot re-sent is recognised without comparing choices. */
 async function ballotAlreadySaved(client: PoolClient, submissionId: string | null, voterEmail: string, categoryId: string) {
@@ -20,13 +23,13 @@ export async function POST(request: Request) {
   if (limited) return limited;
 
   try {
-    const body = await request.json();
-    const voterEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const body = await readJsonBody(request);
     const votes = body.votes;
     const submissionId = readSubmissionId(body.submissionId);
-    if (!isCompanyEmail(voterEmail)) {
-      return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
-    }
+    // The vote belongs to the proven address. The one in the request only says who filled the ballot in:
+    // on a shared computer, one person's waiting ballot must not be sent as the next person's vote.
+    const voterEmail = await getProvenEmail();
+    if (!voterEmail || (body.email !== undefined && readCompanyEmail(body.email) !== voterEmail)) return codeNeeded();
     if (!Array.isArray(votes) || votes.length === 0 || votes.length > 30) {
       return NextResponse.json({ success: false, error: "Submit one finalist choice for each category." }, { status: 400 });
     }

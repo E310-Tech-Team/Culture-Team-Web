@@ -50,11 +50,12 @@ export default function FinalistsPage() {
   const form = useRef<HTMLFormElement>(null);
 
   const openBallot = useCallback(async (staffEmail: string) => {
-    const data = await requestJson(`/api/finalists?email=${encodeURIComponent(staffEmail)}`);
+    const data = await requestJson("/api/finalists");
     const loaded = data.ballot as Ballot | null;
     setIsLive(data.isLive === true);
     if (data.isLive !== true || !loaded) return;
     const saved = readSavedBallot();
+    setError("");
     setEmail(staffEmail);
     setBallot(loaded);
     setChoices(saved?.email === staffEmail ? choicesOnBallot(loaded, saved.choices) : {});
@@ -138,7 +139,19 @@ export default function FinalistsPage() {
     <>
       <Navbar />
       <main tabIndex={-1} className="wrap py-10 outline-none sm:py-16">
-        {delivery.phase !== "idle" ? (
+        {delivery.phase === "code" ? (
+          <>
+            <h1 ref={focusOnArrival} tabIndex={-1} className="wide max-w-[16ch] text-display outline-none">Your ballot is ready to send</h1>
+            <p className="mt-6 mb-10 max-w-[56ch] text-lead text-muted">
+              It is safe on this device. Confirm your email once more and it goes in exactly as you left it.
+            </p>
+            <StaffEmailGate knownEmail={delivery.codeFor} onContinue={delivery.retryNow} />
+            <p className="mt-12 max-w-[56ch] text-muted">
+              To change something, or if you are not <span className="wrap-anywhere">{delivery.codeFor}</span>, go back to the ballot. A ballot cast here by someone else replaces this one.
+            </p>
+            <button type="button" onClick={delivery.backToEditing} className="link mt-2 min-h-11">Go back to the ballot</button>
+          </>
+        ) : delivery.phase !== "idle" ? (
           <HoldingNotice what="your ballot" phase={delivery.phase} retryAt={delivery.retryAt} onRetry={delivery.retryNow} onEdit={delivery.backToEditing} />
         ) : submitted ? (
           <section className="on-ink bg-ink p-6 text-paper sm:p-12 lg:p-16">
@@ -176,8 +189,10 @@ export default function FinalistsPage() {
         ) : isLive ? (
           <>
             <h1 className="wide max-w-[14ch] text-display">Finalist voting is open</h1>
-            <p className="mt-6 mb-10 max-w-[52ch] text-lead text-muted">One ballot each. Choose one finalist in every category.{hasSavedChoices && " If you started on this device, enter the same email to pick up where you left off."}</p>
-            <StaffEmailGate onContinue={openBallot} />
+            <p className="mt-6 mb-10 max-w-[52ch] text-lead text-muted">One ballot each. Choose one finalist in every category. We email you a code first, so nobody can vote in your name.{hasSavedChoices && " If you started on this device, enter the same email to pick up where you left off."}</p>
+            {/* A ballot kept from an earlier visit can be refused before this one is open. */}
+            {error && <p role="alert" className="error mb-10 max-w-[52ch]">{error}</p>}
+            <StaffEmailGate withCode onContinue={openBallot} />
           </>
         ) : (
           <section aria-live="polite">

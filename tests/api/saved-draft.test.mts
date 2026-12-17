@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { clearDraft, DRAFT_TTL_MS, loadDraft, saveDraft } from "../../src/lib/savedDraft.ts";
-import { sendOnce } from "../../src/lib/sendOnce.ts";
+import { nextSubmission, sendOnce } from "../../src/lib/sendOnce.ts";
 import { CLIQUE, communityProblem, departmentAfterRename, parseDraft, REVIEW_STEP, withNameLeft, withNominee } from "../../src/lib/nominationDraft.ts";
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -45,6 +45,10 @@ describe("sending a submission", () => {
     assert.equal((await sendOnce("/x", {}, reply(409, '{"success":false}'))).kind, "answered");
   });
 
+  it("keeps the submission when the app asks for a new code", async () => {
+    assert.deepEqual(await sendOnce("/x", {}, reply(401, '{"success":false,"codeNeeded":true}')), { kind: "code-needed" });
+  });
+
   it("asks to retry when the connection fails or the server's answer is uncertain", async () => {
     const offline = async () => { throw new TypeError("Failed to fetch"); };
     assert.deepEqual(await sendOnce("/x", {}, offline), { kind: "retry", afterSeconds: null });
@@ -60,6 +64,30 @@ describe("sending a submission", () => {
   it("waits as long as the server asks when it is busy", async () => {
     const busy = reply(429, '{"success":false}', { "Retry-After": "42" });
     assert.deepEqual(await sendOnce("/x", {}, busy), { kind: "retry", afterSeconds: 42 });
+  });
+});
+
+describe("submitting again", () => {
+  const first = { ...nextSubmission(null, { email: "ada@r4cglobal.org", votes: [1] }, "id-1"), firstBody: "as first sent" };
+
+  it("keeps the same id and the first version when the same person edits and resubmits", () => {
+    const edited = nextSubmission(first, { email: "ada@r4cglobal.org", votes: [2] }, "id-2");
+    assert.equal(edited.submissionId, "id-1");
+    assert.deepEqual(edited.body.votes, [2]);
+    assert.equal(edited.firstBody, "as first sent");
+  });
+
+  it("starts afresh when someone else submits from the same device", () => {
+    const other = nextSubmission(first, { email: "bob@r4cglobal.org", votes: [1] }, "id-2");
+    assert.equal(other.submissionId, "id-2");
+    assert.equal(other.firstBody, undefined);
+    const nominator = nextSubmission(null, { voterEmail: "ada@r4cglobal.org" }, "id-3");
+    assert.equal(nextSubmission(nominator, { voterEmail: "bob@r4cglobal.org" }, "id-4").submissionId, "id-4");
+  });
+
+  it("starts afresh for the other award, which is a set of its own", () => {
+    const community = nextSubmission(null, { voterEmail: "ada@r4cglobal.org", awardTrack: "community" }, "id-5");
+    assert.equal(nextSubmission(community, { voterEmail: "ada@r4cglobal.org", awardTrack: "legacy" }, "id-6").submissionId, "id-6");
   });
 });
 

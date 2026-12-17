@@ -1,13 +1,6 @@
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
-import { BASE_PATH } from "@/lib/basePath";
 import { getPool } from "@/lib/db";
 import { createOpaqueToken, hashToken, isAdminEmail } from "@/lib/security";
-
-export const SESSION_COOKIE = "culture_session";
-// Under a base path the domain belongs to another app too, which must not receive this cookie.
-const SESSION_COOKIE_PATH = BASE_PATH || "/";
-const SESSION_DURATION_SECONDS = 60 * 60 * 8;
+import { readToken, SESSION_DURATION_SECONDS, writeToken } from "@/lib/sessionCookie";
 
 export interface AuthUser {
   id: string;
@@ -16,39 +9,26 @@ export interface AuthUser {
   displayName: string;
 }
 
-export async function createSession(userId: string, response?: NextResponse): Promise<void> {
+export async function createSession(userId: string): Promise<void> {
   const token = createOpaqueToken(48);
   const expiresAt = new Date(Date.now() + SESSION_DURATION_SECONDS * 1000);
   await getPool().query(
     "INSERT INTO auth_sessions(token_hash, user_id, expires_at) VALUES ($1, $2, $3)",
     [hashToken(token), userId, expiresAt],
   );
-  const options = {
-    httpOnly: true,
-    secure: process.env.SESSION_COOKIE_SECURE === "true" || process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: SESSION_COOKIE_PATH,
-    expires: expiresAt,
-  } as const;
-  if (response) {
-    response.cookies.set(SESSION_COOKIE, token, options);
-  } else {
-    const cookieStore = await cookies();
-    cookieStore.set(SESSION_COOKIE, token, options);
-  }
+  await writeToken("admin", token);
 }
 
 export async function destroySession(): Promise<void> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  const token = await readToken("admin");
   if (token) {
     await getPool().query("DELETE FROM auth_sessions WHERE token_hash = $1", [hashToken(token)]);
   }
-  cookieStore.delete({ name: SESSION_COOKIE, path: SESSION_COOKIE_PATH });
+  await writeToken("admin", "");
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = await readToken("admin");
   if (!token) return null;
 
   const { rows } = await getPool().query(

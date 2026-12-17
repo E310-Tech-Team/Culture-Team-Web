@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import type { PoolClient } from "pg";
 import { requireAdmin } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { COMMUNITY_AWARD_CATEGORIES, LEGACY_DEPARTMENTS } from "@/lib/types";
-import { isCompanyEmail } from "@/lib/security";
-import { isDuplicateError, nominationsAlreadySaved, nominationSourceId, readSubmissionId } from "@/lib/submissionReceipt";
+import { isCompanyEmail, readCompanyEmail } from "@/lib/security";
+import { hasSentNominations, isDuplicateError, nominationsAlreadySaved, nominationSourceId, readSubmissionId } from "@/lib/submissionReceipt";
 
 type CommunityNominationInput = {
   awardCategory: (typeof COMMUNITY_AWARD_CATEGORIES)[number];
@@ -22,14 +23,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** The answer for an address that already has a set on this track, or null when this is its first. */
+async function answerIfAlreadySent(
+  client: PoolClient, track: "community" | "legacy", voterEmail: string, submissionId: string | null, submittedCount: number,
+): Promise<NextResponse | null> {
+  if (!(await hasSentNominations(client, track, voterEmail))) return null;
+  if (await nominationsAlreadySaved(client, submissionId, voterEmail)) {
+    return NextResponse.json({ success: true, alreadySaved: true, submittedCount });
+  }
+  const set = track === "community" ? "community nominations" : "LEGACY nominations";
+  return NextResponse.json(
+    { success: false, error: `${voterEmail} has already sent its ${set}. Each email can send one set. If that wasn't you, or something needs correcting, tell the Culture Team.` },
+    { status: 409 },
+  );
+}
+
 async function postCommunityNominations(body: Record<string, unknown>) {
-  const voterEmail = typeof body.voterEmail === "string" ? body.voterEmail.trim().toLowerCase() : "";
+  const voterEmail = readCompanyEmail(body.voterEmail);
   const nominatorName = typeof body.nominatorName === "string" ? body.nominatorName.trim() : "";
   const nominatorDepartment = typeof body.nominatorDepartment === "string" ? body.nominatorDepartment.trim() : "";
   const rawNominations = body.nominations;
   const submissionId = readSubmissionId(body.submissionId);
 
-  if (!isCompanyEmail(voterEmail)) {
+  if (!voterEmail) {
     return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
   }
   if (!nominatorName || nominatorName.length > 160 || nominatorDepartment.length > 160) {
@@ -122,6 +138,11 @@ async function postCommunityNominations(body: Record<string, unknown>) {
   try {
     await client.query("BEGIN");
     transactionStarted = true;
+    const earlier = await answerIfAlreadySent(client, "community", voterEmail, submissionId, nominations.length);
+    if (earlier) {
+      await client.query("ROLLBACK");
+      return earlier;
+    }
     for (const [index, nomination] of nominations.entries()) {
       await client.query(
         `INSERT INTO nominations(
@@ -147,9 +168,6 @@ async function postCommunityNominations(body: Record<string, unknown>) {
     return NextResponse.json({ success: true, submittedCount: nominations.length }, { status: 201 });
   } catch (error) {
     if (transactionStarted) await client.query("ROLLBACK");
-    if (isDuplicateError(error) && await nominationsAlreadySaved(client, submissionId, voterEmail)) {
-      return NextResponse.json({ success: true, alreadySaved: true, submittedCount: nominations.length });
-    }
     throw error;
   } finally {
     client.release();
@@ -157,11 +175,11 @@ async function postCommunityNominations(body: Record<string, unknown>) {
 }
 
 async function postLegacyNominations(body: Record<string, unknown>) {
-  const voterEmail = typeof body.voterEmail === "string" ? body.voterEmail.trim().toLowerCase() : "";
+  const voterEmail = readCompanyEmail(body.voterEmail);
   const rawNominations = body.nominations;
   const submissionId = readSubmissionId(body.submissionId);
 
-  if (!isCompanyEmail(voterEmail)) {
+  if (!voterEmail) {
     return NextResponse.json({ success: false, error: "Enter a valid @r4cglobal.org email address." }, { status: 400 });
   }
   if (body.acceptedRules !== true) {
@@ -225,6 +243,11 @@ async function postLegacyNominations(body: Record<string, unknown>) {
   try {
     await client.query("BEGIN");
     transactionStarted = true;
+    const earlier = await answerIfAlreadySent(client, "legacy", voterEmail, submissionId, nominations.length);
+    if (earlier) {
+      await client.query("ROLLBACK");
+      return earlier;
+    }
     for (const [index, nomination] of nominations.entries()) {
       await client.query(
         `INSERT INTO nominations(
@@ -250,9 +273,6 @@ async function postLegacyNominations(body: Record<string, unknown>) {
     return NextResponse.json({ success: true, submittedCount: nominations.length }, { status: 201 });
   } catch (error) {
     if (transactionStarted) await client.query("ROLLBACK");
-    if (isDuplicateError(error) && await nominationsAlreadySaved(client, submissionId, voterEmail)) {
-      return NextResponse.json({ success: true, alreadySaved: true, submittedCount: nominations.length });
-    }
     throw error;
   } finally {
     client.release();

@@ -112,3 +112,6 @@ fi
 find "$APP/releases" -mindepth 1 -maxdepth 1 -type d | sort | head -n -"$KEEP_RELEASES" | xargs -r rm -rf
 find "$BACKUPS" -name 'pre-deploy-*.dump' | sort | head -n -"$KEEP_DUMPS" | xargs -r rm -f
 say "live: $name"
+if ! grep -q '^SMTP_HOST=.' "$ENV_FILE"; then
+    say "NOTE: no mail settings yet, so nobody can vote. Run: sudo bash $REPO/deploy/vps/setup.sh --mail"
+fi
