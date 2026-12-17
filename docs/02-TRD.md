@@ -123,7 +123,7 @@ All configuration is by environment variable. Nothing is read from files at runt
 | `SESSION_COOKIE_SECURE` | No | `createSession` | `"true"` forces the Secure flag; it is also forced when `NODE_ENV=production` |
 | `RATE_LIMIT_TRUSTED_PROXIES` | No (default `1`) | `clientIdentifier` | How many reverse proxies append to `X-Forwarded-For`; the client is that many addresses from the right. Passed through by `docker-compose.production.yml` |
 | `SMTP_HOST`, `SMTP_PORT` (default `587`) | Yes for voting | `voteMail.ts` | Mail server that sends the codes. Use the name on its certificate. `587` uses STARTTLS and `465` TLS from the start; without encryption nothing is sent, unless the host is this machine's loopback address |
-| `SMTP_USER`, `SMTP_PASSWORD` | Yes for voting | same | The mailbox's sign-in. Leave both empty for a server that needs none |
+| `SMTP_USER`, `SMTP_PASSWORD` | Yes for voting | same | The mailbox's sign-in. Both are needed: without them no code is sent |
 | `SMTP_FROM` | Yes for voting | same | Address the codes come from |
 | `TEST_DATABASE_URL` | Required for tests | `scripts/test.mjs` | Explicit disposable database; the runner drops and recreates only its `culture_test` schema and never falls back to `DATABASE_URL` |
 | `ALLOW_REMOTE_TEST_DATABASE` | Tests only | `scripts/test.mjs` | Must be `1` to allow a remote test database; use only with a dedicated disposable database |
@@ -223,12 +223,14 @@ It dumps the database, runs the migrations, switches and checks `/culture/api/fi
 **The mailbox that sends voting codes** (needed before voting opens)
 
 ```bash
-sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --mail
+sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --mail-from /path/to/the/hr/platform/.env
 ```
 
-It asks for the mail server, mailbox and password, signs in once to check them, saves them and restarts the portal. It sends no mail and changes nothing on the mail server. Use a mailbox made for this, so its password can be changed without affecting anyone. Check two things on the mail server first:
+Decided 2026-12-17: the codes come from the mailbox the HR platform already sends from. This copies the `MAIL_` settings out of that file, signs in once to check them, saves them and restarts the portal. It never shows the password, sends no mail, and changes nothing in that file or on the mail server. If the file cannot be used, it says why; `setup.sh --mail` asks for the same settings instead.
 
-- **How many messages an hour it lets one mailbox send.** When voting is announced, most of the staff may ask for a code within the hour.
+**Run it again whenever the HR platform's mail password changes**, or codes stop. Check two things on the mail server first:
+
+- **How many messages an hour it lets one mailbox send.** The HR platform's own mail counts too, and when voting is announced, most of the staff may ask for a code within the hour. Reaching the limit would hold up both.
 - **That it has no catch-all mailbox for the domain.** Whoever reads one could vote as any made-up address.
 
 `deploy.sh` ends with a reminder while the settings are missing: the site works without them, but nobody can get a code.
@@ -269,7 +271,7 @@ Migrations only move forward, so a rollback does not touch the database. A relea
 |---|---|
 | PostgreSQL | Required for everything |
 | Analytics, error tracking | None configured |
-| SMTP mailbox | Sends voting codes, over an encrypted connection (`nodemailer`). Decided 2026-12-17: the organisation's own mail server, so no new provider sees staff addresses |
+| SMTP mailbox | Sends voting codes, over an encrypted connection (`nodemailer`). Decided 2026-12-17: the HR platform's mailbox on the organisation's own mail server, so no new provider sees staff addresses |
 | Identity provider / SSO | No SSO; admin sign-in uses a shared temporary password plus the server-side email allowlist. Voters prove their address with a code; nominators are gated by email pattern only |
 
 ## 7. Security posture

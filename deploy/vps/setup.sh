@@ -7,6 +7,7 @@
 #   sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --check   # checks only, changes nothing
 #   sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh
 #   sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --mail    # only the mailbox that sends voting codes
+#   sudo bash /opt/culture-portal/repo/deploy/vps/setup.sh --mail-from FILE   # the same, copied from a Laravel app's .env
 #
 # It checks first and changes nothing if a check fails. Finished steps are skipped, so after
 # fixing a problem run it again. The final step adds one include line to the host application's
@@ -39,10 +40,16 @@ trap 'echo "STOPPED: setup.sh line $LINENO failed. Fix the cause and run it agai
 [[ $EUID -eq 0 ]] || die "run with sudo"
 check_only=0
 mail_only=0
+mail_source=""
 case "${1:-}" in
     "") ;;
     --check) check_only=1 ;;
     --mail) mail_only=1 ;;
+    --mail-from)
+        mail_only=1
+        [[ -f "${2:-}" ]] || die "--mail-from needs the path of an .env file that exists"
+        mail_source=$(readlink -f "$2")
+        ;;
     *) die "unknown option: $1" ;;
 esac
 cd /   # the culture and postgres users cannot read root's working folder
@@ -87,46 +94,74 @@ host_site() {
 # No spaces, quotes, backslashes or #: systemd and Node read those differently.
 safe_password() { (( ${#1} >= $2 && ${#1} <= 512 )) && [[ "$1" =~ ^[A-Za-z0-9._~+/=@:,!%^*-]+$ ]]; }
 
-# Asks for the mailbox that sends voting codes, signs in to it once to prove the answers, and only
-# then saves them. It sends nothing and changes nothing on the mail server.
+# Signs in to a mailbox once, to prove the settings, and only then saves them. It sends nothing and
+# changes nothing on the mail server. Says what is wrong and returns 1 if they cannot be used.
+use_mailbox() {
+    local host=${1,,} port=$2 user=$3 from=${4,,} password=$5 scheme reply temporary
+    local email='^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$' name='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9-]+)+$'
+    if [[ ! "$host" =~ $name || "$host" =~ ^[0-9.]+$ ]]; then echo "  Not a server name: $host"; return 1; fi
+    case "$port" in 587) scheme=smtp ;; 465) scheme=smtps ;; *) echo "  The port must be 587 or 465, not $port."; return 1 ;; esac
+    if [[ ! "$user" =~ ^[A-Za-z0-9._%+@-]+$ ]]; then echo "  Not a mailbox user name: $user"; return 1; fi
+    if [[ ! "$from" =~ $email ]]; then echo "  Not an email address: $from"; return 1; fi
+    # Saved in single quotes, inside which systemd and Node read everything but these two the same way.
+    if [[ -z "$password" || "$password" == *[\'\\]* || "$password" == *[![:print:]]* ]]; then
+        echo "  The mailbox password is empty, or has a ' or \\ in it, which cannot be saved here."; return 1
+    fi
+    # On stdin, so the password never shows in the process list.
+    if ! reply=$(curl -sS --max-time 20 --ssl-reqd --url "$scheme://$host:$port" -X NOOP -K - <<< "user = \"$user:${password//\"/\\\"}\"" 2>&1 >/dev/null); then
+        echo "  The mail server did not accept that: $reply"; return 1
+    fi
+    # Every step is chained: "set -e" does not work in a function whose result is tested, and a
+    # half-written copy must never replace the settings.
+    temporary=$(mktemp /etc/culture-portal/.env.XXXXXX) || return 1
+    if chown root:culture "$temporary" && chmod 640 "$temporary" &&
+        sed '/^SMTP_/d' "$ENV_FILE" > "$temporary" &&
+        printf 'SMTP_%s\n' "HOST=$host" "PORT=$port" "USER=$user" "PASSWORD='$password'" "FROM=$from" >> "$temporary" &&
+        mv "$temporary" "$ENV_FILE"; then
+        ok "signed in to $host as $user, and saved"
+    else
+        rm -f "$temporary"
+        echo "  Could not write $ENV_FILE. It is as it was."; return 1
+    fi
+}
+
 ask_mail_settings() {
-    local email='^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$' host port user from password scheme reply temporary
+    local host port user from password
     echo "  Staff get a code by email before they can vote. It is sent from a mailbox on your mail server."
     while true; do
         read -r -p "  Mail server, the name on its certificate (such as mail.example.org): " host
-        host=${host,,}
-        if [[ ! "$host" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9-]+)+$ || "$host" =~ ^[0-9.]+$ ]]; then echo "  That is not a server name."; continue; fi
         read -r -p "  Port, 587 or 465 [587]: " port
-        port=${port:-587}
-        case "$port" in 587) scheme=smtp ;; 465) scheme=smtps ;; *) echo "  Use 587 or 465."; continue ;; esac
         read -r -p "  Mailbox user name, usually its full address: " user
-        if [[ ! "$user" =~ ^[A-Za-z0-9._%+@-]+$ ]]; then echo "  That is not a user name."; continue; fi
         read -r -p "  Address the codes come from [$user]: " from
-        from=${from:-$user}; from=${from,,}
-        if [[ ! "$from" =~ $email ]]; then echo "  That is not an email address."; continue; fi
         read -r -s -p "  Mailbox password: " password; echo
-        if ! safe_password "$password" 1; then echo "  Give the mailbox a password of letters, digits or . _ ~ + / = @ : , ! % ^ * - and try again."; continue; fi
-        # On stdin, so the password never shows in the process list.
-        if reply=$(curl -sS --max-time 20 --ssl-reqd --url "$scheme://$host:$port" -X NOOP -K - <<< "user = \"$user:$password\"" 2>&1 >/dev/null); then break; fi
-        echo "  The mail server did not accept that: $reply"
+        if use_mailbox "$host" "${port:-587}" "$user" "${from:-$user}" "$password"; then break; fi
         echo "  Nothing was saved. Try again, or press Ctrl+C to stop."
     done
-    temporary=$(mktemp /etc/culture-portal/.env.XXXXXX)
-    chown root:culture "$temporary"
-    chmod 640 "$temporary"
-    {
-        sed '/^SMTP_/d' "$ENV_FILE"
-        printf 'SMTP_%s\n' "HOST=$host" "PORT=$port" "USER=$user" "PASSWORD=$password" "FROM=$from"
-    } > "$temporary"
-    mv "$temporary" "$ENV_FILE"
-    ok "signed in to $host as $user, and saved"
+}
+
+# Copies the mailbox another application on this server sends from. It only reads that file.
+copy_mail_settings() {
+    local mailer host port user password from
+    # Node reads the quotes and comments, and the sign-in shows whether it read them right.
+    { read -r mailer; read -r host; read -r port; read -r user; IFS= read -r password; read -r from; } < <("$APP/node/bin/node" -e '
+        const env = require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1], "utf8"));
+        for (const name of ["MAILER", "HOST", "PORT", "USERNAME", "PASSWORD", "FROM_ADDRESS"]) {
+            const value = env[`MAIL_${name}`] ?? "";
+            console.log(value === "null" ? "" : value);
+        }' "$1") || true   # an empty answer is refused on the next line
+    [[ "$mailer" == smtp && -n "$user" ]] || die "$1 does not send through a mailbox with a password. Use --mail instead."
+    echo "  Found $user on $host, port $port, sending as $from"
+    if [[ "$host" == localhost || "$host" =~ ^[0-9.]+$ ]]; then
+        read -r -p "  The portal needs the name on the mail server's certificate instead (such as mail.example.org): " host
+    fi
+    use_mailbox "$host" "$port" "$user" "$from" "$password" || die "nothing was saved. Correct it, or enter the settings yourself with --mail"
 }
 
 if (( mail_only )); then
     say "Mail settings ($ENV_FILE)"
     [[ -f "$ENV_FILE" ]] || die "$ENV_FILE is missing: run this without --mail first"
     [[ -t 0 ]] || die "run this in a terminal: it asks questions"
-    ask_mail_settings
+    if [[ -n "$mail_source" ]]; then copy_mail_settings "$mail_source"; else ask_mail_settings; fi
     if systemctl is-active --quiet culture-portal; then
         systemctl restart culture-portal
         ok "the portal restarted with the new settings"

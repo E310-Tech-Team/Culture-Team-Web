@@ -1,7 +1,7 @@
 # 04 · UI/UX Design Brief
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** the redesign of 2026-12-17 (branch `feat/ui-redesign`)
+**Verified against:** the redesign of 2026-12-17 with the purple added the same day (branch `feat/brand-purple`)
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 > This brief records the design system **as implemented**. Recommendations are marked **Proposed**.
@@ -10,14 +10,14 @@
 
 ## 1. Design direction
 
-**The logo is a signature, so the site is black ink on white paper, and you sign your colleagues' names onto the awards.**
+**The logo is a signature, so the site is black type on white paper, and you sign your colleagues' names onto the awards in purple ink.**
 
 The Reach All Hub logo is a handwritten signature in pure black over a widely spaced LIMITED. Everything follows from that:
 
-- **Colour** is the logo's own: `#000000` and `#ffffff`, with greys between them. Navy and lime belong to the separate HR product and are not used here.
+- **Colour** is the logo's own `#000000` and `#ffffff`, plus one purple, `#450f67`, chosen by the maintainer. Purple means something: **what you can press, what you picked and what you wrote.** Headings, rules and the logo stay black. Navy and lime belong to the separate HR product and are not used here.
 - **Handwriting means a person.** The script face is used only for people's names and choices (and the closing "thank you"). It never decorates a heading.
 - **Wide, heavy type** carries everything else, after the LIMITED in the logo.
-- **Black bands** mark the moments that matter: the LEGACY award, the guiding question, a submission in flight, a finished submission.
+- **Purple bands** mark the moments that matter: the LEGACY award, the guiding question, a submission in flight, a finished submission.
 
 The home page shows the idea at once: an award title, "goes to", and a ruled line to write a name on. The name carries over into the nomination form.
 
@@ -35,17 +35,19 @@ All tokens are in `@theme` in `src/app/globals.css`. Tailwind's own palette is s
 
 | Token | Hex | Role |
 |---|---|---|
-| `ink` | `#000000` | Text, rules, buttons, black bands |
-| `paper` | `#ffffff` | Page background, text on black |
-| `wash` | `#f3f3f3` | Row hover |
+| `ink` | `#000000` | Text, rules, field borders |
+| `paper` | `#ffffff` | Page background, text on purple |
+| `brand` | `#450f67` | Buttons, links, names, bands, picked rows, progress, focus (13.8:1 with white, both ways) |
+| `brand-bright` | `#6a1b9a` | Button hover (9.4:1 under white) |
+| `wash` | `#f5effa` | Row hover, the unsaved-changes strip |
 | `line` | `#cfcfcf` | Disabled buttons, light rules |
 | `muted` | `#555555` | Secondary text on white (7.4:1) |
-| `faint` | `#767676` | Placeholders, inactive LEGACY letters (4.5:1) |
-| `smoke` | `#b8b8b8` | Secondary text on black |
-| `coal` | `#262626` | Rules and hover on black |
+| `faint` | `#767676` | Placeholders, award titles you are not pointing at (4.5:1) |
 | `alert` | `#b3121d` | Errors only |
 
-Put `on-ink` on any black section: it flips buttons, focus rings and text selection.
+On purple, secondary text is `paper/80`, inactive LEGACY letters `paper/55` and rules `paper/25`.
+
+**`inked`** fills something with purple: a band, or a row with a variant such as `aria-pressed:inked`. Buttons, links, names, focus rings and selected text all read two variables, `--pen` and `--page`, and `inked` swaps them for everything inside it. It leaves the element's own pen alone, so the focus ring of a picked row stays purple against the white page.
 
 ## 4. Typography
 
@@ -57,7 +59,7 @@ Put `on-ink` on any black section: it flips buttons, focus rings and text select
 | Utility | Use |
 |---|---|
 | `wide` | Headings and award titles: weight 800, width 125 %, tight tracking |
-| `hand` | A person's name or choice |
+| `hand` | A person's name or choice, in the pen colour |
 | `text-display`, `text-title`, `text-lead` | The three fluid sizes; body text stays 16 px |
 
 Test any type change with a name such as "Ṣọlá Adébáyọ̀".
@@ -81,7 +83,7 @@ Test any type change with a name such as "Ṣọlá Adébáyọ̀".
 | `AwardCitation` | Home | The "goes to" line. Saves the name to the nomination draft |
 | `LegacyLetters` | Home | Six letters as tabs, with arrow, Home and End keys |
 | `HoldingNotice`, `SavedNote` | `Delivery.tsx` | "Sending", "Still trying" and "You're offline"; "Saved on this device" with a way to clear |
-| `CommunityForm`, `LegacyForm` | `nominate/` | One award per step with an index and a review; LEGACY nominees on one page |
+| `CommunityForm`, `LegacyForm` | `nominate/` | One award per step with an index and a review. A skipped award is grey in the review, a half-filled one red; LEGACY nominees on one page |
 | `AwardStandings`, `NominationRecords`, `NominationInspectionDialog` | Admin | Who is leading, the searchable table, and one nomination in a native `<dialog>` |
 | `BallotCategoryEditor`, `ManagerRoster` | Admin ballot | Collapsible awards with one-click "Most nominated by staff" suggestions |
 
@@ -113,8 +115,9 @@ How it works is in [03-App-Flow §4](03-App-Flow.md#4-saving-and-recovery).
 ## 9. Accessibility
 
 - Every input has a real label, and errors use `role="alert"`. Status changes use `role="status"`.
-- Focus is a 3 px outline, white on black bands. Radio and checkbox rows show focus on the whole row.
+- Focus is a 3 px purple outline, white inside purple bands. Radio and checkbox rows show focus on the whole row.
 - Choices are shown by a tick and a filled row, never by colour alone.
+- All text meets 4.5:1 (3:1 for large type). Measured on every page at 320 and 1280 px after the purple was added.
 - Tables have captions and scoped headers; the dialog is native, so focus and Escape work without custom code.
 - Light theme only, by design: the logo is black on white.
 

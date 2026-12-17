@@ -25,17 +25,17 @@ export default function AwardsInformationPage() {
               <li key={category} className="border-t-2 border-ink">
                 <Link
                   href={nominateHref(category)}
-                  className="group grid gap-x-12 gap-y-2 py-5 transition-colors duration-150 hover:bg-ink hover:text-paper md:-mx-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-baseline md:px-5"
+                  className="group grid gap-x-12 gap-y-2 py-5 transition-colors duration-150 hover:inked md:-mx-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-baseline md:px-5"
                 >
                   <span className="wide text-[clamp(1.375rem,1.05rem+1.3vw,2.125rem)]">{category}</span>
-                  <span className="text-muted group-hover:text-smoke">{COMMUNITY_AWARD_DESCRIPTIONS[category]}</span>
+                  <span className="text-muted group-hover:text-paper/80">{COMMUNITY_AWARD_DESCRIPTIONS[category]}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
 
-        <section aria-labelledby="legacy-heading" className="on-ink bg-ink py-16 text-paper sm:py-24">
+        <section aria-labelledby="legacy-heading" className="inked py-16 sm:py-24">
           <div className="wrap grid gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <h2 id="legacy-heading" className="wide text-title">LEGACY Culture Champion</h2>
             <div>
@@ -43,7 +43,7 @@ export default function AwardsInformationPage() {
                 The flagship award for colleagues who consistently lead by example, equip others, guide with wisdom,
                 activate potential, coach intentionally, and yield results.
               </p>
-              <p className="mt-4 text-smoke">Managers nominate from their departments, and senior management selects.</p>
+              <p className="mt-4 text-paper/80">Managers nominate from their departments, and senior management selects.</p>
               <Link href="/about#champion" className="btn btn-quiet mt-8">How the Champion is chosen</Link>
             </div>
           </div>

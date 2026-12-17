@@ -57,8 +57,8 @@ async function postCommunityNominations(body: Record<string, unknown>) {
   if (body.isAnonymous === true || body.selfNomination === true) {
     return NextResponse.json({ success: false, error: "Anonymous and self-nominations are not accepted." }, { status: 400 });
   }
-  if (!Array.isArray(rawNominations) || rawNominations.length !== COMMUNITY_AWARD_CATEGORIES.length) {
-    return NextResponse.json({ success: false, error: "Complete one nomination in every community category before submitting." }, { status: 400 });
+  if (!Array.isArray(rawNominations) || !rawNominations.length) {
+    return NextResponse.json({ success: false, error: "Choose someone for at least one award." }, { status: 400 });
   }
 
   const seenCategories = new Set<string>();
@@ -74,7 +74,7 @@ async function postCommunityNominations(body: Record<string, unknown>) {
     const nominationReason = typeof rawNomination.nominationReason === "string" ? rawNomination.nominationReason.trim() : "";
 
     if (!awardCategory || seenCategories.has(awardCategory)) {
-      return NextResponse.json({ success: false, error: "Include each community category exactly once." }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Nominate at most once for each award on the form." }, { status: 400 });
     }
     if (nomineeDepartment.length > 160) {
       return NextResponse.json({ success: false, error: `The department is too long for ${awardCategory}.` }, { status: 400 });
@@ -127,10 +127,6 @@ async function postCommunityNominations(body: Record<string, unknown>) {
       nominationReason,
       friendshipCliqueMembers,
     });
-  }
-
-  if (seenCategories.size !== COMMUNITY_AWARD_CATEGORIES.length) {
-    return NextResponse.json({ success: false, error: "Include every community award category before submitting." }, { status: 400 });
   }
 
   const client = await getPool().connect();

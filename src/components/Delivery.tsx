@@ -30,7 +30,7 @@ export function HoldingNotice({ what, phase, retryAt, onRetry, onEdit }: Holding
   const seconds = Math.max(1, Math.ceil((retryAt - now) / 1000));
 
   return (
-    <section className="on-ink bg-ink p-6 text-paper sm:p-12">
+    <section className="inked p-6 sm:p-12">
       <h2 ref={focusOnArrival} tabIndex={-1} className="wide text-title outline-none" role="status">
         {phase === "sending" ? `Sending ${what}` : online ? "Still trying" : "You're offline"}
       </h2>
@@ -41,7 +41,7 @@ export function HoldingNotice({ what, phase, retryAt, onRetry, onEdit }: Holding
       </p>
       {phase === "waiting" && (
         <>
-          {online && <p className="mt-3 text-smoke">Trying again in {seconds} {seconds === 1 ? "second" : "seconds"}.</p>}
+          {online && <p className="mt-3 text-paper/80">Trying again in {seconds} {seconds === 1 ? "second" : "seconds"}.</p>}
           <div className="mt-8 flex flex-wrap gap-3">
             <button type="button" onClick={onRetry} className="btn">Try now</button>
             <button type="button" onClick={onEdit} className="btn btn-quiet">Go back and edit</button>
@@ -61,7 +61,7 @@ export function SavedNote({ failed, onClear }: { failed: boolean; onClear: () =>
   return (
     <p className="text-sm text-muted">
       <span role="status">{online ? "Saved on this device as you go." : "You're offline. Keep going, every answer is saved on this device."}</span>{" "}
-      <button type="button" onClick={onClear} className="-my-3 py-3 font-semibold text-ink underline underline-offset-4">Clear and start again</button>
+      <button type="button" onClick={onClear} className="-my-3 py-3 font-semibold text-brand underline underline-offset-4">Clear and start again</button>
     </p>
   );
 }

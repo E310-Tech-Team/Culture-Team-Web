@@ -176,10 +176,10 @@ export default function FinalistsPage() {
         ) : delivery.phase !== "idle" ? (
           <HoldingNotice what="your ballot" phase={delivery.phase} retryAt={delivery.retryAt} onRetry={delivery.retryNow} onEdit={delivery.backToEditing} />
         ) : submitted ? (
-          <section className="on-ink bg-ink p-6 text-paper sm:p-12 lg:p-16">
+          <section className="inked p-6 sm:p-12 lg:p-16">
             <p aria-hidden="true" className="hand text-[clamp(4rem,12vw,9rem)]">thank you</p>
             <h1 ref={focusOnArrival} tabIndex={-1} className="wide mt-4 text-title outline-none" role="status">Your ballot is in.</h1>
-            <p className="mt-5 max-w-[54ch] text-lead text-smoke">
+            <p className="mt-5 max-w-[54ch] text-lead text-paper/80">
               {submitted.editsLeftOut
                 ? "Your first attempt had already reached us before the connection dropped, so those choices count. The changes you made afterwards were not added."
                 : "Winners stay private until the official announcement."}
@@ -294,7 +294,7 @@ function Contest({ category, chosen, onChoose }: { category: BallotCategory; cho
       </div>
       <div className="self-start border-b border-ink">
         {category.finalists.map((finalist) => (
-          <label key={finalist.id} className="group flex cursor-pointer items-center gap-4 border-t border-ink px-2 py-3 transition-colors duration-150 hover:bg-wash has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink">
+          <label key={finalist.id} className="group flex cursor-pointer items-center gap-4 border-t border-ink px-2 py-3 transition-colors duration-150 hover:bg-wash has-checked:inked has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand">
             <input type="radio" name={category.id} value={finalist.id} checked={chosen === finalist.id} onChange={() => onChoose(finalist.id)} className="sr-only" />
             <span aria-hidden="true" className="relative size-10 shrink-0 border-2 border-current">
               {chosen === finalist.id && (
@@ -309,7 +309,7 @@ function Contest({ category, chosen, onChoose }: { category: BallotCategory; cho
             )}
             <span className="min-w-0">
               <span className="block text-lead font-bold">{finalist.displayName}</span>
-              {finalist.department && <span className="block text-sm text-muted group-has-checked:text-smoke">{finalist.department}</span>}
+              {finalist.department && <span className="block text-sm text-muted group-has-checked:text-paper/80">{finalist.department}</span>}
               {finalist.details && <span className="mt-1 block text-sm">{finalist.details}</span>}
             </span>
           </label>

@@ -1,19 +1,20 @@
-/* Hallmark · Reach All Hub awards · redesign: full · theme: brand (public/logo-official.png) · idea: "you sign a colleague's name onto an award" · genre: editorial · surface: absolute · paper #fff · ink #000 · accent: none · faces: Archivo (wide), Oooh Baby (handwriting, one role: a person's name) */
-/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V4 · weakest: R, the pen ticks, the typed names and the black bands all ask for attention; kept ink for names and choices only */
-/* Hallmark · waive 7b · stamp surface: absolute, 21:1 contrast · the Reach All Hub logo file is exactly #000 on white, and the client asked for the logo's own colours */
+/* Hallmark · Reach All Hub awards · redesign: full · theme: brand (public/logo-official.png) · idea: "you sign a colleague's name onto an award" · genre: editorial · surface: absolute · paper #fff · ink #000 · accent: purple #450f67, chosen by the client (what you press, pick or write) · faces: Archivo (wide), Oooh Baby (handwriting, one role: a person's name) */
+/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V4 · weakest: R, the pen ticks, the typed names and the purple bands all ask for attention; kept purple for names, choices and actions only */
+/* Hallmark · waive 7b · stamp surface: absolute, 21:1 contrast · the Reach All Hub logo file is exactly #000 on white, and the client asked for the logo's own colours, later adding one purple */
 @import "tailwindcss";
 
 @theme {
-  /* The logo is the palette. Tailwind's own colours are removed so nothing else can creep in. */
+  /* The logo's black and white, and one purple. Tailwind's own colours are removed so nothing else can creep in. */
   --color-*: initial;
   --color-ink: #000000;
   --color-paper: #ffffff;
-  --color-wash: #f3f3f3;
+  /* What you can press, what you picked and what you wrote. Headings and the logo stay black. */
+  --color-brand: #450f67;
+  --color-brand-bright: #6a1b9a;
+  --color-wash: #f5effa;
   --color-line: #cfcfcf;
   --color-muted: #555555;
   --color-faint: #767676;
-  --color-smoke: #b8b8b8;
-  --color-coal: #262626;
   /* Errors only. */
   --color-alert: #b3121d;
 
@@ -35,14 +36,16 @@
     overflow-x: clip;
     scroll-padding-top: 6rem;
     font-synthesis: none;
-    accent-color: var(--color-ink);
+    accent-color: var(--color-brand);
+    /* The colour you act and write in, and what is behind it. `inked` swaps them. */
+    --pen: var(--color-brand);
+    --pen-hover: var(--color-brand-bright);
+    --page: var(--color-paper);
   }
   body { overflow-x: clip; }
-  ::selection { background: var(--color-ink); color: var(--color-paper); }
-  .on-ink ::selection { background: var(--color-paper); color: var(--color-ink); }
+  ::selection { background: var(--pen); color: var(--page); }
 
-  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
-  .on-ink :focus-visible { outline-color: var(--color-paper); }
+  :focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; }
 
   button, summary, select, [role="tab"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
@@ -67,12 +70,25 @@
 
 /* A person's name, in a hand like the logo's. The stroke thickens the pen to the logo's weight. */
 @utility hand {
+  color: var(--pen);
   font-family: var(--font-hand);
   font-weight: 400;
   font-stretch: 100%;
   letter-spacing: 0;
   line-height: 1.15;
   -webkit-text-stroke: 0.014em currentColor;
+}
+
+/* Filled with purple: a band, or a row you picked. Only what is inside changes pen, so the
+   focus ring of a picked row still shows against the page around it. */
+@utility inked {
+  background: var(--color-brand);
+  color: var(--color-paper);
+  & * {
+    --pen: var(--color-paper);
+    --pen-hover: color-mix(in srgb, var(--color-paper) 84%, var(--color-brand));
+    --page: var(--color-brand);
+  }
 }
 
 @layer components {
@@ -82,28 +98,23 @@
     align-items: center;
     justify-content: center;
     gap: 0.625rem;
-    border: 2px solid var(--color-ink);
-    background: var(--color-ink);
+    border: 2px solid var(--pen);
+    background: var(--pen);
     padding: 0.75rem 1.625rem;
-    color: var(--color-paper);
+    color: var(--page);
     font-weight: 700;
     text-align: center;
-    transition: background-color 160ms, color 160ms, transform 160ms var(--ease-pen);
+    transition: background-color 160ms, border-color 160ms, color 160ms, transform 160ms var(--ease-pen);
   }
   .btn:active { transform: scale(0.98); }
   .btn:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-muted); transform: none; }
-  .btn-quiet { background: transparent; color: var(--color-ink); }
+  .btn-quiet { background: transparent; color: var(--pen); }
   .btn-small { min-height: 2.75rem; padding: 0.5rem 1.125rem; font-size: 0.9375rem; }
-  .on-ink .btn { border-color: var(--color-paper); background: var(--color-paper); color: var(--color-ink); }
-  .on-ink .btn-quiet { background: transparent; color: var(--color-paper); }
   @media (hover: hover) {
-    .btn:hover:enabled, a.btn:hover { background: var(--color-coal); }
-    .btn-quiet:hover:enabled, a.btn-quiet:hover { background: var(--color-ink); color: var(--color-paper); }
-    .on-ink a.btn:hover, .on-ink .btn:hover:enabled { background: var(--color-smoke); }
-    .on-ink a.btn-quiet:hover, .on-ink .btn-quiet:hover:enabled { background: var(--color-paper); color: var(--color-ink); }
+    .btn:hover:enabled, a.btn:hover, summary.btn:hover { border-color: var(--pen-hover); background: var(--pen-hover); color: var(--page); }
   }
 
-  .link { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  .link { color: var(--pen); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   @media (hover: hover) { .link:hover { text-decoration-thickness: 4px; } }
 
   .label { display: block; margin-bottom: 0.5rem; font-weight: 700; }

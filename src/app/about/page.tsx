@@ -98,7 +98,7 @@ export default function AboutPage() {
 
             <Section id="champion">
               <p className="max-w-[62ch] text-lead">Managers nominate; senior management reviews and selects. Each manager answers one question:</p>
-              <blockquote className="on-ink my-8 bg-ink p-6 text-paper sm:p-10">
+              <blockquote className="inked my-8 p-6 sm:p-10">
                 <p className="wide text-[clamp(1.375rem,1.05rem+1.3vw,2.125rem)] !leading-[1.15]">“{LEGACY_GUIDING_QUESTION}”</p>
               </blockquote>
               <Steps items={CHAMPION_STEPS} />
