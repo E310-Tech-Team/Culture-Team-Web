@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ManagerRoster, type RosterMember } from "@/components/admin/ManagerRoster";
+import { ManagerRoster, type RosterEntry, type RosterMember } from "@/components/admin/ManagerRoster";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { RequestError, requestJson, sendJson } from "@/lib/requestJson";
@@ -52,7 +52,7 @@ export default function AdminStaffPage() {
     }
   };
 
-  const saveMember = (member: Omit<RosterMember, "active">) => run(async () => {
+  const saveMember = (member: RosterEntry) => run(async () => {
     await requestJson("/api/admin/roster", sendJson("POST", member));
     return `${member.displayName} is on the list${member.role === "manager" ? " as a manager" : ""}.`;
   });
@@ -65,6 +65,11 @@ export default function AdminStaffPage() {
   const toggleMember = (member: RosterMember) => void run(async () => {
     await requestJson("/api/admin/roster", sendJson("PATCH", { email: member.email, active: !member.active }));
     return `${member.displayName} is turned ${member.active ? "off" : "on"}.`;
+  });
+
+  const linkEmail = (member: RosterMember, personalEmail: string) => run(async () => {
+    await requestJson("/api/admin/roster", sendJson("PATCH", { email: member.email, personalEmail }));
+    return personalEmail ? `${member.displayName} can now get codes at ${personalEmail.trim()}.` : `${member.displayName} gets codes at work only now.`;
   });
 
   return (
@@ -90,7 +95,7 @@ export default function AdminStaffPage() {
           </div>
         ) : (
           <>
-            <ManagerRoster roster={roster} busy={busy} onSave={saveMember} onUpload={uploadStaff} onToggle={toggleMember} />
+            <ManagerRoster roster={roster} busy={busy} onSave={saveMember} onUpload={uploadStaff} onToggle={toggleMember} onLink={linkEmail} />
             <div className={`sticky bottom-0 z-10 bg-paper ${notice || error ? "mt-10 border-t-2 border-ink py-4" : ""}`}>
               {error && <p role="alert" className="error">{error}</p>}
               <p role="status" className="font-bold empty:hidden">{!error && notice}</p>

@@ -28,6 +28,7 @@ Tone of voice, for staff: cruise and vibes, in the everyday English of a Nigeria
 - **The joke goes first or last, the fact stays plain.** Someone who misses the joke still learns what the code is for. The questions people ask before they start are `SMALL_GIST` in `src/lib/awardsContent.ts`, so they can be changed in one place.
 - **No jokes where a mistake costs something:** error messages, the final check, the two confirmations, the LEGACY award and the admin pages stay plain. So do the emails.
 - **Never at anyone's expense,** and nothing about faith, tribe, looks or drink.
+- **A poster speaks for the person whose name is on it.** The lines are ours, in `src/lib/campaign.ts`, because the poster carries the company's logo. None says "nominate" or "vote", so each works in both stages.
 
 ## 2. Logo
 
@@ -93,12 +94,15 @@ Test any type change with a name such as "Ṣọlá Adébáyọ̀".
 | `NameLine` | `nominate/` | The ruled line a name is signed on, and a combobox once there are people to suggest: up to six, name in bold and department in grey, the highlighted one `inked`. No animation, because it changes with every letter. The cursor never leaves the line; arrow keys, Enter and Escape work, and the number found is announced |
 | `AwardDeck` | `nominate/` | One award on a card, with the next two showing underneath. It follows the finger, a stamp fades in to say what letting go will do, and a copy flies off while the page moves on. **Skip** and **Nominate** below do the same without dragging |
 | `Envelope` | `/mail` | A sealed letter in the brand purples, the whole of it a button. The flap lifts, the letter rises and the award writes itself. The words are not on the page until it is opened |
+| `PosterMaker` | `/poster` | The form on one side and the live poster on the other; on a phone the poster comes under the form. The name is signed on the same ruled line as a nomination |
+| Campaign poster | `src/lib/poster.ts` | 1080 × 1350 (4:5). The joke is the headline in black on white; below it a purple band with the name signed in white, then the award; the logo on white at the foot. With a photo, the photo fills the top in black and white and the joke sits on strips of paper across it. Words are made as big as fits and broken evenly |
+| Link preview | `public/share.jpg` | 1200 × 630 and 82 KB; kept small because WhatsApp may leave out heavy ones. "Somebody in this office deserves their flowers", with "flowers" signed. Redraw it if the wording or the purple changes |
 | Ready-made reasons | `CommunityForm` | Outlined buttons, `aria-pressed:inked` like the track switch. A tap adds the sentence to the box below; a second tap takes it out |
 | `SignOut` | Both staff pages | "Not you? Sign out" under the person's name, and "Sharing this device? Sign out" after sending |
 
 ## 7. Motion
 
-CSS, and the browser's own `animate()` for the two things CSS can't start by itself: a card flying off and a name being signed. There is no animation library. Nothing moves while someone types, and nobody has to wait for a movement to end.
+CSS, and the browser's own `animate()` for the three things CSS can't start by itself: a card flying off, a name being signed and a poster changing its line. There is no animation library. Nothing moves while someone types, and nobody has to wait for a movement to end.
 
 | Name | What it does |
 |---|---|
@@ -106,6 +110,7 @@ CSS, and the browser's own `animate()` for the two things CSS can't start by its
 | Signing | A name picked from the list writes itself on its line (650 ms). One that is typed does not |
 | Cards | Thrown: 360 ms. Let go too soon: back in 320 ms. The next one comes up from the pile, and one brought back comes in from the side (320 ms) |
 | Letter | Flap 420 ms, then the letter 620 ms, then the award 900 ms |
+| Poster | Tilts and settles when the line is changed. Not while typing |
 | `pen-tick` | A finalist's tick is drawn (320 ms) |
 | `step-in` | A nomination step or LEGACY pillar settles in from the side you came from (260 ms) |
 | Title roll | Award titles roll past on the home page and stop within about a second |

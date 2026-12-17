@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StaffUpload } from "@/components/admin/StaffUpload";
 import type { StaffRow } from "@/lib/staffFile";
 
@@ -10,26 +10,32 @@ export type RosterMember = {
   department: string;
   role: "staff" | "manager";
   active: boolean;
+  /** Where else a code for this person can go, when an admin has linked one. */
+  personalEmail: string | null;
 };
+/** What an admin types to add or correct someone. */
+export type RosterEntry = Omit<RosterMember, "active" | "personalEmail">;
 
 type Props = {
   roster: RosterMember[];
   busy: boolean;
   /** Resolves to true once saved, so a failed save keeps what was typed. */
-  onSave: (member: Omit<RosterMember, "active">) => Promise<boolean>;
+  onSave: (member: RosterEntry) => Promise<boolean>;
   onUpload: (people: StaffRow[]) => Promise<boolean>;
   onToggle: (member: RosterMember) => void;
+  /** Links a personal email, or takes it off again when it is "". */
+  onLink: (member: RosterMember, personalEmail: string) => Promise<boolean>;
 };
 
-const EMPTY = { email: "", displayName: "", department: "", role: "manager" } as const satisfies Omit<RosterMember, "active">;
+const EMPTY = { email: "", displayName: "", department: "", role: "manager" } as const satisfies RosterEntry;
 
-export function ManagerRoster({ roster, busy, onSave, onUpload, onToggle }: Props) {
-  const [member, setMember] = useState<Omit<RosterMember, "active">>(EMPTY);
+export function ManagerRoster({ roster, busy, onSave, onUpload, onToggle, onLink }: Props) {
+  const [member, setMember] = useState<RosterEntry>(EMPTY);
   const change = (part: Partial<typeof member>) => setMember({ ...member, ...part });
 
   const managers = roster.filter(({ role }) => role === "manager");
   const others = roster.filter(({ role }) => role !== "manager");
-  const rows = { busy, onToggle, onSave };
+  const rows = { busy, onToggle, onSave, onLink };
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -40,7 +46,8 @@ export function ManagerRoster({ roster, busy, onSave, onUpload, onToggle }: Prop
     <>
       <p className="mt-4 max-w-[62ch] text-muted">
         These names are suggested when people nominate, and only to someone signed in with a company email. Managers on the
-        list can also send LEGACY Champion nominations. Turning someone off takes their name away and signs them out.
+        list can also send LEGACY Champion nominations. Turning someone off takes their name away and signs them out. If someone
+        can&apos;t open their work email, link their Gmail to their name below and their codes go there.
       </p>
 
       <StaffUpload listed={roster.filter(({ active }) => active).map(({ email }) => email)} busy={busy} onUpload={onUpload} />
@@ -85,31 +92,69 @@ export function ManagerRoster({ roster, busy, onSave, onUpload, onToggle }: Prop
   );
 }
 
-function Members({ members, busy, onSave, onToggle }: { members: RosterMember[] } & Pick<Props, "busy" | "onSave" | "onToggle">) {
+type MemberActions = Pick<Props, "busy" | "onSave" | "onToggle" | "onLink">;
+
+function Members({ members, ...actions }: { members: RosterMember[] } & MemberActions) {
   return (
     <ul className="border-b-2 border-ink">
-      {members.map(({ active, ...member }) => {
-        const otherRole = member.role === "manager" ? "staff" : "manager";
-        return (
-          <li key={member.email} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-ink px-2 py-3">
-            <div className="min-w-0 break-words">
-              <p className="font-bold">{member.displayName}{!active && <span className="font-normal text-muted"> (turned off)</span>}</p>
-              <p className="text-sm text-muted">{[member.department, member.email].filter(Boolean).join(", ")}</p>
-            </div>
-            <div className="flex shrink-0 gap-2">
-              {/* Saving someone also turns them on, so this waits until they are. */}
-              {active && (
-                <button type="button" disabled={busy} onClick={() => void onSave({ ...member, role: otherRole })} className="btn btn-quiet btn-small">
-                  <span>Make <span className="sr-only">{member.displayName} </span>{otherRole}</span>
-                </button>
-              )}
-              <button type="button" disabled={busy} onClick={() => onToggle({ ...member, active })} className="btn btn-quiet btn-small">
-                Turn {active ? "off" : "on"}<span className="sr-only"> {member.displayName}</span>
-              </button>
-            </div>
-          </li>
-        );
-      })}
+      {members.map((member) => <Member key={member.email} member={member} {...actions} />)}
     </ul>
+  );
+}
+
+function Member({ member, busy, onSave, onToggle, onLink }: { member: RosterMember } & MemberActions) {
+  const { email, displayName, department, role, active, personalEmail } = member;
+  const otherRole = role === "manager" ? "staff" : "manager";
+  /** The personal email being typed, or null while that form is closed. */
+  const [draft, setDraft] = useState<string | null>(null);
+  const field = `personal-${email}`;
+  const opener = useRef<HTMLButtonElement>(null);
+
+  const link = async (next: string) => {
+    if (!await onLink(member, next)) return;
+    // The form goes away with the focus in it.
+    opener.current?.focus();
+    setDraft(null);
+  };
+
+  return (
+    <li className="border-t border-ink px-2 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 wrap-anywhere">
+          <p className="font-bold">{displayName}{!active && <span className="font-normal text-muted"> (turned off)</span>}</p>
+          <p className="text-sm text-muted">{[department, email].filter(Boolean).join(", ")}</p>
+          {personalEmail && <p className="text-sm">Codes can also go to {personalEmail}</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {/* Saving someone also turns them on, so this waits until they are. */}
+          {active && (
+            <>
+              <button ref={opener} type="button" aria-expanded={draft !== null} onClick={() => setDraft(draft === null ? personalEmail ?? "" : null)} className="btn btn-quiet btn-small">
+                {personalEmail ? "Change" : "Link"} Gmail<span className="sr-only"> of {displayName}</span>
+              </button>
+              <button type="button" disabled={busy} onClick={() => void onSave({ email, displayName, department, role: otherRole })} className="btn btn-quiet btn-small">
+                <span>Make <span className="sr-only">{displayName} </span>{otherRole}</span>
+              </button>
+            </>
+          )}
+          <button type="button" disabled={busy} onClick={() => onToggle(member)} className="btn btn-quiet btn-small">
+            Turn {active ? "off" : "on"}<span className="sr-only"> {displayName}</span>
+          </button>
+        </div>
+      </div>
+      {draft !== null && (
+        <form onSubmit={(event) => { event.preventDefault(); void link(draft); }} className="my-4 max-w-2xl">
+          <label htmlFor={field} className="label">Personal email of {displayName}</label>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input id={field} type="email" required autoFocus autoComplete="off" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="name@gmail.com" aria-describedby={`${field}-why`} className="field" />
+            <button type="submit" disabled={busy} className="btn">Link</button>
+            {personalEmail && <button type="button" disabled={busy} onClick={() => void link("")} className="btn btn-quiet">Remove</button>}
+          </div>
+          <p id={`${field}-why`} className="mt-3 text-sm text-muted">
+            Any personal email works. Ask {displayName} for it yourself, face to face or on a call. Whoever opens this inbox nominates and votes as them.
+          </p>
+        </form>
+      )}
+    </li>
   );
 }

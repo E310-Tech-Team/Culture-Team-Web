@@ -48,7 +48,7 @@ export const CHAMPION_STEPS = [
 
 /** Written for the person taking part. What organisers do is in docs/06-Implementation-Plan.md, Phase 7. */
 export const TAKE_PART_STEPS = [
-  ["Nominate", "Sign in with a code sent to your work email. Pick a colleague for each award and say why. Skip any where you don't know who to choose. Each email sends one set, so finish before you send: you can stop and come back on the same device."],
+  ["Nominate", "Sign in with a code sent to your work email, or to the Gmail the Culture Team linked to your name. Pick a colleague for each award and say why. Skip any where you don't know who to choose. Each email sends one set, so finish before you send: you can stop and come back on the same device."],
   ["The Culture Team reviews", "They check that each entry fits its award, and remove duplicates and anything inappropriate."],
   ["Vote for the finalists", "If management calls a final vote, choose one finalist in every category. You get one ballot, and it can't be changed once it is cast. Without a final vote, the most valid nominations win."],
   ["Hear the winners", "They are announced at the end-of-year party, together with the LEGACY Culture Champion."],
@@ -68,6 +68,7 @@ export const GUIDELINES = [
 export const SMALL_GIST = [
   ["Why do you need my email?", "One person, one set of nominations. No ghost nominators. Only the Culture Team sees who sent what, and the person you pick is never told it was you."],
   ["And the code?", "Anybody can type your email, but only you can open your inbox. The code stops somebody nominating as you for cruise. You enter it once, then you stay signed in on this device for 30 days."],
+  ["My work email is not opening. Is it over for me?", "It's not over. Give the Culture Team your Gmail. Once they link it to your name, your code goes there, and you still count as one person."],
   ["What if NEPA takes light?", "No wahala. Every answer is saved on this device as you go, even when the network is misbehaving. Come back on the same device within two weeks and continue from where you stopped."],
   ["Can I beg people to nominate me?", "Beg with style. “Abeg, remember me for Foodie of the Year” is allowed. Nominating yourself is not, and no bribing people with jollof."],
   ["How far can the cruise go?", "Catch cruise, but with love. Never mock anybody's looks, habits or private life. And relax: nothing here touches your appraisal, promotion or salary."],
@@ -76,3 +77,4 @@ export const SMALL_GIST = [
 export const shortAwardName = (category: string) => category.replace(/ of the Year$/, "");
 export const nominateHref = (category: (typeof COMMUNITY_AWARD_CATEGORIES)[number]) =>
   `/voting?award=${COMMUNITY_AWARD_CATEGORIES.indexOf(category) + 1}`;
+export const posterHref = (category: string) => `/poster?award=${COMMUNITY_AWARD_CATEGORIES.findIndex((award) => award === category) + 1}`;

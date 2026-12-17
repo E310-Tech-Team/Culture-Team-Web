@@ -1,7 +1,7 @@
 # 05 · Backend Schema and API Surface
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** current hardening branch · schema from `db/migrations/001_awards.sql` as modified by `002`–`010`
+**Verified against:** current hardening branch · schema from `db/migrations/001_awards.sql` as modified by `002`–`011`
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -39,6 +39,7 @@ erDiagram
     text department
     text role "CHECK IN ('staff','manager')"
     boolean active
+    text personal_email UK "nullable"
     timestamptz created_at
   }
   nominations {
@@ -105,7 +106,8 @@ erDiagram
   }
   vote_email_proofs {
     text token_hash PK "sha256 of the browser's token"
-    text email
+    text email "the work email it signs in"
+    text sent_to "where the code went"
     text code_hash "sha256 of token and code"
     int attempts
     timestamptz created_at
@@ -153,6 +155,7 @@ Filled from the file HR's directory exports, or one person at a time. Only these
 | `department` | TEXT | NOT NULL, default `''` | Filled in when the person is picked |
 | `role` | TEXT | NOT NULL, `CHECK (role IN ('staff','manager'))` | Only `manager` unlocks LEGACY nominations. An upload never changes it |
 | `active` | BOOLEAN | NOT NULL, default TRUE | Turned off: not suggested, not linked, no LEGACY access. An upload never changes it |
+| `personal_email` | TEXT | UNIQUE, nullable | Added by `011`. Linked by an admin for someone who can't open their work inbox. Codes and nominee emails can go there; everything is still recorded under `email`. An upload never changes it |
 | `created_at` | TIMESTAMPTZ | NOT NULL, default `now()` | |
 
 ### 2.4 `nominations`
@@ -246,14 +249,15 @@ One row for each code sent. Entering the code turns the same row into that brows
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
 | `token_hash` | TEXT | PK | SHA-256 of the random token in that browser's cookie. Replaced when the code is accepted |
-| `email` | TEXT | NOT NULL | The address the code went to, lower-cased |
+| `email` | TEXT | NOT NULL | The work email the code signs in, lower-cased. Empty for a personal address that is linked to nobody: such a code is never sent and never works |
+| `sent_to` | TEXT | nullable | Added by `011`. The inbox the code went to. Null in rows from before that, where it was `email` |
 | `code_hash` | TEXT | NOT NULL | SHA-256 of the token and code together; emptied once used |
 | `attempts` | INTEGER | NOT NULL, default 0 | Counted before comparing; 5 at most |
-| `created_at` | TIMESTAMPTZ | NOT NULL, default `now()` | At most 5 rows an hour for each address |
+| `created_at` | TIMESTAMPTZ | NOT NULL, default `now()` | At most 5 rows an hour for each inbox |
 | `code_expires_at` | TIMESTAMPTZ | NOT NULL | 10 minutes after sending |
 | `proven_until` | TIMESTAMPTZ | nullable | 30 days after the code was entered |
 
-Index: `vote_email_proofs_email_idx (email, created_at)`. Codes never entered are deleted after a day, which is how long they count towards the daily limit, and sign-ins once they run out, whenever a code is asked for. Signing out deletes the row; turning someone off in the staff list deletes all of theirs. To let someone blocked by a limit try again at once: `DELETE FROM vote_email_proofs WHERE email = '<address>'`.
+Indexes: `vote_email_proofs_email_idx (email, created_at)` and, since `011`, `vote_email_proofs_sent_to_idx (coalesce(sent_to, email), created_at)` for the count. Codes never entered are deleted after a day, which is how long they count towards the daily limit, and sign-ins once they run out, whenever a code is asked for. Signing out deletes the row; turning someone off in the staff list deletes all of theirs, and unlinking or changing a personal email deletes those that came through the old one. That link is checked again when the code is entered. To let someone blocked by a limit try again at once: `DELETE FROM vote_email_proofs WHERE coalesce(sent_to, email) = '<address>'`.
 
 ### 2.10 `nominee_notices` — who was told about which award
 
@@ -279,7 +283,7 @@ No foreign keys, and no column that points at a nomination: the table cannot say
 2. Seed the 14 community categories with keys, titles, descriptions and sort order (`ON CONFLICT (category_key) DO NOTHING`).
 3. If `data/nominations.json` exists, import each record into `nominations` keyed by `source_id` (`ON CONFLICT DO NOTHING`). The file is absent in this repository.
 4. Execute `002` (delete known demo rows by `source_id`) and `003` (drop retired OTP tables).
-5. Execute `004` (department-aware LEGACY duplicate key), `005` (drop admin password hashes), `006` (disable the retired award and update its description), `007` (codes and sign-ins), `008` (closing dates), `009` (who was nominated) and `010` (who was told). A new file has to be added to the list in the script.
+5. Execute `004` (department-aware LEGACY duplicate key), `005` (drop admin password hashes), `006` (disable the retired award and update its description), `007` (codes and sign-ins), `008` (closing dates), `009` (who was nominated), `010` (who was told) and `011` (personal emails). A new file has to be added to the list in the script.
 
 Safe to run on every deploy. The community list contains 14 categories.
 
@@ -322,13 +326,14 @@ The login route requires both an allowlisted email and the server-side `ADMIN_AC
 
 | Method & path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `GET /api/admin/roster` | Admin | — | `200 { staff: [{ email, displayName, department, role, active }] }` ordered by name | `401` · `500` |
+| `GET /api/admin/roster` | Admin | — | `200 { staff: [{ email, displayName, department, role, active, personalEmail }] }` ordered by name | `401` · `500` |
 | `POST /api/admin/roster` | Admin | `{ email, displayName, department?, role: "staff"\|"manager" }` | `200 { staff }` (upsert by email, sets `active = true`) | `400` bad email/name/role · `401` · `500` |
 | `POST /api/admin/roster/import` | Admin | `{ people: [{ email, name, department }] }`, 1 to 2000, each email once. Other fields are ignored | `200 { added, updated, turnedOff }`; `turnedOff` counts the people in the file who stay turned off. New people join as `staff`; `role` and `active` of people already listed are left alone | `400` if any person is not valid, and then nothing is saved · `401` · `500` |
 | `GET /api/staff/mail` | Proof | — | `200 { awards: string[] }`: the awards this person was told about, oldest first. `Cache-Control: private, no-store` | `401` `codeNeeded` · `500` |
 | `GET /api/staff` | Proof | — | `200 { email, me: { name, department } \| null, people: [{ name, department }] }`: who is signed in, and every other active person, without email addresses. `Cache-Control: private, no-store` | `401` `codeNeeded` · `500` |
 | `POST /api/staff/sign-out` | Public (acts on cookie) | — | `200 { success }`; deletes this browser's sign-in and clears the staff part of the cookie | `500` |
 | `PATCH /api/admin/roster` | Admin | `{ email, active: boolean }` | `200 { success }`. `false` also signs the person out everywhere | `400` · `404` unknown email · `401` · `500` |
+| `PATCH /api/admin/roster` | Admin | `{ email, personalEmail: string }`, `""` to unlink | `200 { success }`. Signs out whoever came in through another personal address | `400` not an address, or one like ours · `404` unknown email · `409` linked to someone else · `401` · `500` |
 
 ### 4.4 Admin ballot
 
@@ -345,8 +350,8 @@ The login route requires both an allowlisted email and the server-side `ADMIN_AC
 | Method & path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
 | `GET /api/finalists/status` | Public | — | `200 { isLive, nominationsCloseOn, votingClosesOn }`; the days are `YYYY-MM-DD` or `null` | `500` |
-| `POST /api/finalists/code` | Public (company email) | `{ email }` | `200 { success }` + `Set-Cookie`, the same whether or not the mailbox exists. `alreadySent: true` when this browser got one for the address less than a minute ago; nothing is sent then | `400` bad email, or not sent as JSON · `429` more than 5 codes an hour or 20 a day for the address, or 100 requests per client in 10 min · `503` the mail server did not take it; that code does not count |
-| `POST /api/finalists/code/verify` | The cookie from the request above | `{ code }`, spaces allowed | `200 { success, email }` + `Set-Cookie` with a fresh token | `400` wrong, used, expired, tried 5 times, or another browser's; the reply does not say which · `403` the code is right but the address is turned off in the staff list · `429` more than 100 tries per client in 10 min |
+| `POST /api/finalists/code` | Public (company email, or a personal one) | `{ email }` | `200 { success }` + `Set-Cookie`, the same whether or not the mailbox exists, or a personal address is linked to anyone. `alreadySent: true` when this browser got one for the address less than a minute ago; nothing is sent then | `400` bad email, or not sent as JSON · `429` more than 5 codes an hour or 20 a day for the address, or 100 requests per client in 10 min · `503` the mail server did not take it; that code does not count. For a personal address the reply is a plain `200` instead, so that it does not show the address is linked |
+| `POST /api/finalists/code/verify` | The cookie from the request above | `{ code }`, spaces allowed | `200 { success, email }` + `Set-Cookie` with a fresh token; `email` is the work email | `400` wrong, used, expired, tried 5 times, or another browser's; the reply does not say which · `403` the code is right but the address is turned off in the staff list · `429` more than 100 tries per client in 10 min |
 | `GET /api/finalists` | Proof | — | `200 { email, isLive: false, ballot: null }` or `200 { email, isLive: true, ballot: { title, instructions, categories: [{ id, title, description, finalists: [{ id, displayName, department, details, photoUrl }] }] } }` (enabled categories, active finalists only) | `401` `codeNeeded` · `500` |
 | `POST /api/finalists/vote` | Proof | `{ email?, votes: [{ categoryId, finalistId }] }`. The vote counts for the proven address; `email` only says who filled the ballot in | `200 { success }` after a single transaction | `401` `codeNeeded`, also when `email` is not the proven address · `429` more than 20 per client per minute · `400` shape, duplicate category, incomplete coverage, inactive finalist · `403` ballot not live · `409` already voted · `500` |
 
@@ -360,8 +365,9 @@ The login route requires both an allowlisted email and the server-side `ADMIN_AC
 | One set of nominations per voter and track | — | Checked under an advisory lock inside the insert transaction → 409 |
 | One vote per voter/category | UNIQUE index | Maps 23505 → 409 |
 | A nominator or voter owns the address | — | Code by email; `getProvenEmail()` in the four handlers that need it |
+| A personal email belongs to one person | `staff_roster.personal_email` UNIQUE | Maps 23505 → 409; the link is checked again in `proveWithCode()` |
 | A nominee is a known person | — | `exactPerson()` against the active staff list; no match is allowed |
-| Five codes an hour and 20 a day per address, five tries per code | — | Advisory lock around the count; one `UPDATE` counts and checks a try |
+| Five codes an hour and 20 a day for each inbox, five tries per code | — | Advisory lock around the count; one `UPDATE` counts and checks a try |
 | A re-sent submission is stored once | `nominations.source_id` UNIQUE; `finalist_votes.id` is derived from the submission and category | `alreadySaved: true` for the same id and address |
 | Exactly one ballot settings row | `CHECK (singleton)` PK | — |
 | Role vocabularies | `CHECK` on `users.role`, `staff_roster.role`, `nominations.award_track` | Validates before insert |
@@ -378,6 +384,6 @@ The login route requires both an allowlisted email and the server-side `ADMIN_AC
 |---|---|---|---|
 | Admin | Email in `ADMIN_EMAILS` plus `ADMIN_ACCESS_PASSWORD` | `users`, `auth_sessions` | Shared password plus the server-side allowlist; the email address itself is not verified |
 | Manager | Proven address, with `role = 'manager'` and `active` in the staff list | `staff_roster` | Yes: they could read the mailbox |
-| Nominator | Address a code was sent to | `vote_email_proofs` while signed in, then `nominations.voter_email` | Yes, the same way |
-| Finalist voter | Address a code was sent to | `vote_email_proofs` while signed in, then `finalist_votes.voter_email` | Yes, the same way |
+| Nominator | Work email, proven by a code sent there or to the personal address an admin linked | `vote_email_proofs` while signed in, then `nominations.voter_email` | Yes, the same way, and for a personal address by the admin who linked it |
+| Finalist voter | The same | `vote_email_proofs` while signed in, then `finalist_votes.voter_email` | Yes, the same way |
 | Nominee | Name, and department when two people share it | `nominations.nominee_emails` | Matched to the staff list, or not linked |
