@@ -76,6 +76,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F15 | Public finalist voting, one choice per enabled category, one ballot per address | ✅ Built | Database unique index; polls live status every 15 s |
 | F16 | Admin view of finalist vote totals | ✅ Built | Shown inline in the ballot editor |
 | F17 | Production container deployment (Postgres + app) | ✅ Built | `docker-compose.production.yml` |
+| F17a | Served under a path of another site (`/culture`) with setup, deploy, rollback and backup scripts | ✅ Built, not yet deployed | [02-TRD §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host) |
 | F18 | Automated tests and CI | ✅ Built | API integration and rate-limit unit tests (`npm test`) against a disposable Postgres schema; GitHub Actions runs lint, type-check, build and tests |
 | F19 | Rate limiting on sign-in and submissions | ✅ Built | Per client address, in-memory: 10 sign-ins / 15 min, 30 nominations / min, 20 ballots / min → `429` with `Retry-After` |
 | F20 | Winner or results publication page | ❌ Not built | Non-goal for this cycle |

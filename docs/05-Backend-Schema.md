@@ -198,7 +198,7 @@ Categories are never deleted by the application; removing one in the editor disa
 | `display_name` | TEXT | NOT NULL | ≤ 160 chars; `UNIQUE (category_id, display_name)` |
 | `department` | TEXT | NOT NULL, default `''` | ≤ 160 |
 | `details` | TEXT | NOT NULL, default `''` | ≤ 1000, shown to voters |
-| `photo_url` | TEXT | NOT NULL, default `''` | ≤ 1000; must start `https://` or `/` |
+| `photo_url` | TEXT | NOT NULL, default `''` | ≤ 1000; must start `https://` or `/`. A `/` address means a file of the portal's own and is shown under the base path |
 | `is_active` | BOOLEAN | NOT NULL, default TRUE | Removing a finalist in the editor sets this FALSE so existing votes are preserved |
 | `sort_order` | INTEGER | NOT NULL, default 0 | |
 | `updated_at` | TIMESTAMPTZ | NOT NULL, default `now()` | |

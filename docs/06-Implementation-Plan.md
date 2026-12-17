@@ -1,7 +1,7 @@
 # 06 · Implementation Plan
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** `main` @ `9153b2e`, 2026-12-16
+**Verified against:** `main` @ `4037308` plus branch `feat/vps-deployment`, 2026-12-17
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [03-App-Flow](03-App-Flow.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md)
 
 > Status legend: ✅ Done (merged to `main`) · 🟡 In progress · ⬜ Pending · ⚪ Deferred / out of scope
@@ -18,8 +18,8 @@
 | 2 | Production Docker Compose deployment | ✅ | PR #3 `bb34bca` |
 | 3 | Nomination and voting flow improvements: OTP removed, draft autosave, custom Dropdown, status polling, accessibility passes | ✅ | PR #4 `106bcd4` |
 | 4 | Run locally and document the system (this `docs/` set) | ✅ | Docs are included in PR #6 |
-| 5 | Deploy to a server behind TLS | ⬜ | Awaiting choice of server |
-| 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 are under review in PR #6; 6.7–6.12 open |
+| 5 | Deploy to the organisation's server at `https://ethree10hr.com/culture` | 🟡 | Address and server chosen 2026-12-17. Code and scripts on branch `feat/vps-deployment`; not deployed |
+| 6 | Hardening: tests, CI, rate limiting, dead-code removal, README refresh, UX gaps | 🟡 | 6.1–6.6 merged in PR #6; 6.10 partly done with Phase 5; 6.7–6.9, 6.11 and 6.12 open |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -75,7 +75,7 @@ Dates for completed phases are approximate; git history carries the real timesta
 - `/finalists` polls `GET /api/finalists/status` every 15 s and resets when voting closes.
 - Focus-visible rings, `aria-pressed`, `role="alert"` additions.
 
-### Phase 4 — Local run and documentation 🟡
+### Phase 4 — Local run and documentation ✅
 
 | Task | Status |
 |---|---|
@@ -84,34 +84,31 @@ Dates for completed phases are approximate; git history carries the real timesta
 | Temporary shared-password sign-in for allowlisted admins | ✅ No external email/SMS service required |
 | Write `docs/01`–`06` | ✅ This branch |
 | Link the docs from `README.md` | ✅ This branch |
-| Merge `docs/core-docs` to `main` | ⬜ |
+| Merge `docs/core-docs` to `main` | ✅ with PR #6 |
 
-### Phase 5 — Server deployment ⬜
+### Phase 5 — Server deployment 🟡
 
-Depends on: Phase 2 (done), a chosen host, a production database, and admin configuration.
+**Decided 2026-12-17:** the portal goes on the server that runs the HR platform, at `https://ethree10hr.com/culture`, with a new, empty database. How it fits together, every command, the rollback and the checks are in [02-TRD §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host).
 
-1. Choose the server and confirm Docker and Compose are installed.
-2. Clone `main`, `cp deploy/production.env.example .env.production`, set `POSTGRES_PASSWORD`, `ADMIN_EMAILS`, a random `ADMIN_ACCESS_PASSWORD`, and `APP_PORT`.
-3. `build app` → `run --rm app npm run db:migrate:deploy` → `up -d` (commands in [02-TRD §5.2](02-TRD.md#52-production-procedure-compose)).
-4. Reverse proxy with TLS (Caddy or Nginx + certbot) forwarding to `APP_PORT`; confirm the admin cookie is set over HTTPS.
-5. Sign in with an address on the `ADMIN_EMAILS` allowlist and the temporary password; confirm `/admin/ballot` shows the enabled categories.
-6. Add a nightly `pg_dump` of the `db` service to off-box storage. **Not yet defined anywhere.**
-7. Record the host, URL, proxy config location and backup location in this file.
+| # | Step | Status |
+|---|---|---|
+| 5.1 | Let the app run under a path: `basePath`, `withBasePath()`, session cookie path, CI for both the root and `/culture` | ✅ On branch |
+| 5.2 | `deploy/vps/`: setup, deploy with automatic rollback, nginx snippet, systemd unit, nightly backup | ✅ On branch. Rehearsed on 2026-12-17 in throwaway Ubuntu 24.04 machines: setup, update, failed updates, rollback, restore, reboot |
+| 5.3 | Merge to `main` | ⬜ |
+| 5.4 | Run `setup.sh --check`, then `setup.sh`, on the server | ⬜ Server administrator |
+| 5.5 | Go through "Checks after going live" in 02-TRD §5.5 from outside, then record the date here | ⬜ |
+| 5.6 | Copy the backups off the server | ⬜ Destination not chosen |
+| 5.7 | Decide whether the per-address limits (30 nominations and 20 votes a minute) suit a whole office voting from one connection | ⬜ Before voting opens |
 
-Acceptance: `https://<host>/` renders; `/api/finalists/status` returns `{ "success": true, "isLive": false }`; admin can sign in; a test community nomination appears in the dashboard and in the CSV.
+Acceptance: `https://ethree10hr.com/culture` renders; `/culture/api/finalists/status` returns `{ "success": true, "isLive": false }`; an admin can sign in; a test community nomination appears in the dashboard and in the CSV; the HR platform still works.
 
-### Phase 7 — Vercel now, organization VPS later ⬜
+### Vercel copy ⚪
 
-1. Configure Vercel Preview and Production environment variables for the external Postgres service, the exact three-address `ADMIN_EMAILS` allowlist, and a high-entropy `ADMIN_ACCESS_PASSWORD`. These are server-side environment variables, not database seeds or client code.
-2. Run `npm run db:migrate:deploy` against the selected database before routing production traffic. Verify valid allowlisted credentials create a session and invalid credentials do not.
-3. Before VPS cutover, back up Postgres, restore into the organization's VPS Postgres, apply/check migrations, and configure the same app environment plus HTTPS domain/proxy.
-4. Smoke-test nominations, finalist ballot, admin sign-in and export on the VPS host before DNS cutover; keep the prior host/database available for rollback until verification is complete.
-
-Acceptance: Vercel and VPS run the same application contract, admin access requires the server-side password and an allowlisted email, and switching hosts does not require embedding or reseeding email addresses in code/database.
+PRs #14 and #15 made the app ready for Vercel with an external PostgreSQL service (variables in [02-TRD §4](02-TRD.md#4-configuration)). On 2026-12-17 the maintainer confirmed it holds no real nominations, so there is nothing to move. Once the server copy is live, take the Vercel one down or close it: the two do not share a database, so a nomination sent to the wrong one would be missed.
 
 ### Phase 6 — Hardening 🟡
 
-Independent of Phase 5; can run in parallel. Ordered by value. Items 6.1–6.6 are committed on `chore/hardening` and under review in PR #6; the rest are open.
+Independent of Phase 5; can run in parallel. Ordered by value. Items 6.1–6.6 were merged in PR #6 on 2026-12-16; the rest are open.
 
 | # | Status | Task | Why | Touches |
 |---|---|---|---|---|
@@ -124,7 +121,7 @@ Independent of Phase 5; can run in parallel. Ordered by value. Items 6.1–6.6 a
 | 6.7 | ⬜ | Form accessibility: associate every label, make leaderboard cards buttons, table caption and `scope` | [Design Brief §7](04-UI-UX-Design-Brief.md#7-accessibility) gaps | `/voting`, `/admin` |
 | 6.8 | ⬜ | Replace hex literals with `@theme` token classes; add `MotionConfig reducedMotion="user"` | One-edit palette changes; honour reduced-motion for JS animation | All pages, `layout.tsx` |
 | 6.9 | ⬜ | Derive the admin "Current Stage" card from ballot state; fix "HR will unlock" copy | Static or inconsistent copy | `/admin`, `/finalists` |
-| 6.10 | ⬜ | Security headers (CSP, HSTS, frame-ancestors) and a `GET /api/health` endpoint | Proxy hardening and container health check | `next.config.ts` or proxy config; new route |
+| 6.10 | 🟡 | Security headers (CSP, HSTS, frame-ancestors) and a `GET /api/health` endpoint | Proxy hardening and container health check | Headers: `deploy/vps/nginx-culture-portal.conf`, production only. Deploys check `/api/finalists/status`, so a separate health route has not been needed |
 | 6.11 | ⬜ | Purge expired `auth_sessions` on login or via a scheduled job | Table grows forever | `src/lib/auth.ts` or `scripts/` |
 | 6.12 | ⬜ | Decide on staff identity verification (magic link via a mail provider) or formally accept the risk in the PRD | [PRD §9.2](01-PRD.md#9-known-gaps-and-open-questions) | New provider integration if adopted |
 
@@ -157,11 +154,11 @@ flowchart LR
   P7 --> P8[P8 Post-cycle]
 ```
 
-## 4. Repository state snapshot (2026-12-16)
+## 4. Repository state snapshot (2026-12-17)
 
 | Item | State |
 |---|---|
-| `main` | `9153b2e` |
-| Hardening | `chore/hardening`, submitted as PR #6; merge and CI status are tracked on the PR |
-| Local database and deployment | Managed outside this repository; this document does not assert their live state |
+| `main` | `4037308` (PRs #6 to #15 merged, CI green) |
+| Deployment work | Branch `feat/vps-deployment` |
+| Production | Not deployed |
 | Testing | Integration tests require an explicit disposable `TEST_DATABASE_URL`; the runner never falls back to the app database URL |
