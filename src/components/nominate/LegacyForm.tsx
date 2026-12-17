@@ -80,7 +80,7 @@ export function LegacyForm({ draft, onChange, onSubmit, error, onError }: Props)
       {error && <p ref={bringIntoView} role="alert" className="error mt-8">{error}</p>}
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
         <button type="submit" className="btn">Send {draft.legacy.length} LEGACY nominees</button>
-        <Link href="/about#guidelines" className="link">Review award rules</Link>
+        <Link href="/about#guidelines" className="link py-2.5">Review award rules</Link>
       </div>
     </form>
   );

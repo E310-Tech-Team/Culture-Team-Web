@@ -26,7 +26,7 @@ export default function HomePage() {
               <h2 id="community-heading" className="text-lead font-bold">
                 {COMMUNITY_AWARD_CATEGORIES.length} community awards, chosen by staff
               </h2>
-              <Link href="/nominate" className="link">What each one means</Link>
+              <Link href="/nominate" className="link py-2.5">What each one means</Link>
             </div>
             <ul className="wide group/wall mt-8 flex flex-col items-start gap-y-[0.14em] text-[clamp(1.75rem,0.9rem+3.6vw,4.25rem)]">
               {COMMUNITY_AWARD_CATEGORIES.map((category) => (
@@ -34,7 +34,7 @@ export default function HomePage() {
                   <Link
                     href={nominateHref(category)}
                     aria-label={`Nominate for ${category}`}
-                    className="-mx-[0.12em] inline-block px-[0.12em] pb-[0.06em] transition-colors duration-150 hover:!bg-ink hover:!text-paper group-hover/wall:text-faint"
+                    className="-mx-[0.12em] inline-block px-[0.12em] pb-[0.06em] transition-colors max-md:py-[0.32em] duration-150 hover:!bg-ink hover:!text-paper group-hover/wall:text-faint"
                   >
                     {shortAwardName(category)}
                   </Link>

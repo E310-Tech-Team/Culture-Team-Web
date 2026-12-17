@@ -23,7 +23,7 @@
   --font-sans: var(--font-archivo), ui-sans-serif, sans-serif;
   --font-hand: var(--font-oooh-baby), "Segoe Script", cursive;
 
-  --text-display: clamp(2.5rem, 1.2rem + 5.4vw, 6.25rem);
+  --text-display: clamp(2.25rem, 1.2rem + 5.4vw, 6.25rem);
   --text-title: clamp(1.875rem, 1.2rem + 2.6vw, 3.5rem);
   --text-lead: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
 

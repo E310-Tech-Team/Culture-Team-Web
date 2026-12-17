@@ -173,7 +173,7 @@ export default function AdminBallotPage() {
     <>
       <Navbar />
       <main className="wrap py-10 sm:py-16">
-        <Link href="/admin" className="link inline-block py-2">Nominations</Link>
+        <Link href="/admin" className="link inline-block py-2.5">Nominations</Link>
         <h1 className="wide mt-3 text-display">Finalist ballot</h1>
 
         {access === "signed-out" ? (

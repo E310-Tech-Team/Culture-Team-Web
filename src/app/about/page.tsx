@@ -48,9 +48,9 @@ export default function AboutPage() {
 
         <div className="gap-x-16 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
           <nav aria-label="On this page" className="mb-10 lg:sticky lg:top-28 lg:mb-0 lg:self-start lg:border-t-2 lg:border-ink lg:pt-5">
-            <ul className="flex flex-wrap gap-x-6 gap-y-3 lg:flex-col">
+            <ul className="flex flex-wrap gap-x-6 lg:flex-col">
               {SECTIONS.map(([id, title]) => (
-                <li key={id}><a href={`#${id}`} className="font-semibold decoration-2 underline-offset-4 hover:underline">{title}</a></li>
+                <li key={id}><a href={`#${id}`} className="inline-block py-2.5 font-semibold decoration-2 underline-offset-4 hover:underline">{title}</a></li>
               ))}
             </ul>
           </nav>
@@ -71,7 +71,7 @@ export default function AboutPage() {
                     {COMMUNITY_AWARD_CATEGORIES.length} community-focused categories celebrate office culture and
                     camaraderie. They are completely separate from work appraisals or performance metrics.
                   </p>
-                  <Link href="/nominate" className="link mt-4 inline-block">See all {COMMUNITY_AWARD_CATEGORIES.length}</Link>
+                  <Link href="/nominate" className="link mt-1.5 inline-block py-2.5">See all {COMMUNITY_AWARD_CATEGORIES.length}</Link>
                 </div>
               </div>
             </Section>

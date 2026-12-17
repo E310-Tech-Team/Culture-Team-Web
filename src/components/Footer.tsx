@@ -24,9 +24,9 @@ export function Footer() {
           />
           <p className="mt-4 text-sm text-muted">© 2026 Reach All Hub Limited.</p>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-7 gap-y-3">
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-7">
           {LINKS.map(({ href, label }) => (
-            <Link key={href} href={href} className="font-semibold decoration-2 underline-offset-4 hover:underline">{label}</Link>
+            <Link key={href} href={href} className="py-2.5 font-semibold decoration-2 underline-offset-4 hover:underline">{label}</Link>
           ))}
         </nav>
       </div>

@@ -61,7 +61,7 @@ export function SavedNote({ failed, onClear }: { failed: boolean; onClear: () =>
   return (
     <p className="text-sm text-muted">
       <span role="status">{online ? "Saved on this device as you go." : "You're offline. Keep going, every answer is saved on this device."}</span>{" "}
-      <button type="button" onClick={onClear} className="font-semibold text-ink underline underline-offset-4">Clear and start again</button>
+      <button type="button" onClick={onClear} className="-my-3 py-3 font-semibold text-ink underline underline-offset-4">Clear and start again</button>
     </p>
   );
 }
