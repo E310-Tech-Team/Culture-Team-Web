@@ -64,7 +64,7 @@ export default function AdminPortalPage() {
       <main className="wrap py-10 sm:py-16">
         {signedOut ? <AdminSignIn onSignedIn={load} /> : (
           <>
-            <header className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <header className="mb-12 flex flex-col gap-6">
               <div>
                 <h1 className="wide text-display">Nominations</h1>
                 <p className="mt-4 text-lead text-muted">{summary}</p>
@@ -72,6 +72,7 @@ export default function AdminPortalPage() {
               {nominations && (
                 <div className="flex flex-wrap items-center gap-3">
                   <a href={withBasePath("/api/nominations/export")} download className="btn btn-small">Download spreadsheet</a>
+                  <Link href="/admin/staff" className="btn btn-quiet btn-small">Staff list</Link>
                   <Link href="/admin/ballot" className="btn btn-quiet btn-small">Finalist ballot</Link>
                   <button type="button" onClick={signOut} className="link px-2 py-3">Sign out</button>
                 </div>

@@ -18,7 +18,8 @@ Routes are written from the app's root. In production everything sits under `/cu
 | `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email and code once for each device, then the nomination form with colleagues suggested as people type. Community: one award per step with an index, skip and a review. LEGACY: all nominees on one page | `GET /api/staff`, `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `POST /api/nominations`, `POST /api/staff/sign-out` |
 | `/finalists` | `src/app/finalists/page.tsx` | Staff | Closed screen until the ballot is live, then email and code unless already signed in on this device, then one choice per award and a check of all the choices before the ballot is cast | `GET /api/finalists/status` (every 15 s), `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `GET /api/finalists`, `POST /api/finalists/vote`, `POST /api/staff/sign-out` |
 | `/admin` | `src/app/admin/page.tsx` | Culture Team | Admin email + temporary password sign-in, then who is leading each award, one award's full ranking, a searchable table, one nomination in a dialog, CSV export, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
-| `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), the dates staff see, ballot title and instructions, award and finalist editor with one-click suggestions from the nominations, staff list with the upload from HR | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `PUT /api/admin/dates`, `GET/POST/PATCH /api/admin/roster`, `POST /api/admin/roster/import` |
+| `/admin/staff` | `src/app/admin/staff/page.tsx` | Culture Team | The staff list: upload HR's file, add or correct one person, mark managers, turn someone off | `GET/POST/PATCH /api/admin/roster`, `POST /api/admin/roster/import` |
+| `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), the dates staff see, ballot title and instructions, award and finalist editor with one-click suggestions from the nominations | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `PUT /api/admin/dates` |
 
 Every page renders the shared `Navbar` and `Footer`. There is no `not-found.tsx`, `loading.tsx` or `error.tsx`; Next.js defaults apply.
 
@@ -32,7 +33,8 @@ flowchart TD
   Voting["/voting Nomination form"]
   Finalists["/finalists Finalist ballot"]
   Admin["/admin Sign-in + collation"]
-  Ballot["/admin/ballot Ballot editor + staff list"]
+  Ballot["/admin/ballot Ballot editor"]
+  Staff["/admin/staff Staff list"]
 
   Home -->|"Name written on the line, or an award title"| Voting
   Home -->|"What each one means"| Nominate
@@ -43,8 +45,10 @@ flowchart TD
   Voting -->|"Go to finalist voting"| Finalists
   Voting -->|"Review award rules"| About
   Finalists -->|"Nominate instead"| Voting
+  Admin -->|"Staff list"| Staff
   Admin -->|"Finalist ballot"| Ballot
   Ballot -->|"Nominations / Go to sign-in"| Admin
+  Staff -->|"Nominations / Go to sign-in"| Admin
 
   subgraph Navbar["Navbar (all pages)"]
     direction LR
@@ -203,7 +207,7 @@ sequenceDiagram
 flowchart TD
   S[Open /admin/ballot] --> A{GET /api/auth/me<br/>role admin?}
   A -- no --> L[Admin sign-in required card → /admin]
-  A -- yes --> Load[GET /api/admin/ballot + /api/admin/roster]
+  A -- yes --> Load[GET /api/admin/ballot]
   Load --> Edit[Edit title, instructions, awards and finalists,<br/>add the most nominated in one click.<br/>Unsaved edits are kept on the device]
   Edit --> Save[Save ballot → PUT /api/admin/ballot]
   Save --> Live1{Ballot live?}
@@ -217,7 +221,7 @@ flowchart TD
   LiveYes --> Close[Close voting, then confirm → PATCH isLive false]
 ```
 
-The **staff list** is on the same page.
+The **staff list** has its own page, `/admin/staff`, reached by the "Staff list" button on `/admin`. Any of the admins can change it.
 
 1. In E310HR, open the Directory, tick everyone on each page (ticks are kept between pages), and choose Export CSV.
 2. Choose that file under "Add everyone from HR". The browser reads it and shows how many people it found, which lines it left out and why, and how many people on the list are not in the file. Nothing has been sent yet.
@@ -279,5 +283,5 @@ Drafts stay on the device and are not stored on the server. The limit of this: a
 | `/admin/ballot` | Not signed in | "Sign in first. Any changes you made here are kept on this device." |
 | `/admin/ballot` | Unsaved edits found | Bring them back or Discard them, with a warning if the ballot has been saved again since |
 | `/admin/ballot` | Not ready to open | What is missing, in words; "Open voting" stays off |
-| `/admin/ballot` | HR file has unusable lines | Each line with its reason, such as no @r4cglobal.org email in HR. The rest can still be saved |
+| `/admin/staff` | HR file has unusable lines | Each line with its reason, such as no @r4cglobal.org email in HR. The rest can still be saved |
 | `/admin/ballot` | Save while live | "Close finalist voting before editing its categories or finalists." |

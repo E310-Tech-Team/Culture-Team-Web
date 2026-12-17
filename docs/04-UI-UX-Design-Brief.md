@@ -85,7 +85,7 @@ Test any type change with a name such as "Ṣọlá Adébáyọ̀".
 | `HoldingNotice`, `SavedNote` | `Delivery.tsx` | "Sending", "Still trying" and "You're offline"; "Saved on this device" with a way to clear |
 | `CommunityForm`, `LegacyForm` | `nominate/` | One award per step with an index and a review. A skipped award is grey in the review, a half-filled one red; LEGACY nominees on one page |
 | `AwardStandings`, `NominationRecords`, `NominationInspectionDialog` | Admin | Who is leading, the searchable table, and one nomination in a native `<dialog>` |
-| `BallotCategoryEditor`, `ManagerRoster`, `StaffUpload` | Admin ballot | Collapsible awards with one-click "Most nominated by staff" suggestions. The staff list shows managers; everyone else is behind a link |
+| `BallotCategoryEditor`; `ManagerRoster`, `StaffUpload` | Admin ballot; staff list | Collapsible awards with one-click "Most nominated by staff" suggestions. The staff list shows managers; everyone else is behind a link |
 | `NameLine` | `nominate/` | The ruled line a name is signed on, and a combobox once there are people to suggest: up to six, name in bold and department in grey, the highlighted one `inked`. No animation, because it changes with every letter. The cursor never leaves the line; arrow keys, Enter and Escape work, and the number found is announced |
 | Ready-made reasons | `CommunityForm` | Outlined buttons, `aria-pressed:inked` like the track switch. A tap adds the sentence to the box below; a second tap takes it out |
 | `SignOut` | Both staff pages | "Not you? Sign out" under the person's name, and "Sharing this device? Sign out" after sending |

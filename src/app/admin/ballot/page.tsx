@@ -4,13 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BallotCategoryEditor, needsFinalists, type CategoryDraft } from "@/components/admin/BallotCategoryEditor";
 import { ClosingDatesForm } from "@/components/admin/ClosingDatesForm";
-import { ManagerRoster, type RosterMember } from "@/components/admin/ManagerRoster";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import type { ClosingDates } from "@/lib/closingDates";
 import { RequestError, requestJson, sendJson } from "@/lib/requestJson";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/savedDraft";
-import type { StaffRow } from "@/lib/staffFile";
 import { tallyByAward, type Standing } from "@/lib/tally";
 import type { NominationSubmission } from "@/lib/types";
 
@@ -64,7 +62,6 @@ export default function AdminBallotPage() {
   const [unsaved, setUnsaved] = useState<UnsavedEdits | null>(null);
   const [savedVersion, setSavedVersion] = useState("");
   const [tally, setTally] = useState<Map<string, Standing[]>>(new Map());
-  const [roster, setRoster] = useState<RosterMember[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -84,14 +81,10 @@ export default function AdminBallotPage() {
     setEdited(false);
   }, []);
 
-  const loadRoster = useCallback(async () => {
-    setRoster((await requestJson("/api/admin/roster")).staff as RosterMember[]);
-  }, []);
-
   const open = useCallback(async () => {
     setError("");
     try {
-      const [nominations] = await Promise.all([requestJson("/api/nominations"), loadBallot(), loadRoster()]);
+      const [nominations] = await Promise.all([requestJson("/api/nominations"), loadBallot()]);
       setTally(tallyByAward(nominations.nominations as NominationSubmission[]));
       setUnsaved(readUnsavedEdits());
       setAccess("ready");
@@ -99,7 +92,7 @@ export default function AdminBallotPage() {
       if (openError instanceof RequestError && openError.status === 401) setAccess("signed-out");
       else setError(openError instanceof Error ? openError.message : "Unable to open the ballot.");
     }
-  }, [loadBallot, loadRoster]);
+  }, [loadBallot]);
 
   useEffect(() => {
     const first = window.setTimeout(() => void open(), 0);
@@ -159,24 +152,6 @@ export default function AdminBallotPage() {
     await requestJson("/api/admin/dates", sendJson("PUT", next));
     setDates(next);
     return "Dates saved.";
-  });
-
-  const saveMember = (member: Omit<RosterMember, "active">) => run(async () => {
-    await requestJson("/api/admin/roster", sendJson("POST", member));
-    await loadRoster();
-    return `${member.displayName} is on the list${member.role === "manager" ? " as a manager" : ""}.`;
-  });
-
-  const uploadStaff = (people: StaffRow[]) => run(async () => {
-    const { added, updated, turnedOff } = await requestJson("/api/admin/roster/import", sendJson("POST", { people }));
-    await loadRoster();
-    return `Staff list saved: ${added} added, ${updated} updated.${turnedOff ? ` ${turnedOff} of them stay turned off.` : ""}`;
-  });
-
-  const toggleMember = (member: RosterMember) => void run(async () => {
-    await requestJson("/api/admin/roster", sendJson("PATCH", { email: member.email, active: !member.active }));
-    await loadRoster();
-    return `${member.displayName} is turned ${member.active ? "off" : "on"}.`;
   });
 
   const changeCategory = (index: number, change: Partial<CategoryDraft>) => ballot && edit({
@@ -267,8 +242,6 @@ export default function AdminBallotPage() {
                 </button>
               </fieldset>
             </form>
-
-            <ManagerRoster roster={roster} busy={busy} onSave={saveMember} onUpload={uploadStaff} onToggle={toggleMember} />
 
             <div className={`sticky bottom-0 z-10 flex flex-col gap-3 bg-paper sm:flex-row sm:items-center sm:justify-between ${edited || notice || error ? "mt-10 border-t-2 border-ink py-4" : ""}`}>
               {error && <p role="alert" className="error">{error}</p>}

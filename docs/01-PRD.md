@@ -52,7 +52,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 |---|---|---|
 | **Staff member** | Understand the awards, nominate colleagues, vote on finalists | `/`, `/about`, `/nominate`, `/voting`, `/finalists` |
 | **Department manager** | Submit LEGACY Champion nominations with full evaluations | `/voting` (LEGACY track, gated by roster role `manager`) |
-| **Culture Team admin** | Collate nominations, export CSV, manage roster, build and publish the ballot, read vote totals | `/admin`, `/admin/ballot` |
+| **Culture Team admin** | Collate nominations, export CSV, manage roster, build and publish the ballot, read vote totals | `/admin`, `/admin/staff`, `/admin/ballot` |
 | **Senior management** | Review the collated LEGACY nominations and choose the Champion | Off-platform, using the CSV export |
 
 ## 5. Core features and current status
@@ -75,7 +75,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F9 | Admin sign-in with an allowlisted email and temporary shared password | ✅ Built | Server-side password; HttpOnly cookie, 8-hour database session |
 | F10 | Admin collation: who is leading each award, full ranking per award, searchable table, inspection dialog | ✅ Built | Accessible dialog shows nomination metadata and available LEGACY responses |
 | F11 | CSV export of all nominations, spreadsheet-safe | ✅ Built | UTF-8 BOM, formula-injection guard |
-| F12 | Staff list: upload HR's directory file, add or correct one person, make someone a manager, turn someone off | ✅ Built | `/admin/ballot`. The file is read in the admin's browser, so phone numbers and staff numbers never reach the server |
+| F12 | Staff list: upload HR's directory file, add or correct one person, make someone a manager, turn someone off | ✅ Built | `/admin/staff`, for any of the admins. The file is read in the admin's browser, so phone numbers and staff numbers never reach the server |
 | F13 | Finalist ballot editor: title, instructions, categories, finalists with photo URL, enable or disable | ✅ Built | Locked while the ballot is live; suggests the most nominated people for each award |
 | F14 | Publish or close the finalist ballot with readiness check | ✅ Built | Every enabled category needs 2+ active finalists |
 | F14a | Closing dates for nominating and voting, set by an admin and shown to staff until the day is over | ✅ Built | Information only: nothing opens or closes by itself |
