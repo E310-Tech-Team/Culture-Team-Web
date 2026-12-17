@@ -152,6 +152,32 @@ describe("POST /api/nominations", () => {
   });
 
   describe("LEGACY track", () => {
+    it("accepts nominations from each seeded manager email (201)", async () => {
+      const managerEmails = [
+        "ojobanjo@r4cglobal.org",
+        "akinwaleoluwafemi@r4cglobal.org",
+        "victoryadudu@r4cglobal.org",
+        "olawaleolatujoye@r4cglobal.org",
+        "obafemifunmilola@r4cglobal.org",
+        "dolapolope@r4cglobal.org",
+        "akinrolabuvictor@r4cglobal.org",
+        "mayowaemmanuel@r4cglobal.org",
+        "akinyemigideon@r4cglobal.org",
+        "olorungbemidennis@r4cglobal.org",
+        "nwajinmankechi@r4cglobal.org",
+        "easyolatunji@r4cglobal.org",
+        "temidayoayeni@r4cglobal.org",
+        "adudumichelle@r4cglobal.org",
+        "priscillapeter@r4cglobal.org",
+        "esosaodia@r4cglobal.org",
+      ];
+
+      for (const voterEmail of managerEmails) {
+        const result = await submit(legacyNomination({ voterEmail }));
+        assert.equal(result.status, 201, `${voterEmail}: ${JSON.stringify(result.body)}`);
+      }
+    });
+
     it("rejects a LEGACY nomination from an address that is not in the roster (403)", async () => {
       const result = await submit(legacyNomination({ voterEmail: staffEmail("stranger") }));
       assert.equal(result.status, 403);

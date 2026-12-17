@@ -57,7 +57,7 @@ Culture-Team-Web/
 │   └── vps/                            # production: setup.sh, deploy.sh, nginx snippet, systemd unit, backup cron (§5.5)
 ├── .github/workflows/ci.yml            # lint, type-check, build, tests on push to main and PRs
 ├── scripts/
-│   ├── migrate.mjs                     # runs migrations 001–009, seeds 14 categories and optional JSON import
+│   ├── migrate.mjs                     # runs migrations 001–010, seeds 14 categories and optional JSON import
 │   └── test.mjs                        # requires a disposable test DB; resets schema, migrates, builds and tests
 ├── public/                             # logos
 ├── src/
@@ -179,7 +179,7 @@ The Dockerfile is two-stage: `npm ci` + `npm run build` in a builder, then only 
 
 ### 5.4 Migration strategy
 
-`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`009` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, the emailed codes, the closing dates, and who was nominated. The files are listed by name in the script, so a new one has to be added there. Names and addresses of staff never go into a migration: the repository is public, and because each one runs on every update it would undo what an admin has changed. It is safe to run on every deploy.
+`scripts/migrate.mjs` is a single idempotent script, not a versioned migration tool. Every run executes `001_awards.sql`, seeds the 14 community categories, optionally imports `data/nominations.json`, then applies migrations `002`–`010` for demo cleanup, retired OTP tables, LEGACY duplicate rules, admin password removal, the retired community award, voter codes, closing dates, nominee emails, and the LEGACY manager roster. The files are listed by name in the script, so a new one has to be added there. The manager roster migrations initialize the roster for this cycle; administrators can review and manage it in the admin portal. It is safe to run on every deploy.
 
 Because every migration runs every time, `001` recreates the retired OTP tables and `003` drops them again on each deploy. A new table must never reuse their names; `vote_email_proofs` does not, and a test replays the migrations to prove codes survive a deploy.
 
