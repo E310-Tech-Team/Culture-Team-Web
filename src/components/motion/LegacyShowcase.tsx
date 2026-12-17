@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { withBasePath } from "@/lib/basePath";
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import {
   ArrowRight,
@@ -322,7 +323,7 @@ export function LegacyShowcase() {
                 <div className="relative h-44 sm:h-48 w-full rounded-xl overflow-hidden mb-4 border border-white/10 shadow-inner group">
                   <Image
                     key={activeItem.letter}
-                    src={activeItem.image}
+                    src={withBasePath(activeItem.image)}
                     alt={`${activeItem.title} in Action`}
                     fill
                     unoptimized

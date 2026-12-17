@@ -135,7 +135,7 @@ async function listTestFiles() {
 const testDatabaseUrl = withSearchPath(databaseUrl, TEST_SCHEMA);
 const nextBin = path.join(root, "node_modules", "next", "dist", "bin", "next");
 const standaloneServer = path.join(root, ".next", "standalone", "server.js");
-const baseUrl = `http://${TEST_HOST}:${TEST_PORT}`;
+const baseUrl = `http://${TEST_HOST}:${TEST_PORT}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}`;
 
 console.log(`[test] resetting schema "${TEST_SCHEMA}"`);
 await resetSchema();

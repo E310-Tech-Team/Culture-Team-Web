@@ -20,6 +20,7 @@ import {
   LogOut,
   Eye,
 } from "lucide-react";
+import { withBasePath } from "@/lib/basePath";
 
 export default function AdminPortalPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -37,7 +38,7 @@ export default function AdminPortalPage() {
   const [activeModalSubmission, setActiveModalSubmission] = useState<NominationSubmission | null>(null);
 
   useEffect(() => {
-    fetch("/api/auth/me")
+    fetch(withBasePath("/api/auth/me"))
       .then(async (response) => {
         const data = await response.json();
         if (response.ok && data.user?.role === "admin") setIsAuthenticated(true);
@@ -48,7 +49,7 @@ export default function AdminPortalPage() {
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    fetch("/api/nominations")
+    fetch(withBasePath("/api/nominations"))
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || "Unable to load nominations.");
@@ -66,7 +67,7 @@ export default function AdminPortalPage() {
     setAuthLoading(true);
     setAuthError("");
     try {
-      const response = await fetch("/api/auth/login", {
+      const response = await fetch(withBasePath("/api/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
@@ -83,7 +84,7 @@ export default function AdminPortalPage() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
     setIsAuthenticated(false);
     setNominations([]);
   };
@@ -222,7 +223,7 @@ export default function AdminPortalPage() {
                     Manage finalist ballot
                   </Link>
                   <a
-                    href="/api/nominations/export"
+                    href={withBasePath("/api/nominations/export")}
                     download
                     className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 sm:py-3 rounded-xl bg-[#091420] hover:bg-[#122238] text-white font-bold text-xs sm:text-sm shadow-sm hover:shadow-md transition-all border border-[#091420] group"
                   >

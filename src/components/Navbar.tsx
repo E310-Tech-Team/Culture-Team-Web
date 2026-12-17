@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Award, Menu, X } from "lucide-react";
 import { motion, useScroll, useSpring } from "framer-motion";
+import { withBasePath } from "@/lib/basePath";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -22,7 +23,7 @@ export function Navbar() {
         <Link href="/" className="flex items-center gap-2 sm:gap-4 group shrink-0">
           <div className="relative flex items-center justify-center shrink-0">
             <Image
-              src="/logo-official.png"
+              src={withBasePath("/logo-official.png")}
               alt="Reach All Hub Limited"
               width={160}
               height={50}
