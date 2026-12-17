@@ -1,0 +1,27 @@
+# /etc/systemd/system/culture-portal.service, installed by deploy/vps/setup.sh.
+# Listens on loopback only; nginx is its only client. The port is also in
+# nginx-culture-portal.conf, setup.sh and deploy.sh: change all four together.
+
+[Unit]
+Description=Culture Team Portal
+After=network.target postgresql.service
+
+[Service]
+User=culture
+Group=culture
+WorkingDirectory=/opt/culture-portal/current
+Environment=NODE_ENV=production HOSTNAME=127.0.0.1 PORT=3200 NEXT_TELEMETRY_DISABLED=1
+Environment=SESSION_COOKIE_SECURE=true RATE_LIMIT_TRUSTED_PROXIES=1
+# DATABASE_URL, ADMIN_EMAILS and ADMIN_ACCESS_PASSWORD
+EnvironmentFile=/etc/culture-portal/env
+ExecStart=/opt/culture-portal/node/bin/node server.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/culture-portal/releases
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

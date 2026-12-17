@@ -32,7 +32,8 @@ services:
       ADMIN_ACCESS_PASSWORD: ${ADMIN_ACCESS_PASSWORD:?Set ADMIN_ACCESS_PASSWORD in .env.production}
       RATE_LIMIT_TRUSTED_PROXIES: ${RATE_LIMIT_TRUSTED_PROXIES:-1}
     ports:
-      - "${APP_PORT:-3000}:3000"
+      # Loopback only: Docker-published ports bypass ufw, and the rate limiter trusts the proxy.
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:
       db:
         condition: service_healthy

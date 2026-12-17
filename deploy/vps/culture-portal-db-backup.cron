@@ -1,0 +1,4 @@
+# /etc/cron.d/culture-portal-db-backup, installed by deploy/vps/setup.sh.
+# Nightly at 02:45 UTC, kept 14 days. A dump is renamed into place only when complete, and old
+# ones are removed only after a good one, so a run of failures never empties the folder.
+45 2 * * * postgres f=/var/backups/culture-portal/nightly-$(date +\%F).dump; pg_dump -Fc culture_awards > "$f.partial" && mv "$f.partial" "$f" && find /var/backups/culture-portal -name 'nightly-*' -mtime +14 -delete
