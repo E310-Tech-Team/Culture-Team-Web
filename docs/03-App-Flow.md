@@ -1,7 +1,7 @@
 # 03 · App Flow
 
 **Product:** Culture Team Portal — Reach All Hub Limited End-of-Year Awards
-**Verified against:** the redesign of 2026-12-17 (branch `feat/ui-redesign`)
+**Verified against:** branch `feat/staff-names`, 2026-12-17
 **Companion docs:** [01-PRD](01-PRD.md) · [02-TRD](02-TRD.md) · [04-UI-UX-Design-Brief](04-UI-UX-Design-Brief.md) · [05-Backend-Schema](05-Backend-Schema.md) · [06-Implementation-Plan](06-Implementation-Plan.md)
 
 ---
@@ -15,10 +15,10 @@ Routes are written from the app's root. In production everything sits under `/cu
 | `/` | `src/app/page.tsx` | Everyone | Landing: write a colleague's name onto an award, the 14 award titles as links, the six LEGACY letters, the house rules, what is open now and until when | `GET /api/finalists/status` |
 | `/about` | `src/app/about/page.tsx` | Everyone | How it works, on one page with a side index: how to take part and the closing dates, the two awards, the LEGACY values, choosing the Champion, guidelines | `GET /api/finalists/status` |
 | `/nominate` | `src/app/nominate/page.tsx` | Everyone | The 14 awards and what each means; each opens the form on that award. Then the LEGACY Champion | None |
-| `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email gate, then the nomination form. Community: one award per step with an index, skip and a review. LEGACY: all nominees on one page | `POST /api/nominations` |
-| `/finalists` | `src/app/finalists/page.tsx` | Staff | Closed screen until the ballot is live, then email and the code sent to it, then one choice per award and a check of all the choices before the ballot is cast | `GET /api/finalists/status` (every 15 s), `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `GET /api/finalists`, `POST /api/finalists/vote` |
+| `/voting` | `src/app/voting/page.tsx` | Staff and managers | Email and code once for each device, then the nomination form with colleagues suggested as people type. Community: one award per step with an index, skip and a review. LEGACY: all nominees on one page | `GET /api/staff`, `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `POST /api/nominations`, `POST /api/staff/sign-out` |
+| `/finalists` | `src/app/finalists/page.tsx` | Staff | Closed screen until the ballot is live, then email and code unless already signed in on this device, then one choice per award and a check of all the choices before the ballot is cast | `GET /api/finalists/status` (every 15 s), `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `GET /api/finalists`, `POST /api/finalists/vote`, `POST /api/staff/sign-out` |
 | `/admin` | `src/app/admin/page.tsx` | Culture Team | Admin email + temporary password sign-in, then who is leading each award, one award's full ranking, a searchable table, one nomination in a dialog, CSV export, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
-| `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), the dates staff see, ballot title and instructions, award and finalist editor with one-click suggestions from the nominations, manager roster | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `PUT /api/admin/dates`, `GET/POST/PATCH /api/admin/roster` |
+| `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), the dates staff see, ballot title and instructions, award and finalist editor with one-click suggestions from the nominations, staff list with the upload from HR | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `PUT /api/admin/dates`, `GET/POST/PATCH /api/admin/roster`, `POST /api/admin/roster/import` |
 
 Every page renders the shared `Navbar` and `Footer`. There is no `not-found.tsx`, `loading.tsx` or `error.tsx`; Next.js defaults apply.
 
@@ -32,7 +32,7 @@ flowchart TD
   Voting["/voting Nomination form"]
   Finalists["/finalists Finalist ballot"]
   Admin["/admin Sign-in + collation"]
-  Ballot["/admin/ballot Ballot editor + roster"]
+  Ballot["/admin/ballot Ballot editor + staff list"]
 
   Home -->|"Name written on the line, or an award title"| Voting
   Home -->|"What each one means"| Nominate
@@ -69,19 +69,23 @@ sequenceDiagram
   Staff->>Page: Open /voting
   Page->>SS: Read "culture-awards:nomination-draft:v2"
   SS-->>Page: Draft or nothing (validated shape, else discarded)
-  alt No valid email in draft
-    Page->>Staff: StaffEmailGate
-    Staff->>Page: name@r4cglobal.org
-    Page->>Page: isCompanyEmail() ok → show form
+  Page->>API: GET /api/staff
+  alt 401, not signed in on this device
+    Page->>Staff: Email, then the code sent to it
+    Page->>API: GET /api/staff
   end
+  API-->>Page: Who is signed in, and colleagues' names and departments
+  Page->>Page: Open this person's draft, or a blank one if it is somebody else's
   loop While editing
+    Staff->>Page: Two letters → pick a colleague → department filled in, tap a reason
     Page->>SS: Save draft on every change
   end
   Staff->>Page: Fill in or skip each of the 14 awards, in any order, check the review, confirm rules
   Page->>Page: Validate at least one award, none half-filled, clique members, no self-nominations
   Page->>SS: Keep the submission with its submissionId
   Page->>API: JSON body incl. submissionId, voterEmail, nominations[], acceptedRules, confirmedNoSelfNominations
-  API->>API: Rate-limit, validate domain, at least one category, each at most once, lengths and rules
+  API->>API: Rate-limit, proven address, at least one category, each at most once, lengths and rules
+  API->>DB: Match nominees to the staff list
   API->>DB: Insert all nominations in one transaction
   alt Same submissionId already stored for this address
     API-->>Page: 200 alreadySaved
@@ -91,10 +95,14 @@ sequenceDiagram
   else Inserted
     API-->>Page: 201 submittedCount
     Page->>Staff: Thank-you screen, draft cleared
+  else 401, the sign-in ran out
+    Page->>Staff: "Your nominations are ready to send", a new code, then the same submission
   else No answer, 429 or 5xx
     Page->>Staff: "Still trying", and the same submission is sent again
   end
 ```
+
+**Picking a colleague** (`NameLine`). Suggestions start after two letters and match the start of any part of a name, with or without accents and dots, then departments. Tap one, or use the arrow keys and Enter. Until HR's file has been uploaded the line works as plain typing. A name that is not on the list is kept as typed, with a note to check the spelling. The person signed in is never suggested to themself.
 
 An award is skipped when nothing is written for it: "Next award" and "Skip this award" both move on. Once something is written, "Next award" asks for the rest, and the second button becomes "Clear and skip".
 
@@ -104,21 +112,21 @@ Each email can send one set of community nominations and one set of LEGACY nomin
 
 Same shell as 3.1 with these differences:
 
-1. The track toggle is set to **LEGACY Champion**. The server requires the submitting address to belong to an active roster member with manager access.
+1. The track toggle is set to **LEGACY Champion**. The server requires the proven address to belong to an active roster member with manager access.
 2. The manager submits at least two nominee entries. Each entry contains a full name, a department from the approved list, and an evidence-based response to the guiding question.
 3. The server rejects duplicate nominees within the same department and prevents a manager from nominating themself.
 4. The roster supplies the nominator's display name, department and role. All entries are saved in one transaction.
 
 ```mermaid
 flowchart LR
-  A[Submit LEGACY nominees] --> B{Email matches<br/>@r4cglobal.org?}
-  B -- no --> E400[400]
+  A[Submit LEGACY nominees] --> B{Address proven<br/>on this device?}
+  B -- no --> E401[401 asks for a code]
   B -- yes --> C{At least two valid<br/>nominee entries?}
-  C -- no --> E400
+  C -- no --> E400[400]
   C -- yes --> D{"staff_roster: active<br/>AND manager access?"}
   D -- no --> E403[403 manager-only]
   D -- yes --> E{Self-nomination or<br/>duplicate per department?}
-  E -- yes --> E400[400]
+  E -- yes --> E400
   E -- no --> F[Insert entire batch<br/>in one transaction]
   F --> OK[201]
 ```
@@ -131,8 +139,9 @@ stateDiagram-v2
   CheckingStatus --> Locked: isLive = false
   CheckingStatus --> StatusError: fetch failed
   StatusError --> CheckingStatus: Try again
-  CheckingStatus --> EmailGate: isLive = true
-  Locked --> EmailGate: status poll (15 s) returns live
+  CheckingStatus --> LoadingBallot: isLive = true
+  Locked --> LoadingBallot: status poll (15 s) returns live
+  LoadingBallot --> EmailGate: not signed in on this device
   EmailGate --> CodeStep: code emailed
   CodeStep --> CodeStep: wrong code, or a new one asked for
   CodeStep --> EmailGate: Use a different email
@@ -146,14 +155,15 @@ stateDiagram-v2
   Submitting --> Submitting: no answer, 429 or 5xx, sent again with the same id
   Submitting --> Submitted: 200
   Submitting --> Ballot: 400 / 403 / 409 shown inline
-  Submitting --> ReadyToSend: 401, the proof ran out
+  Submitting --> ReadyToSend: 401, the sign-in ran out
   ReadyToSend --> Submitting: new code entered, same ballot sent
   ReadyToSend --> Ballot: Go back to the ballot
+  Ballot --> EmailGate: Sign out
   Ballot --> Locked: status poll returns closed (access reset)
   Checking --> Locked: status poll returns closed (access reset)
 ```
 
-The code proves the address for 60 minutes. Within that time, entering the email again on the same browser still asks for a code, so the next person at a shared computer cannot vote as the last one.
+Entering the code signs that browser in for 30 days, for nominating and voting alike. Someone still signed in goes straight to the ballot. The page names them and offers "Not you? Sign out", and the thank-you screen offers it again for a shared device. Signing out deletes the sign-in on the server too.
 
 Server rules on submit: the browser must hold a proof, and the vote counts for the proven address; a ballot written for another address gets 401. The ballot must be live (`FOR SHARE` lock), the votes array must contain exactly one entry for every enabled category, every finalist must be active in its category, and the `(voter_email, category_id)` unique index blocks a second ballot with **409** "You have already voted in one or more categories." All inserts happen in one transaction, so a partial ballot is never stored.
 
@@ -207,7 +217,12 @@ flowchart TD
   LiveYes --> Close[Close voting, then confirm → PATCH isLive false]
 ```
 
-Roster management on the same page: **Add / update** does an upsert keyed by email (role `staff` or `manager`, always sets `active = true`); **Deactivate / Reactivate** flips `active`. Only `active = true` managers pass the LEGACY check in 3.2.
+The **staff list** is on the same page.
+
+1. In E310HR, open the Directory, tick everyone on each page (ticks are kept between pages), and choose Export CSV.
+2. Choose that file under "Add everyone from HR". The browser reads it and shows how many people it found, which lines it left out and why, and how many people on the list are not in the file. Nothing has been sent yet.
+3. **Save** sends names, work emails and departments only. New people join as staff; people already listed get HR's name and department. Managers stay managers, and people who were turned off stay off. Nobody is removed.
+4. **Make manager** lets someone send LEGACY nominations. **Turn off** takes a name out of the suggestions, stops LEGACY nominations, signs the person out everywhere, and refuses their codes from then on. Adding or correcting one person by hand also turns them on.
 
 ## 4. Saving and recovery
 
@@ -216,8 +231,9 @@ Connections here drop often, so work is never held only on the page.
 | What | Kept as (`localStorage`) | Until |
 |---|---|---|
 | Nomination draft, including the email | `culture-awards:nomination-draft:v2` | Sent, cleared, or 14 days |
-| Ballot choices | `culture-awards:ballot-draft:v1` | Sent, cleared, or 14 days. The email is asked for again before they are shown |
-| The voter's proof | Cookie `culture_session`, beside the admin session | 60 minutes after entering the code |
+| Nominations other people on this device have not sent, by email | `culture-awards:nomination-drafts-aside:v1` | Its owner signs in again, or 14 days after the last one was put away. Signing out puts a draft here |
+| Ballot choices | `culture-awards:ballot-draft:v1` | Sent, cleared, or 14 days. They open only for the person who made them |
+| Staff sign-in | Cookie `culture_session`, beside the admin session | 30 days after entering the code, signing out, or being turned off by an admin |
 | A submission with no answer yet | `culture-awards:nomination-pending:v1`, `culture-awards:ballot-pending:v1` | The server gives a definite answer |
 | Unsaved ballot edits (admin) | `culture-awards:ballot-edits:v1` | Saved, discarded, or 14 days |
 | Admin session | Cookie `culture_session`, limited to the base path | 8 hours |
@@ -230,28 +246,32 @@ How a submission survives a bad connection (`src/lib/useReliableSubmit.ts`):
 2. Only the app's own JSON reply counts as an answer. A dropped connection, a Wi-Fi sign-in page, `429` or `5xx` leaves it unknown, so the same submission is sent again: after 5 seconds, doubling to at most 60, or as soon as the connection returns.
 3. Closing the page is fine. It is sent the next time that page is opened on that device.
 4. The server recognises the `submissionId` ([05 §4](05-Backend-Schema.md#4-api-surface)), so it is recorded once. The browser then shows the thank-you screen.
-5. If a ballot is answered with `401` because the proof ran out, it is not dropped. The page says the ballot is ready to send, asks for a new code for the same address, and then sends the same ballot with the same `submissionId`.
+5. If nominations or a ballot are answered with `401` because the sign-in ran out, they are not dropped. The page says they are ready to send, asks for a new code for the same address, and then sends the same thing with the same `submissionId`.
 6. If someone goes back, edits and sends again after the first copy had already arrived, the first copy counts and the screen says so.
 
-Drafts stay on the device and are not stored on the server, because an email address is not proof of who is typing. The limit of this: a draft does not follow a person to another device or browser.
+Drafts stay on the device and are not stored on the server. The limit of this: a draft does not follow a person to another device or browser.
 
 ## 5. Error and edge states by screen
 
 | Screen | State | What the user sees |
 |---|---|---|
-| `/voting` | Draft loading | "Opening your nominations" |
+| `/voting` | Draft loading, or checking who is signed in | "Opening your nominations" |
+| `/voting` | The check failed | "We can't open your nominations" + Try again, and that nothing written is lost |
+| `/voting` | Name not on the staff list | "Not on the staff list. Check the spelling, or leave it as you typed it." |
+| `/voting` | Name typed but nobody picked | "Choose the right person from the list, so we know who you mean." |
 | `/voting`, `/finalists` | Browser blocks saving | "This browser won't save your answers. Keep this page open until you submit." |
 | `/voting`, `/finalists` | Offline while filling in | "You're offline. Keep going, every answer is saved on this device." |
 | `/voting`, `/finalists` | Sent, no answer yet | "Still trying" or "You're offline", with Try now and Go back and edit |
 | `/voting` | Server refuses (4xx) | The server's message beside the send button, brought into view |
 | `/finalists` | Closed | "Finalist voting is closed". The page opens by itself when voting opens |
 | `/finalists` | Status check failed | "We can't reach the ballot" + Try again |
-| `/finalists` | Code sent | "Enter the code we sent to …", with the cursor in the code box |
-| `/finalists` | Wrong or expired code | "That code didn't work. Check it against the newest email, or send a new code." |
-| `/finalists` | New code within a minute | "We sent a code less than a minute ago. Give it a moment to arrive." |
-| `/finalists` | Sixth code in an hour | "Too many codes were requested for this address", with the minutes to wait |
-| `/finalists` | Mail server down or not set up | "We can't send codes right now. Try again in a few minutes, or tell the Culture Team." |
-| `/finalists` | Proof ran out while sending | "Your ballot is ready to send", with the email step |
+| `/voting`, `/finalists` | Code sent | "Enter the code we sent to …", with the cursor in the code box |
+| `/voting`, `/finalists` | Right code, but an admin turned the address off | "This email has been turned off for the awards. If that's a mistake, tell the Culture Team." |
+| `/voting`, `/finalists` | Wrong or expired code | "That code didn't work. Check it against the newest email, or send a new code." |
+| `/voting`, `/finalists` | New code within a minute | "We sent a code less than a minute ago. Give it a moment to arrive." |
+| `/voting`, `/finalists` | Sixth code in an hour | "Too many codes were requested for this address", with the minutes to wait |
+| `/voting`, `/finalists` | Mail server down or not set up | "We can't send codes right now. Try again in a few minutes, or tell the Culture Team." |
+| `/voting`, `/finalists` | Sign-in ran out while sending | "Your nominations are ready to send" or "Your ballot is ready to send", with the email step |
 | `/voting` | This email already sent a set | "… has already sent its community nominations. Each email can send one set" |
 | `/finalists` | Incomplete ballot | "Choose a finalist for …", with the cursor moved to that award |
 | `/admin` | Email not allowlisted | "Admin access is restricted." (403) |
@@ -259,4 +279,5 @@ Drafts stay on the device and are not stored on the server, because an email add
 | `/admin/ballot` | Not signed in | "Sign in first. Any changes you made here are kept on this device." |
 | `/admin/ballot` | Unsaved edits found | Bring them back or Discard them, with a warning if the ballot has been saved again since |
 | `/admin/ballot` | Not ready to open | What is missing, in words; "Open voting" stays off |
+| `/admin/ballot` | HR file has unusable lines | Each line with its reason, such as no @r4cglobal.org email in HR. The rest can still be saved |
 | `/admin/ballot` | Save while live | "Close finalist voting before editing its categories or finalists." |

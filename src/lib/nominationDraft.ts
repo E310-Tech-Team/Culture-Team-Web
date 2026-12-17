@@ -1,5 +1,6 @@
 import { COMMUNITY_AWARD_CATEGORIES, LEGACY_DEPARTMENTS } from "./types.ts";
-import { clearDraft, loadDraft, saveDraft } from "./savedDraft.ts";
+import { exactPerson, type Person } from "./people.ts";
+import { clearDraft, loadDraft, saveDraft, type DraftStorage } from "./savedDraft.ts";
 
 export type AwardTrack = "community" | "legacy";
 export type CliqueMember = { name: string; department: string };
@@ -27,6 +28,8 @@ export const CLIQUE = "Best Friendship Clique";
 export const CATCHPHRASE = "Best Catchphrase of the Year";
 export const REVIEW_STEP = COMMUNITY_AWARD_CATEGORIES.length;
 const DRAFT_KEY = "culture-awards:nomination-draft:v2";
+/** Drafts of other people who used this device, by email. */
+const ASIDE_KEY = "culture-awards:nomination-drafts-aside:v1";
 const MINIMUM_PEOPLE = 2;
 
 const emptyMember = (): CliqueMember => ({ name: "", department: "" });
@@ -80,9 +83,45 @@ export function parseDraft(value: unknown): NominationDraft {
   };
 }
 
-export const loadNominationDraft = () => parseDraft(loadDraft(DRAFT_KEY));
-export const saveNominationDraft = (draft: NominationDraft) => saveDraft(DRAFT_KEY, draft);
-export const clearNominationDraft = () => clearDraft(DRAFT_KEY);
+export const loadNominationDraft = (storage?: DraftStorage) => parseDraft(loadDraft(DRAFT_KEY, storage));
+export const saveNominationDraft = (draft: NominationDraft, storage?: DraftStorage) => saveDraft(DRAFT_KEY, draft, storage);
+export const clearNominationDraft = (storage?: DraftStorage) => clearDraft(DRAFT_KEY, storage);
+
+/** Puts the draft away for the person who wrote it, so the next person on a shared device starts with their own. */
+export function setDraftAside(storage?: DraftStorage): void {
+  const draft = loadNominationDraft(storage);
+  if (!draft.voterEmail) return;
+  saveDraft(ASIDE_KEY, { ...asRecord(loadDraft(ASIDE_KEY, storage)), [draft.voterEmail]: draft }, storage);
+  clearNominationDraft(storage);
+}
+
+/** `signer` is the person's own line on the staff list, when they have one. */
+export function signDraft(draft: NominationDraft, email: string, signer: Person | null): NominationDraft {
+  return {
+    ...draft,
+    voterEmail: email,
+    nominatorName: signer?.name ?? draft.nominatorName,
+    nominatorDepartment: signer?.department ?? draft.nominatorDepartment,
+  };
+}
+
+/** The draft of the person who just signed in, with a name they left on the home page before that added to it. */
+export function openDraftFor(email: string, signer: Person | null, storage?: DraftStorage): NominationDraft {
+  if (loadNominationDraft(storage).voterEmail !== email) setDraftAside(storage);
+  const open = loadNominationDraft(storage);
+  const { [email]: aside, ...others } = asRecord(loadDraft(ASIDE_KEY, storage));
+  const draft = signDraft(aside && !open.voterEmail ? withStarted(parseDraft(aside), open) : open, email, signer);
+  saveNominationDraft(draft, storage);
+  if (aside) saveDraft(ASIDE_KEY, others, storage);
+  return draft;
+}
+
+function withStarted(draft: NominationDraft, added: NominationDraft): NominationDraft {
+  const awards = startedAwards(added);
+  if (!awards.length) return draft;
+  const community = { ...draft.community, ...Object.fromEntries(awards.map((award) => [award, added.community[award]])) };
+  return { ...draft, track: added.track, step: added.step, community };
+}
 
 /** Puts a name typed elsewhere on the site into the draft, leaving everything already written alone. */
 export function withNominee(draft: NominationDraft, category: string, name: string): NominationDraft {
@@ -142,6 +181,10 @@ export const countComplete = (draft: NominationDraft) =>
 /** The first thing stopping the community batch from being sent, and the step that fixes it. */
 export function communityProblem(draft: NominationDraft): { step: number; message: string } | null {
   const self = normalizeName(draft.nominatorName);
+  const ownDepartment = normalizeName(draft.nominatorDepartment);
+  // Two colleagues can share a name, so a different department means a different person.
+  const isSelf = ({ name, department }: Person) =>
+    normalizeName(name) === self && (!ownDepartment || !department.trim() || normalizeName(department) === ownDepartment);
   const started = startedAwards(draft);
   if (!started.length) return { step: 0, message: "Choose someone for at least one award." };
   for (const category of started) {
@@ -149,8 +192,8 @@ export function communityProblem(draft: NominationDraft): { step: number; messag
     const entry = draft.community[category];
     const message = missingFrom(category, entry);
     if (message) return { step, message };
-    const names = category === CLIQUE ? entry.cliqueMembers.map((member) => member.name) : [entry.nomineeName];
-    if (self && names.some((name) => normalizeName(name) === self)) {
+    const people = category === CLIQUE ? entry.cliqueMembers : [{ name: entry.nomineeName, department: entry.nomineeDepartment }];
+    if (self && people.some(isSelf)) {
       return { step, message: `You can't nominate yourself. Choose someone else for ${category}.` };
     }
   }
@@ -210,29 +253,34 @@ export function legacyBody(draft: NominationDraft) {
 }
 
 /**
- * The department to show once a name changes to `name`. One filled in for a person named elsewhere follows
- * the name; one typed here stays. `member` picks a clique member.
+ * The department to show once a name changes to `name`. One filled in for a person on the staff list, or named
+ * elsewhere, follows the name; one typed here stays. `member` picks a clique member.
  */
-export function departmentAfterRename(draft: NominationDraft, category: string, name: string, member?: number): string {
+export function departmentAfterRename(draft: NominationDraft, staff: readonly Person[], category: string, name: string, member?: number): string {
   const entry = draft.community[category];
   const current = member === undefined ? { name: entry.nomineeName, department: entry.nomineeDepartment } : entry.cliqueMembers[member];
-  const others = member === undefined
-    ? { ...entry, nomineeName: "", nomineeDepartment: "" }
-    : { ...entry, cliqueMembers: entry.cliqueMembers.filter((_, at) => at !== member) };
-  const elsewhere = peopleInDraft({ ...draft, community: { ...draft.community, [category]: others } });
-  const wasFilledIn = !current.department || current.department === elsewhere.get(current.name.trim());
-  return wasFilledIn ? elsewhere.get(name.trim()) ?? "" : current.department;
+  const known = suggestionsFor(draft, staff, category, member);
+  const wasFilledIn = !current.department || known.some((person) =>
+    normalizeName(person.name) === normalizeName(current.name) && person.department === current.department);
+  return wasFilledIn ? exactPerson(known, name)?.department ?? "" : current.department;
 }
 
-/** Everyone already named in this draft with their department, so a colleague is only typed once. */
-export function peopleInDraft(draft: NominationDraft): Map<string, string> {
+/**
+ * Who to suggest on one line of the form: the staff list, then anyone else named on the draft's other lines, so
+ * a colleague is only typed once. `member` picks a clique member's line.
+ */
+export function suggestionsFor(draft: NominationDraft, staff: readonly Person[], category: string, member?: number): Person[] {
   const people = new Map<string, string>();
   const remember = (name: string, department: string) => {
     if (name.trim() && (department.trim() || !people.has(name.trim()))) people.set(name.trim(), department.trim());
   };
-  for (const entry of Object.values(draft.community)) {
-    remember(entry.nomineeName, entry.nomineeDepartment);
-    entry.cliqueMembers.forEach((member) => remember(member.name, member.department));
+  for (const [award, entry] of Object.entries(draft.community)) {
+    if (award !== category) remember(entry.nomineeName, entry.nomineeDepartment);
+    entry.cliqueMembers.forEach(({ name, department }, at) => {
+      if (award !== category || at !== member) remember(name, department);
+    });
   }
-  return people;
+  const listed = new Set(staff.map(({ name }) => normalizeName(name)));
+  const others = [...people].filter(([name]) => !listed.has(normalizeName(name)));
+  return [...staff, ...others.map(([name, department]) => ({ name, department }))];
 }

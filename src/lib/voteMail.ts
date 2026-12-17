@@ -37,11 +37,11 @@ export async function sendVoteCode(email: string, code: string): Promise<void> {
   try {
     await getMailer().sendMail({
       to: email,
-      subject: `${code} is your code for the finalist vote`,
+      subject: `${code} is your code for the awards`,
       text: [
         `Your code is ${code}`,
         `Enter it on the page where you asked for it. It works for ${CODE_MINUTES} minutes, and only there.`,
-        "If you did not ask for a code, ignore this message and do not pass the code on. Nobody can vote as you without it.",
+        "If you did not ask for a code, ignore this message and do not pass the code on. Nobody can nominate or vote as you without it.",
         "Reach All Hub Awards",
       ].join("\n\n"),
       headers: { "Auto-Submitted": "auto-generated" },

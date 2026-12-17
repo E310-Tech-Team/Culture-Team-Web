@@ -2,21 +2,28 @@
 
 import Link from "next/link";
 import { bringIntoView } from "@/components/Delivery";
-import { NameLine } from "@/components/nominate/CommunityForm";
+import { NameLine } from "@/components/nominate/NameLine";
 import { emptyLegacyNominee, legacyProblem, type LegacyNominee, type NominationDraft } from "@/lib/nominationDraft";
+import type { Person } from "@/lib/people";
 import { LEGACY_DEPARTMENTS, LEGACY_GUIDING_QUESTION } from "@/lib/types";
 
 type Props = {
   draft: NominationDraft;
+  staff: readonly Person[];
   onChange: (change: Partial<NominationDraft>) => void;
   onSubmit: () => void;
   error: string;
   onError: (message: string) => void;
 };
 
-export function LegacyForm({ draft, onChange, onSubmit, error, onError }: Props) {
+export function LegacyForm({ draft, staff, onChange, onSubmit, error, onError }: Props) {
   const setNominee = (index: number, change: Partial<LegacyNominee>) =>
     onChange({ legacy: draft.legacy.map((nominee, at) => (at === index ? { ...nominee, ...change } : nominee)) });
+
+  const pickNominee = (index: number, { name, department }: Person) => {
+    const listed = LEGACY_DEPARTMENTS.find((item) => item.toLowerCase() === department.toLowerCase());
+    setNominee(index, { nomineeName: name, nomineeDepartment: listed ?? draft.legacy[index].nomineeDepartment });
+  };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -44,7 +51,16 @@ export function LegacyForm({ draft, onChange, onSubmit, error, onError }: Props)
         <fieldset key={index} className="mt-10 space-y-6 border-t-2 border-ink pt-6">
           <legend className="sr-only">Nominee {index + 1}</legend>
           <div className="grid items-end gap-x-6 gap-y-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <NameLine id={`legacy-name-${index}`} label={`Nominee ${index + 1}`} value={nominee.nomineeName} onChange={(nomineeName) => setNominee(index, { nomineeName })} suggest={false} />
+            <NameLine
+              id={`legacy-name-${index}`}
+              label={`Nominee ${index + 1}`}
+              value={nominee.nomineeName}
+              onChange={(nomineeName) => setNominee(index, { nomineeName })}
+              people={staff}
+              hasStaffList={staff.length > 0}
+              department={nominee.nomineeDepartment}
+              onPick={(person) => pickNominee(index, person)}
+            />
             <div>
               <label htmlFor={`legacy-department-${index}`} className="label">Department</label>
               <select id={`legacy-department-${index}`} value={nominee.nomineeDepartment} onChange={(event) => setNominee(index, { nomineeDepartment: event.target.value })} className="field">

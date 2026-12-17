@@ -10,6 +10,7 @@ import { Navbar } from "@/components/Navbar";
 import type { ClosingDates } from "@/lib/closingDates";
 import { RequestError, requestJson, sendJson } from "@/lib/requestJson";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/savedDraft";
+import type { StaffRow } from "@/lib/staffFile";
 import { tallyByAward, type Standing } from "@/lib/tally";
 import type { NominationSubmission } from "@/lib/types";
 
@@ -163,7 +164,13 @@ export default function AdminBallotPage() {
   const saveMember = (member: Omit<RosterMember, "active">) => run(async () => {
     await requestJson("/api/admin/roster", sendJson("POST", member));
     await loadRoster();
-    return `${member.displayName} is on the list.`;
+    return `${member.displayName} is on the list${member.role === "manager" ? " as a manager" : ""}.`;
+  });
+
+  const uploadStaff = (people: StaffRow[]) => run(async () => {
+    const { added, updated, turnedOff } = await requestJson("/api/admin/roster/import", sendJson("POST", { people }));
+    await loadRoster();
+    return `Staff list saved: ${added} added, ${updated} updated.${turnedOff ? ` ${turnedOff} of them stay turned off.` : ""}`;
   });
 
   const toggleMember = (member: RosterMember) => void run(async () => {
@@ -261,7 +268,7 @@ export default function AdminBallotPage() {
               </fieldset>
             </form>
 
-            <ManagerRoster roster={roster} busy={busy} onSave={saveMember} onToggle={toggleMember} />
+            <ManagerRoster roster={roster} busy={busy} onSave={saveMember} onUpload={uploadStaff} onToggle={toggleMember} />
 
             <div className={`sticky bottom-0 z-10 flex flex-col gap-3 bg-paper sm:flex-row sm:items-center sm:justify-between ${edited || notice || error ? "mt-10 border-t-2 border-ink py-4" : ""}`}>
               {error && <p role="alert" className="error">{error}</p>}
