@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
-export { isCompanyEmail, readCompanyEmail } from "./companyEmail";
+export { isCompanyEmail, readCompanyEmail, readPersonalEmail } from "./companyEmail";
 
 export function createOpaqueToken(bytes = 32): string {
   return randomBytes(bytes).toString("base64url");

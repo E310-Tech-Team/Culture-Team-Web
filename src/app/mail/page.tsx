@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { SignOut } from "@/components/SignOut";
 import { StaffEmailGate } from "@/components/StaffEmailGate";
+import { posterHref } from "@/lib/awardsContent";
 import { RequestError, requestJson } from "@/lib/requestJson";
 
 export default function MailPage() {
@@ -63,7 +64,10 @@ export default function MailPage() {
                 ))}
               </ul>
             )}
-            <p className="mt-14 max-w-[52ch] text-lead">Who would you pick? It takes a few minutes.</p>
+            {awards.length > 0 && (
+              <p className="mt-14 max-w-[52ch] text-lead">Want it badly? <Link href={posterHref(awards[0])} className="link">Make your campaign poster</Link> and beg with style.</p>
+            )}
+            <p className={`max-w-[52ch] text-lead ${awards.length ? "mt-6" : "mt-14"}`}>Who would you pick? It takes a few minutes.</p>
             <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3">
               <Link href="/voting" className="btn">Nominate a colleague</Link>
               <SignOut onDone={() => { setAwards(null); setIsSignedOut(true); }} />

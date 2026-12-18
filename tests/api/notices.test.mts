@@ -105,6 +105,18 @@ describe("telling nominees", () => {
     assert.ok((await mailTo(people.ada.email)).includes(CELEBRITY), "Ada's first message is still the latest");
   });
 
+  it("writes to the personal email of someone who can't open their work one, and not to both", async () => {
+    const away = { email: staffEmail("away"), role: "staff" as const, displayName: `Away ${staffEmail("x").slice(2, 10)}`, department: "Finance" };
+    const personal = away.email.replace("@r4cglobal.org", "@gmail.com");
+    await addRosterMember(admin, away);
+    assert.equal((await api("/api/admin/roster", { method: "PATCH", cookie: admin, body: { email: away.email, personalEmail: personal } })).status, 200);
+    await nominated(30, [{ ...pick(FOODIE, "ada"), nomineeName: away.displayName }]);
+    await setNotices(true);
+    await eventually(async () => (await mailTo(personal)).includes(FOODIE), "the message to the personal email");
+    assert.equal(await mailTo(away.email), "");
+    assert.deepEqual(await told(away.email), [FOODIE]);
+  });
+
   it("holds back what was sent after today's hour, so the timing gives nobody away", async () => {
     const late = { email: staffEmail("late"), role: "staff" as const, displayName: "Late Arrival", department: "Finance" };
     await addRosterMember(admin, late);

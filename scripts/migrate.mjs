@@ -115,6 +115,7 @@ try {
   await pool.query(await readFile(path.join(root, "db/migrations/008_closing_dates.sql"), "utf8"));
   await pool.query(await readFile(path.join(root, "db/migrations/009_nominee_emails.sql"), "utf8"));
   await pool.query(await readFile(path.join(root, "db/migrations/010_nominee_notices.sql"), "utf8"));
+  await pool.query(await readFile(path.join(root, "db/migrations/011_personal_emails.sql"), "utf8"));
   console.log("Database migrations and award categories are ready.");
 } finally {
   await pool.end();

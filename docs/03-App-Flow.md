@@ -18,8 +18,9 @@ Routes are written from the app's root. In production everything sits under `/cu
 | `/voting` | `src/app/voting/page.tsx` | Staff and managers | Small gist before they start (why an email and a code, what is saved, asking for nominations, the limits), email and code once for each device, then the nomination form with colleagues suggested as people type. Community: one card per award to flick or skip, a form for the ones said yes to, an index and a review. LEGACY: all nominees on one page | `GET /api/staff`, `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `POST /api/nominations`, `POST /api/staff/sign-out` |
 | `/finalists` | `src/app/finalists/page.tsx` | Staff | Closed screen until the ballot is live, then email and code unless already signed in on this device, then one choice per award and a check of all the choices before the ballot is cast | `GET /api/finalists/status` (every 15 s), `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `GET /api/finalists`, `POST /api/finalists/vote`, `POST /api/staff/sign-out` |
 | `/mail` | Nominees | Email and code unless signed in, then one sealed letter for each award they were told about. Reached from the email; not in the menu | `GET /api/staff/mail`, `POST /api/finalists/code`, `POST /api/finalists/code/verify`, `POST /api/staff/sign-out` |
+| `/poster` | `src/app/poster/page.tsx` | Everyone | Pick an award, sign your name, change the line, add a photo, then share or save the poster. Signed in on this device, the name is there already. `/poster?award=3` starts with the third award | `GET /api/staff`, `GET /api/finalists/status` |
 | `/admin` | `src/app/admin/page.tsx` | Culture Team | Admin email + temporary password sign-in, then who is leading each award, one award's full ranking, a searchable table, one nomination in a dialog, CSV export, sign out | `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/nominations`, `GET /api/nominations/export` |
-| `/admin/staff` | `src/app/admin/staff/page.tsx` | Culture Team | The staff list: upload HR's file, add or correct one person, mark managers, turn someone off | `GET/POST/PATCH /api/admin/roster`, `POST /api/admin/roster/import` |
+| `/admin/staff` | `src/app/admin/staff/page.tsx` | Culture Team | The staff list: upload HR's file, add or correct one person, mark managers, link a personal email, turn someone off | `GET/POST/PATCH /api/admin/roster`, `POST /api/admin/roster/import` |
 | `/admin/ballot` | `src/app/admin/ballot/page.tsx` | Culture Team | Open or close voting (with what is still missing), the dates staff see, ballot title and instructions, award and finalist editor with one-click suggestions from the nominations, the switch for messages to nominees | `GET /api/auth/me`, `GET/PUT/PATCH /api/admin/ballot`, `PUT /api/admin/dates`, `PUT /api/admin/notices` |
 
 Every page renders the shared `Navbar` and `Footer`. There is no `not-found.tsx`, `loading.tsx` or `error.tsx`; Next.js defaults apply.
@@ -36,6 +37,8 @@ flowchart TD
   Admin["/admin Sign-in + collation"]
   Ballot["/admin/ballot Ballot editor"]
   Staff["/admin/staff Staff list"]
+  Poster["/poster Campaign poster"]
+  Mail["/mail Letters"]
 
   Home -->|"Name written on the line, or an award title"| Voting
   Home -->|"What each one means"| Nominate
@@ -46,6 +49,10 @@ flowchart TD
   Voting -->|"Go to finalist voting"| Finalists
   Voting -->|"Review award rules"| About
   Finalists -->|"Nominate instead"| Voting
+  Voting -->|"Small gist; after sending"| Poster
+  Nominate -->|"Small gist"| Poster
+  Mail -->|"A letter"| Poster
+  Poster -.->|"The link in the WhatsApp message"| Voting
   Admin -->|"Staff list"| Staff
   Admin -->|"Finalist ballot"| Ballot
   Ballot -->|"Nominations / Go to sign-in"| Admin
@@ -53,7 +60,7 @@ flowchart TD
 
   subgraph Navbar["Navbar (all pages)"]
     direction LR
-    N1["Logo → home"] ~~~ N2["Awards → /nominate"] ~~~ N3["How it works → /about"] ~~~ N4["Finalist vote → /finalists"] ~~~ N5["Nominate → /voting"]
+    N1["Logo → home"] ~~~ N2["Awards → /nominate"] ~~~ N3["How it works → /about"] ~~~ N6["Posters → /poster"] ~~~ N4["Finalist vote → /finalists"] ~~~ N5["Nominate → /voting"]
   end
 ```
 
@@ -249,6 +256,36 @@ The **staff list** has its own page, `/admin/staff`, reached by the "Staff list"
 2. Choose that file under "Add everyone from HR". The browser reads it and shows how many people it found, which lines it left out and why, and how many people on the list are not in the file. Nothing has been sent yet.
 3. **Save** sends names, work emails and departments only. New people join as staff; people already listed get HR's name and department. Managers stay managers, and people who were turned off stay off. Nobody is removed.
 4. **Make manager** lets someone send LEGACY nominations. **Turn off** takes a name out of the suggestions, stops LEGACY nominations, signs the person out everywhere, and refuses their codes from then on. Adding or correcting one person by hand also turns them on.
+
+5. **Link Gmail**, for someone who can't open their work inbox: type the address they gave you, face to face or on a call, because whoever opens that inbox nominates and votes as them. Their codes, and the "You've got mail" emails, can then go there. **Remove**, or a different address, signs out whoever used the old one at once.
+
+**Signing in without the work inbox**
+
+```mermaid
+sequenceDiagram
+  actor Person
+  participant Page as Email step
+  participant API as POST /api/finalists/code
+  participant Gmail as Their Gmail
+  Person->>Page: Types their Gmail
+  Page->>API: The address
+  alt Linked to somebody by an admin
+    API->>Gmail: The code
+    Gmail-->>Person: Reads it
+    Person->>Page: Enters it: signed in as their work email
+  else Linked to nobody
+    API-->>Page: The same reply, and nothing is sent
+    Page-->>Person: Ask the Culture Team to link this email to your name
+  end
+```
+
+**A campaign poster**
+
+1. Choose the award. From a letter on `/mail`, it is chosen already.
+2. Sign a name, or a clique's name. The poster redraws a moment after the typing stops.
+3. "Change the line" goes through the lines for that award, then the ones that suit any. "Add your photo" puts the photo on top in black and white. The photo is read on the device and goes nowhere.
+4. On a phone, **Share on WhatsApp** opens the phone's share menu with the picture and a message. On a computer, **Save the poster** downloads it and **Open WhatsApp with the message** starts a chat.
+5. The message ends with `/voting?award=…`, so a colleague who taps it starts on that award. While the final vote is open, the poster says "Vote for" and the link is `/finalists`.
 
 ## 4. Saving and recovery
 
