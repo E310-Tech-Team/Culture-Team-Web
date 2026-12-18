@@ -27,7 +27,7 @@
 | 6f | Names from HR's staff list, one code per device, ready-made reasons | ✅ | PR #26 `349a6d6`; live since 2026-12-17 |
 | 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | 🟡 | First part and the cruise wording are live since 2026-12-17 (PR #29 `df9bf96`, PR #30 `096783a`). Posters and sharing are live since 2026-12-18 (PR #32 `f848a3e`). The last part is agreed in outline |
 | 6h | Signing in with a Gmail an admin linked, for people who can't open their work inbox | ✅ | PR #32 `f848a3e`; live since 2026-12-18. A real code to a real Gmail is still to be tried |
-| 6i | Admin menu and overview: headline numbers, next steps, and charts by day, award and department | 🟡 | Built on `feat/admin-dashboard`; not merged |
+| 6i | Admin menu and overview: headline numbers, next steps, and charts by day, award and department | ✅ | PR #34 `0444eb9`; live since 2026-12-18. Search, filters and voting results come later (see below) |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -238,15 +238,15 @@ Asked for on 2026-12-17.
 | Merge, then `git pull` and `deploy.sh` on the server, which also runs `011` | Done 2026-12-18 (PR #32) |
 | One real code received at a real Gmail | Pending: link a Gmail with "Link Gmail" on the person's row of the staff list, not the add form. Gmail is stricter than our own mail server about who it accepts mail from |
 
-### Phase 6i — Admin menu and overview 🟡
+### Phase 6i — Admin menu and overview ✅
 
 Asked for on 2026-12-18: an admin menu, a dashboard and charts, so the Culture Team can see how the awards are going without the spreadsheet. See [03](03-App-Flow.md) and [04 §6](04-UI-UX-Design-Brief.md#6-components).
 
 | Part | State |
 |---|---|
-| A menu on every admin page: Overview, Nominations, Ballot, Staff list, Sign out | Built |
-| `/admin` becomes the overview; the nominations list moves to `/admin/nominations` | Built |
-| Figures, the next-steps checklist, and charts by day, award and department, from the endpoints the admin already uses (`src/lib/overview.ts`, unit-tested) | Built, with tests; walked through in a browser with made-up data |
+| A menu on every admin page: Overview, Nominations, Ballot, Staff list, Sign out | Live (PR #34) |
+| `/admin` becomes the overview; the nominations list moves to `/admin/nominations` | Live (PR #34) |
+| Figures, the next-steps checklist, and charts by day, award and department, from the endpoints the admin already uses (`src/lib/overview.ts`, unit-tested) | Live (PR #34), with tests; walked through in a browser with made-up data. Checked from outside on 2026-12-18; not yet seen with the real staff list and nominations |
 | Search and a department filter on the nominations list; one award's spreadsheet | ⬜ Next |
 | During voting: turnout over time, results per award and a results spreadsheet, for admins only | ⬜ Later |
 
