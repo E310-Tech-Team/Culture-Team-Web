@@ -88,6 +88,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 | F18 | Automated tests and CI | ✅ Built | API integration tests and unit tests for rate limits, saving, retrying and tallies (`npm test`) against a disposable Postgres schema; GitHub Actions runs lint, type-check, build and tests |
 | F19 | "You've got mail": a daily email to nominees, and a page where it opens as a sealed letter | ✅ Built | `/mail`, switched on at `/admin/ballot`. Off until an admin starts it |
 | F19a | Campaign posters: pick an award, sign your name, change the line, add a photo, share on WhatsApp | ✅ Built | `/poster`. Drawn on the person's own device; nothing is uploaded or recorded, so nobody's nomination is made public |
+| F19c | Admin menu and overview: tabs for Overview, Nominations, Ballot and Staff list; headline numbers, a next-steps checklist, and charts of nominations by day, by award and by department | ✅ Built | `/admin` is the overview, the list moved to `/admin/nominations`. Live since 2026-12-18 (PR #34) |
 | F19b | A title, a line and a picture under links shared on WhatsApp, and "Call your people on WhatsApp" after nominating | ✅ Built | `public/share.jpg`, `src/app/layout.tsx` |
 | F19 | Rate limiting on sign-in and submissions | ✅ Built | Per client address, in-memory: 10 sign-ins / 15 min, 30 nominations / min, 20 ballots / min, 100 code requests and 100 code checks / 10 min → `429` with `Retry-After` |
 | F20 | Winner or results publication page | ❌ Not built | Non-goal for this cycle |
@@ -123,6 +124,7 @@ The 14 community categories are: Best Dressed Male, Best Dressed Female, Most Fa
 **Culture Team admin**
 
 - As an admin, I sign in using an email on the configured allowlist and stay signed in for the working day.
+- As an admin, I open the admin pages on an overview that shows how many have nominated, which awards and departments need a push, and the next thing to do, with a menu to every admin page.
 - As an admin, I see totals, the top nominee and a leaderboard, and can filter submissions by track, category, nominee or free text.
 - As an admin, I can download every nomination as a CSV that opens cleanly in Excel or Google Sheets.
 - As an admin, I can upload the file HR exports instead of typing everyone in, and I am told which lines could not be used.

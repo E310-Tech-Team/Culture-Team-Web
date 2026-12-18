@@ -25,8 +25,9 @@
 | 6d | Purple `#450f67` for buttons, links, names, choices and bands ([04 §3](04-UI-UX-Design-Brief.md#3-colour)) | ✅ | PR #22 `578fe87`; live since 2026-12-17 |
 | 6e | Guidance for people taking part: what to do, what is final, and by when | ✅ | PR #24 `6e28d8c`, live since 2026-12-17 |
 | 6f | Names from HR's staff list, one code per device, ready-made reasons | ✅ | PR #26 `349a6d6`; live since 2026-12-17 |
-| 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | 🟡 | First part and the cruise wording are live since 2026-12-17 (PR #29 `df9bf96`, PR #30 `096783a`). Posters and sharing are built on `feat/posters-and-personal-email`; not merged. The last part is agreed in outline |
-| 6h | Signing in with a Gmail an admin linked, for people who can't open their work inbox | 🟡 | Built on the same branch; not merged |
+| 6g | Making it fun: cards to flick and a note to nominees, then posters and sharing, then casting and the party reveal | 🟡 | First part and the cruise wording are live since 2026-12-17 (PR #29 `df9bf96`, PR #30 `096783a`). Posters and sharing are live since 2026-12-18 (PR #32 `f848a3e`). The last part is agreed in outline |
+| 6h | Signing in with a Gmail an admin linked, for people who can't open their work inbox | ✅ | PR #32 `f848a3e`; live since 2026-12-18. A real code to a real Gmail is still to be tried |
+| 6i | Admin menu and overview: headline numbers, next steps, and charts by day, award and department | ✅ | PR #34 `0444eb9`; live since 2026-12-18. Search, filters and voting results come later (see below) |
 | 7 | Awards-cycle operations: roster load, ballot build, open/close voting, results export | ⬜ | Runbook below; executed by the Culture Team |
 | 8 | Post-cycle: archive data, reset for next year | ⚪ | Not designed |
 
@@ -214,14 +215,14 @@ Asked for on 2026-12-17: voting should be fun, with interactive animation, and p
 | Award cards to flick, and names that sign themselves ([04 §7](04-UI-UX-Design-Brief.md#7-motion)) | Built; walked through in a browser from 320 to 1280 px |
 | "You've got mail": the daily email, the letter page and the admin switch (migration `010`) ([03](03-App-Flow.md), [05](05-Backend-Schema.md)) | Built, with tests. Off until an admin starts it |
 | Cruise and vibes in the wording: "Small gist before you start" on `/voting` and `/nominate`, and a lighter word in the places around it ([04 §1](04-UI-UX-Design-Brief.md)) | Live since 2026-12-17 (PR #30) |
-| Campaign posters on `/poster`, WhatsApp buttons, and a title and picture under shared links ([03](03-App-Flow.md), [04 §6](04-UI-UX-Design-Brief.md#6-components)) | Built, with tests; walked through in a browser from 320 to 1920 px. Not merged |
+| Campaign posters on `/poster`, WhatsApp buttons, and a title and picture under shared links ([03](03-App-Flow.md), [04 §6](04-UI-UX-Design-Brief.md#6-components)) | Live since 2026-12-18 (PR #32), checked from outside |
 | The poster page in iOS Safari, on a simulated iPhone 17: letters, a 48-megapixel sideways photo, the share menu | Done 2026-12-17. Safari ignored the wide letters at first; fixed |
 | A poster sent through WhatsApp from a real iPhone and a real Android phone, and a link seen there | Pending, once live |
 | One real email opened in HR's mail program and on an iPhone | Pending, when the switch is first turned on |
 | Campaign wall, a race between nominees, teasers. These would show who was nominated, so they need their own decision | ⬜ Not started |
 | Voting and the party: casting, a sticker, a guessing game, the reveal | ⬜ Not started |
 
-### Phase 6h — A Gmail for people without their work inbox 🟡
+### Phase 6h — A Gmail for people without their work inbox ✅
 
 Asked for on 2026-12-17.
 
@@ -234,16 +235,28 @@ Asked for on 2026-12-17.
 | Part | State |
 |---|---|
 | Migration `011`, the link on `/admin/staff`, the code to the Gmail ([05](05-Backend-Schema.md)) | Built, with tests, and reviewed for security. Migration rehearsed on sample staff data, twice, and with the old version afterwards |
-| Merge, then `git pull` and `deploy.sh` on the server, which also runs `011` | Pending |
-| One real code received at a real Gmail | Pending, once live. Gmail is stricter than our own mail server about who it accepts mail from |
+| Merge, then `git pull` and `deploy.sh` on the server, which also runs `011` | Done 2026-12-18 (PR #32) |
+| One real code received at a real Gmail | Pending: link a Gmail with "Link Gmail" on the person's row of the staff list, not the add form. Gmail is stricter than our own mail server about who it accepts mail from |
+
+### Phase 6i — Admin menu and overview ✅
+
+Asked for on 2026-12-18: an admin menu, a dashboard and charts, so the Culture Team can see how the awards are going without the spreadsheet. See [03](03-App-Flow.md) and [04 §6](04-UI-UX-Design-Brief.md#6-components).
+
+| Part | State |
+|---|---|
+| A menu on every admin page: Overview, Nominations, Ballot, Staff list, Sign out | Live (PR #34) |
+| `/admin` becomes the overview; the nominations list moves to `/admin/nominations` | Live (PR #34) |
+| Figures, the next-steps checklist, and charts by day, award and department, from the endpoints the admin already uses (`src/lib/overview.ts`, unit-tested) | Live (PR #34), with tests; walked through in a browser with made-up data. Checked from outside on 2026-12-18; not yet seen with the real staff list and nominations |
+| Search and a department filter on the nominations list; one award's spreadsheet | ⬜ Next |
+| During voting: turnout over time, results per award and a results spreadsheet, for admins only | ⬜ Later |
 
 ### Phase 7 — Awards-cycle operations runbook ⬜
 
 Executed by the Culture Team once Phase 5 is live. The software already supports every step.
 
-1. **Staff list.** In E310HR, open the Directory, tick everyone on each page, and choose Export CSV. In the portal, sign in at `/admin`, choose "Staff list" and upload that file (any of the admins can), read what it left out, and save. Then open the list and choose "Make manager" for every department manager: only they can submit LEGACY nominations. Upload again if HR adds people, and turn off anyone who leaves. For someone who can't open their work inbox, choose "Link Gmail" next to their name, after asking them for the address yourself. Delete the exported file from your computer afterwards, because it holds phone numbers.
+1. **Staff list.** In E310HR, open the Directory, tick everyone on each page, and choose Export CSV. In the portal, sign in at `/admin`, open the "Staff list" tab and upload that file (any of the admins can), read what it left out, and save. Then open the list and choose "Make manager" for every department manager: only they can submit LEGACY nominations. Upload again if HR adds people, and turn off anyone who leaves. For someone who can't open their work inbox, choose "Link Gmail" next to their name, after asking them for the address yourself. Delete the exported file from your computer afterwards, because it holds phone numbers.
 2. **Set the dates and tell staff.** On `/admin/ballot`, set the last day to nominate under "Dates staff see", then send the first message below. The date is information only: nominations stay open whenever the site is up. To let nominees know, choose "Start the emails" under "Tell people they were nominated": the first ones go out from 4 pm. Wait until a good number of people have nominated, because a quiet day narrows down who it was.
-3. **Collate.** Watch `/admin` during the window; export the CSV at close. Hand the LEGACY rows to senior management.
+3. **Collate.** Watch the overview at `/admin` during the window: it shows who is taking part and which awards need a push. Export the CSV from the Nominations tab at close. Hand the LEGACY rows to senior management.
 4. **Build the ballot.** For each of the 14 community categories, add the shortlisted finalists: the most nominated people are offered as one-click suggestions (name, department, details, optional `https://` photo). Disable any category with fewer than two finalists or leave it with 2+.
 5. **Publish.** First send yourself a voting code and see it arrive ([02 §5.5](02-TRD.md#55-production-culture-on-the-hr-platforms-host)). Then click "Open voting"; the page says what is missing if it is not ready. `/finalists` unlocks within 15 s. Set the last day to vote and send the third message below.
 6. **Monitor** vote totals on `/admin/ballot`. Editing is locked while live.

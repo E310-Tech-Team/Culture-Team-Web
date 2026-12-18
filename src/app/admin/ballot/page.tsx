@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { AdminMenu } from "@/components/admin/AdminMenu";
 import { BallotCategoryEditor, needsFinalists, type CategoryDraft } from "@/components/admin/BallotCategoryEditor";
 import { ClosingDatesForm } from "@/components/admin/ClosingDatesForm";
 import { NomineeNotices } from "@/components/admin/NomineeNotices";
@@ -180,8 +181,8 @@ export default function AdminBallotPage() {
     <>
       <Navbar />
       <main className="wrap py-10 sm:py-16">
-        <Link href="/admin" className="link inline-block py-2.5">Nominations</Link>
-        <h1 className="wide mt-3 text-display">Finalist ballot</h1>
+        {access !== "signed-out" && <AdminMenu />}
+        <h1 className="wide text-display">Finalist ballot</h1>
 
         {access === "signed-out" ? (
           <div className="mt-8">
