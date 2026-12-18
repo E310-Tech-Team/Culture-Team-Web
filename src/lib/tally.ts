@@ -1,6 +1,8 @@
-import type { NominationSubmission } from "./types.ts";
+import { COMMUNITY_AWARD_CATEGORIES, type NominationSubmission } from "./types.ts";
 
 export const LEGACY_AWARD = "LEGACY Culture Champion";
+
+export const ALL_AWARDS: readonly string[] = [...COMMUNITY_AWARD_CATEGORIES, LEGACY_AWARD];
 
 export type Standing = { key: string; name: string; department: string; count: number };
 

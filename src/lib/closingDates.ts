@@ -10,7 +10,8 @@ export function isCalendarDay(value: unknown): value is string {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
-const inLagos = (now: Date) => new Date(now.getTime() + LAGOS_OFFSET_MS).toISOString().slice(0, 10);
+/** The calendar day (YYYY-MM-DD) it is, or was, in Lagos at a moment. */
+export const inLagos = (now: Date) => new Date(now.getTime() + LAGOS_OFFSET_MS).toISOString().slice(0, 10);
 
 /** Today at this hour in Lagos, or null when it is not that late yet. */
 export function sinceHourToday(hour: number, now = new Date()): Date | null {

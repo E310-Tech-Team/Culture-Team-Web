@@ -87,9 +87,9 @@ Culture-Team-Web/
 │   ├── components/
 │   │   ├── Navbar.tsx, Footer.tsx, StaffEmailGate.tsx, StaffCodeStep.tsx, Delivery.tsx, FinalistStatus.tsx, ClosingDays.tsx, Steps.tsx, SignOut.tsx, Envelope.tsx, PosterMaker.tsx
 │   │   ├── AwardCitation.tsx, LegacyLetters.tsx  # home page
-│   │   ├── NominationInspectionDialog.tsx  # native dialog used by /admin
+│   │   ├── NominationInspectionDialog.tsx  # native dialog used by /admin/nominations
 │   │   ├── nominate/                   # CommunityForm, LegacyForm, AwardDeck (cards to flick), NameLine (the name picker)
-│   │   └── admin/                      # AdminSignIn, AwardStandings, NominationRecords, BallotCategoryEditor, ManagerRoster, StaffUpload, NomineeNotices
+│   │   └── admin/                      # AdminMenu, AdminSignIn, NextSteps, OverviewCharts, AwardStandings, NominationRecords, BallotCategoryEditor, ManagerRoster, StaffUpload, NomineeNotices
 │   └── lib/
 │       ├── basePath.ts      # BASE_PATH and withBasePath() for addresses Next.js does not prefix
 │       ├── db.ts            # getPool()
@@ -98,6 +98,7 @@ Culture-Team-Web/
 │       ├── voteProof.ts     # issues and checks the code that proves an address, and signs out
 │       ├── people.ts, staffFile.ts, staffList.ts  # finding a colleague, reading HR's file, the active list
 │       ├── reasons.ts       # ready-made reasons for each award
+│       ├── overview.ts      # the admin overview's numbers: by day, by award, by department, days left, next steps
 │       ├── campaign.ts, poster.ts, fitWords.ts  # what posters and WhatsApp messages say, drawing a poster, fitting words into it
 │       ├── mailer.ts        # the one connection to the mail server
 │       ├── voteMail.ts, nomineeMail.ts  # what the two kinds of email say

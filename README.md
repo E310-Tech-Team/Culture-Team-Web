@@ -40,6 +40,7 @@ The `docs/` folder holds the six core documents, each verified against the code.
 - `/poster` makes a campaign poster on the person's own device, to share on WhatsApp. Nothing is uploaded.
 
 ### 4. Culture Team Collation & Admin Portal (`/admin`)
+- **Overview**: The admin pages open on headline numbers, the next step to take, and charts of nominations by day, by award and by department. A menu joins Overview, Nominations, Ballot and Staff list.
 - **Server-side admin access**: Admins sign in with an email from the three-address allowlist; sessions use an HttpOnly cookie.
 - **Who is leading**: The front-runner for each award, and the full ranking when you choose one. The same tally offers one-click finalists in the ballot editor.
 - **Accessible Submission Inspector**: A keyboard-accessible dialog showing nomination details, nominator identity, the LEGACY guiding-question responses, and the submission timestamp.
