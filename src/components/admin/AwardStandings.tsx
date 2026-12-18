@@ -1,9 +1,6 @@
 "use client";
 
-import { COMMUNITY_AWARD_CATEGORIES } from "@/lib/types";
-import { leadersOf, LEGACY_AWARD, type Standing } from "@/lib/tally";
-
-export const ALL_AWARDS: readonly string[] = [...COMMUNITY_AWARD_CATEGORIES, LEGACY_AWARD];
+import { ALL_AWARDS, leadersOf, type Standing } from "@/lib/tally";
 
 type Props = {
   tally: Map<string, Standing[]>;

@@ -7,7 +7,7 @@ import { BASE_PATH } from "../../src/lib/basePath.ts";
 import { BASE_URL } from "./helpers.mts";
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src");
-const PAGES = ["", "/about", "/nominate", "/voting", "/finalists", "/admin", "/admin/staff", "/admin/ballot"];
+const PAGES = ["", "/about", "/nominate", "/voting", "/finalists", "/admin", "/admin/nominations", "/admin/staff", "/admin/ballot"];
 
 // Under a base path the rest of the domain is another app, so an address that misses the prefix
 // silently asks that app instead. It still works in development, at the root.
