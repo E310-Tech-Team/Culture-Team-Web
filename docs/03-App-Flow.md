@@ -34,7 +34,8 @@ flowchart TD
   Nominate["/nominate Awards overview"]
   Voting["/voting Nomination form"]
   Finalists["/finalists Finalist ballot"]
-  Admin["/admin Sign-in + collation"]
+  Admin["/admin Overview + sign-in"]
+  AdminNom["/admin/nominations Nominations"]
   Ballot["/admin/ballot Ballot editor"]
   Staff["/admin/staff Staff list"]
   Poster["/poster Campaign poster"]
@@ -62,9 +63,12 @@ flowchart TD
     direction LR
     N1["Logo → home"] ~~~ N2["Awards → /nominate"] ~~~ N3["How it works → /about"] ~~~ N6["Posters → /poster"] ~~~ N4["Finalist vote → /finalists"] ~~~ N5["Nominate → /voting"]
   end
+  Admin <-->|"Admin menu"| AdminNom
+  Admin <-->|"Admin menu"| Ballot
+  Admin <-->|"Admin menu"| Staff
 ```
 
-Links can open the form on one award: `/voting?award=3` is the third award. `/admin` has no public link and is reached by URL.
+Links can open the form on one award: `/voting?award=3` is the third award. `/admin` has no public link and is reached by URL. Once signed in, a menu under the navbar joins the four admin pages: Overview (`/admin`), Nominations, Ballot and Staff list, with Sign out at its end; on a phone it scrolls sideways. The overview reads the same three admin endpoints the other pages use (`GET /api/nominations`, `/api/admin/roster`, `/api/admin/ballot`) and shows: the stage in one sentence; nominations, the share of the staff list taking part, people nominated and days left to nominate; a checklist of the organisers' steps from [06 Phase 7](06-Implementation-Plan.md), each a link to where it is done, with the first undone one marked Next; and charts of nominations each day (Lagos days, with a table), for each award (every award, the most nominated first), and taking part by department.
 
 ## 3. Key user flows
 
@@ -338,7 +342,7 @@ Drafts stay on the device and are not stored on the server. The limit of this: a
 | `/voting` | This email already sent a set | "… has already sent its community nominations. Each email can send one set" |
 | `/finalists` | Incomplete ballot | "Choose a finalist for …", with the cursor moved to that award |
 | `/admin` | Email not allowlisted | "Admin access is restricted." (403) |
-| `/admin` | No nominations yet | "Nobody has been nominated yet." / "Nominations will appear here as staff send them." |
+| `/admin/nominations` | No nominations yet | "Nobody has been nominated yet." / "Nominations will appear here as staff send them." |
 | `/admin/ballot` | Not signed in | "Sign in first. Any changes you made here are kept on this device." |
 | `/admin/ballot` | Unsaved edits found | Bring them back or Discard them, with a warning if the ballot has been saved again since |
 | `/admin/ballot` | Not ready to open | What is missing, in words; "Open voting" stays off |

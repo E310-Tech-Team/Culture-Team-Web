@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { AdminMenu } from "@/components/admin/AdminMenu";
 import { ManagerRoster, type RosterEntry, type RosterMember } from "@/components/admin/ManagerRoster";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
@@ -76,8 +77,8 @@ export default function AdminStaffPage() {
     <>
       <Navbar />
       <main className="wrap py-10 sm:py-16">
-        <Link href="/admin" className="link inline-block py-2.5">Nominations</Link>
-        <h1 className="wide mt-3 text-display">Staff list</h1>
+        {!signedOut && <AdminMenu />}
+        <h1 className="wide text-display">Staff list</h1>
 
         {signedOut ? (
           <div className="mt-8">

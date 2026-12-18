@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ALL_AWARDS } from "@/components/admin/AwardStandings";
+import { ALL_AWARDS } from "@/lib/tally";
 import { NominationInspectionDialog } from "@/components/NominationInspectionDialog";
 import { awardOf, personKey } from "@/lib/tally";
 import type { NominationSubmission } from "@/lib/types";
